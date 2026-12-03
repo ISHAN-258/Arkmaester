@@ -5,7 +5,7 @@ import {
 } from "../utils/mediapipe.js";
 import {
   loadPhoneDetector, detectPhones,
-  isPhoneDetectorReady, isPhoneDetectorFailed, isPhoneDetectorLoading, getPhoneDetectorError,
+  isPhoneDetectorReady, isPhoneDetectorFailed, getPhoneDetectorError,
 } from "../utils/phoneDetector.js";
 import { PhoneTracker, focusRegion, mergeDetections } from "../utils/phoneLogic.js";
 import { sfxWarn } from "../utils/audio.js";
@@ -271,32 +271,36 @@ export function usePoseDetection({ onDistraction } = {}) {
       setIsCalibrating(true);
       addLog("good", "Session started — calibrating baseline posture");
 
-      // Load BlazePose
-      if (!isMpReady() && !isMpFailed()) {
-        setModelStatus("loading");
-        loadMediaPipe(
-          () => { setModelStatus("ready");    addLog("good", "BlazePose ready ✓"); },
-          () => { setModelStatus("fallback"); addLog("warn", "BlazePose unavailable — fallback active"); }
-        );
-      } else {
-        setModelStatus(isMpReady() ? "ready" : "fallback");
-      }
+      // Load order matters: the phone detector (tasks-vision) and BlazePose (legacy pose.js)
+      // both use a global "Module". If BlazePose loads first, the detector aborts with
+      // "Module.arguments has been replaced...". So: phone detector first, BlazePose after.
+      const startPose = () => {
+        if (!isMpReady() && !isMpFailed()) {
+          setModelStatus("loading");
+          loadMediaPipe(
+            () => { setModelStatus("ready");    addLog("good", "BlazePose ready ✓"); },
+            () => { setModelStatus("fallback"); addLog("warn", "BlazePose unavailable — fallback active"); }
+          );
+        } else {
+          setModelStatus(isMpReady() ? "ready" : "fallback");
+        }
+      };
 
-      // Load the phone detector (EfficientDet) — non-blocking
       if (isPhoneDetectorReady()) {
         setPhoneStatus("ready");
+        startPose();
       } else if (isPhoneDetectorFailed()) {
         setPhoneStatus("fallback");
-        addLog("warn", `Phone detector unavailable (${getPhoneDetectorError() || "unknown"}) — using pose-only fallback`);
+        addLog("warn", `Phone detector unavailable (${getPhoneDetectorError() || "unknown"}) — using pose-only fallback. Reload the page and press START again.`);
+        startPose();
       } else {
         setPhoneStatus("loading");
+        setModelStatus("loading");
         loadPhoneDetector().then((ok) => {
           setPhoneStatus(ok ? "ready" : "fallback");
           addLog(ok ? "good" : "warn", ok ? "Phone detector ready ✓" : `Phone detector unavailable (${getPhoneDetectorError() || "unknown"}) — using pose-only fallback`);
-        });
+        }).finally(startPose);
       }
-      // isPhoneDetectorLoading is imported so the status stays accurate if a load is already in flight
-      if (isPhoneDetectorLoading()) setPhoneStatus("loading");
 
       intervalRef.current = setInterval(runSnapshot, SNAP_INTERVAL_MS);
       setTimeout(runSnapshot, 1200);
