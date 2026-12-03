@@ -41,7 +41,7 @@ async function create(vision, ObjectDetector, modelUrl, delegate) {
   });
 }
 
-const short = (e) => String(e?.message ?? e).slice(0, 160);
+const short = (e) => String(e?.message ?? e).slice(0, 400);
 
 /** Load the detector once. Safe to call many times. Resolves to true/false. */
 export function loadPhoneDetector() {
@@ -60,7 +60,7 @@ export function loadPhoneDetector() {
       const vision = await FilesetResolver.forVisionTasks(WASM_URL);
       step = "model";
       for (const url of MODEL_URLS) {
-        for (const delegate of ["GPU", "CPU"]) {
+        for (const delegate of ["CPU"]) {
           try {
             detector = await create(vision, ObjectDetector, url, delegate);
             break;
