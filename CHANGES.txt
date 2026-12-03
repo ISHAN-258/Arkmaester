@@ -1,0 +1,59 @@
+ARKMAESTER UPDATE - what changed
+================================
+
+PHONE DETECTION (rebuilt)
+- OLD problem: the code used MediaPipe "Objectron" with modelName "Phone". Objectron has no
+  phone model (only shoe, chair, cup, camera), so it could never detect a phone. Only a weak
+  "hand near face" guess ran.
+- NEW: src/utils/phoneDetector.js loads MediaPipe's EfficientDet-Lite0 object detector, which
+  knows the real COCO class "cell phone". Runs in the browser. The library and model download
+  from public CDNs the first time (needs internet) and fall back safely if they cannot load.
+- NEW: src/utils/phoneLogic.js decides "is the student using a phone?":
+    * must be seen over several frames (one bad frame never alerts)
+    * a phone near the student's hands counts more than one lying far away
+    * stays ON through one missed frame, turns OFF only after it is really gone
+    * the old "hand near face" guess can no longer trigger alone while the detector works
+- The camera page now draws a box around the phone (solid red = detected, dashed = just visible).
+
+SPEED AND ALERTS (src/hooks/usePoseDetection.js)
+- Analysis every 1 second (was every 3 seconds).
+- Calibration takes about 8 seconds (was about 24).
+- Alerts wait about 5 seconds of bad posture / looking away, so you get fewer false alarms.
+- Fixed: focus alert used to fire on every check; it now needs ~5 seconds of looking away.
+- Fixed: an analysis can no longer start while the previous one is still running.
+- Fixed: the face box was drawn on the wrong side because the video is mirrored.
+
+REPO CLEANUP
+- .gitignore added (node_modules, .env, dist). node_modules and .env were committed before.
+  Committed node_modules is Windows-only, which is why Vercel failed with "permission denied".
+- cleanup-repo.bat untracks .env and node_modules and removes 41 unused duplicate .ts/.tsx files.
+
+TESTS
+- src/__tests__/phoneLogic.test.js: 11 tests for the new phone logic (run with: npm test).
+
+HOW TO APPLY (Windows CMD)
+--------------------------
+1. Go to your repo folder:
+     cd %USERPROFILE%\Desktop\Arkmaester-Work\Arkmaester
+     git pull
+2. Extract this zip and copy EVERYTHING inside the "Arkmaester-update" folder into the repo
+   folder, choosing "Replace" when asked.
+3. Install and test:
+     npm install
+     npm test
+     npm run build
+   If "npm run build" shows an error, copy the error and send it to me. Do not continue.
+4. Untrack secrets, node_modules and unused files (only after step 3 worked):
+     cleanup-repo.bat
+5. Publish:
+     git add -A
+     git commit -m "Rebuild phone detection, faster tracker, repo cleanup"
+     git push
+6. Vercel redeploys by itself. Then open the site on your phone/laptop, go to Focus Tracker,
+   allow the camera, wait ~8 s for calibration, then hold a phone in front of you.
+
+NOT DONE YET (next steps)
+- The new phone detector could not be tried on a live camera in my environment. It needs a quick real test.
+- AI Chat and database: Vercel only hosts the website, not the Express server in /server,
+  so chat and saving will not work online yet. We will add Vercel API functions and your new keys next.
+- Put new keys ONLY in Vercel > Settings > Environment Variables and your local .env.

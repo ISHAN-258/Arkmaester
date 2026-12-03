@@ -1,17 +1,25 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import {
   loadMediaPipe, inferPose, parsePoseResult,
-  loadObjectron, inferObjectron, parseObjectronResult,
-  analyzeFrameFallback, isMpReady, isMpFailed, isObjReady, isObjFailed, isObjLoading,
+  analyzeFrameFallback, isMpReady, isMpFailed,
 } from "../utils/mediapipe.js";
+import {
+  loadPhoneDetector, detectPhones,
+  isPhoneDetectorReady, isPhoneDetectorFailed, isPhoneDetectorLoading,
+} from "../utils/phoneDetector.js";
+import { PhoneTracker } from "../utils/phoneLogic.js";
 import { sfxWarn } from "../utils/audio.js";
 
 // ── Constants ─────────────────────────────────────────────────────────────
-const SNAP_INTERVAL_MS   = 3000;
-const ALERT_COOLDOWN_MS  = 6000;
-const CONSEC_THRESHOLD   = 2;
-const SMOOTH_WINDOW      = 5;
-const CALIBRATION_FRAMES = 8;
+// One analysis per second (was every 3 s, which made alerts feel very late).
+// "Consecutive" counts below are therefore roughly seconds.
+const SNAP_INTERVAL_MS   = 1000;
+const ALERT_COOLDOWN_MS  = 8000;
+const POSTURE_CONSEC     = 5;   // ~5 s of bad posture before alerting
+const FOCUS_CONSEC       = 5;   // ~5 s of looking away before alerting
+const NOFACE_CONSEC      = 6;   // ~6 s with nobody in view before alerting
+const SMOOTH_WINDOW      = 4;
+const CALIBRATION_FRAMES = 8;   // ~8 s calibration (was ~24 s)
 
 /**
  * Rolling average — smooths jittery per-frame values.
@@ -34,7 +42,8 @@ export function usePoseDetection({ onDistraction } = {}) {
   const intervalRef = useRef(null);
   const elapsedRef  = useRef(null);
   const lastAlertTs = useRef(0);
-  const consecutive = useRef({ slouch:0, phone:0, noface:0 });
+  const consecutive = useRef({ slouch:0, focus:0, phone:0, noface:0 });
+  const busy        = useRef(false);
 
   // Calibration
   const calibFrames = useRef([]);
@@ -44,16 +53,16 @@ export function usePoseDetection({ onDistraction } = {}) {
   // Smoothing
   const postureAvg  = useRef(new RollingAvg(SMOOTH_WINDOW));
   const focusAvg    = useRef(new RollingAvg(SMOOTH_WINDOW));
-  const phoneAvg    = useRef(new RollingAvg(3)); // shorter window for phone
+  const phoneTracker = useRef(new PhoneTracker());
 
   // State
   const [active,        setActive]        = useState(false);
   const [err,           setErr]           = useState("");
   const [modelStatus,   setModelStatus]   = useState("idle");
-  const [objectronStatus, setObjectronStatus] = useState("idle");
+  const [phoneStatus, setPhoneStatus] = useState("idle"); // idle | loading | ready | fallback
   const [met,           setMet]           = useState({
     f:0, p:0, found:false,
-    phoneScore:0, phoneDetected:false,
+    phoneScore:0, phoneDetected:false, phoneBox:null, phoneInHand:null, phoneSource:"none",
     calibrated:false, calibProgress:0,
     earSymmetry:null,
   });
@@ -80,7 +89,7 @@ export function usePoseDetection({ onDistraction } = {}) {
   }, [addLog, onDistraction]);
 
   // ── Core snapshot ─────────────────────────────────────────────────────
-  const runSnapshot = useCallback(async () => {
+  const runSnapshotInner = useCallback(async () => {
     const v = videoRef.current;
     if (!v || v.readyState < 2 || !v.videoWidth) return;
 
@@ -105,42 +114,38 @@ export function usePoseDetection({ onDistraction } = {}) {
       poseRaw = analyzeFrameFallback(v, fbCanvas.current);
     }
 
-    // ── Objectron phone inference (runs in parallel if ready) ────────
-    let objPhoneScore = 0;
-    let objPhoneDetected = false;
-    if (isObjReady()) {
-      try {
-        const objResult = await inferObjectron(infCanvas.current);
-        const parsed    = parseObjectronResult(objResult);
-        objPhoneScore   = parsed.phoneScore;
-        objPhoneDetected = parsed.phoneDetected;
-        if (parsed.phoneDetected)
-          addLog("warn", `📱 Objectron: phone detected (${objPhoneScore}% confidence)`);
-      } catch { /* objectron fail = silent */ }
-    }
-
-    // ── Fuse phone scores (Objectron wins if available) ───────────────
-    // Objectron is the primary signal; BlazePose wrist is secondary
-    const posePhoneScore = poseRaw.phoneScore ?? 0;
-    const fusedPhoneScore = isObjReady() && objPhoneDetected
-      ? Math.max(objPhoneScore, Math.round(objPhoneScore * 0.65 + posePhoneScore * 0.35))
-      : posePhoneScore;
-
-    phoneAvg.current.push(fusedPhoneScore);
-    const smoothPhone = Math.round(phoneAvg.current.avg ?? fusedPhoneScore);
-    const phoneDetected = smoothPhone >= 50;
+    // ── Phone detection (real object detector + temporal confirmation) ──
+    const phoneDets = isPhoneDetectorReady() ? detectPhones(infCanvas.current, w, h) : null;
+    const phone = phoneTracker.current.update({
+      detectorAvailable: phoneDets !== null,
+      detections: phoneDets ?? [],
+      landmarks: poseRaw.landmarks,
+    });
+    const smoothPhone   = phone.score;
+    const phoneDetected = phone.detected;
+    const phoneInfo = {
+      phoneScore: smoothPhone, phoneDetected,
+      phoneBox: phone.box, phoneInHand: phone.inHand, phoneSource: phone.source,
+    };
 
     // ── No face found ────────────────────────────────────────────────
     if (!poseRaw.found) {
       consecutive.current.slouch = 0;
-      consecutive.current.phone  = 0;
+      consecutive.current.focus  = 0;
       consecutive.current.noface++;
       postureAvg.current.push(0);
       focusAvg.current.push(0);
       setFb(null);
-      setMet((m) => ({ ...m, found:false, f:0, p:0, phoneScore:smoothPhone, phoneDetected, calibProgress: m.calibProgress }));
-      if (consecutive.current.noface >= CONSEC_THRESHOLD)
-        triggerAlert("bad", "👁 Arkmaester can't detect you — are you still there?", null);
+      setMet((m) => ({ ...m, found:false, f:0, p:0, ...phoneInfo }));
+      if (phoneDetected) {
+        consecutive.current.phone++;
+        if (consecutive.current.phone >= 1)
+          triggerAlert("bad", `📵 Phone detected (${smoothPhone}%) — put it away and focus!`, "phone");
+      } else {
+        consecutive.current.phone = 0;
+        if (consecutive.current.noface >= NOFACE_CONSEC)
+          triggerAlert("bad", "👁 Arkmaester can't detect you — are you still there?", null);
+      }
       return;
     }
 
@@ -151,7 +156,7 @@ export function usePoseDetection({ onDistraction } = {}) {
       const ratio = poseRaw._calibRatio ?? poseRaw.postScore / 100;
       calibFrames.current.push(ratio);
       const prog = Math.min(100, Math.round((calibFrames.current.length / CALIBRATION_FRAMES) * 100));
-      setMet((m) => ({ ...m, found:true, calibrated:false, calibProgress:prog }));
+      setMet((m) => ({ ...m, found:true, calibrated:false, calibProgress:prog, ...phoneInfo }));
 
       if (calibFrames.current.length >= CALIBRATION_FRAMES) {
         baseline.current = calibFrames.current.reduce((a,b)=>a+b,0) / calibFrames.current.length;
@@ -185,8 +190,7 @@ export function usePoseDetection({ onDistraction } = {}) {
       f: smoothFoc,
       p: smoothPost,
       found: true,
-      phoneScore: smoothPhone,
-      phoneDetected,
+      ...phoneInfo,
       calibrated:     !!baseline.current,
       calibProgress:  100,
       angleDeg:       poseRaw.shoulderAngleDeg,
@@ -194,30 +198,42 @@ export function usePoseDetection({ onDistraction } = {}) {
     });
 
     // ── Alert logic ───────────────────────────────────────────────────
+    // The phone tracker already confirms over several frames, so one frame is enough here.
     if (phoneDetected) {
       consecutive.current.phone++;
       consecutive.current.slouch = 0;
-      if (consecutive.current.phone >= CONSEC_THRESHOLD)
-        triggerAlert("bad", `📵 Phone detected (${smoothPhone}% confidence) — Arkmaester says focus!`, "phone");
+      consecutive.current.focus  = 0;
+      triggerAlert("bad", `📵 Phone detected (${smoothPhone}%) — put it away and focus!`, "phone");
     } else if (smoothPost < (baseline.current ? 65 : 50)) {
       consecutive.current.slouch++;
       consecutive.current.phone = 0;
-      if (consecutive.current.slouch >= CONSEC_THRESHOLD)
+      consecutive.current.focus = 0;
+      if (consecutive.current.slouch >= POSTURE_CONSEC)
         triggerAlert("warn", `🧍 Posture drop (${smoothPost}%) — sit upright!`, "posture");
     } else if (smoothFoc < 50) {
+      consecutive.current.focus++;
       consecutive.current.slouch = 0;
       consecutive.current.phone  = 0;
-      triggerAlert("warn", `👁 Focus drift detected (ear symmetry: ${poseRaw._earSymmetry?.toFixed(2) ?? "—"}) — re-centre!`, "focus");
+      if (consecutive.current.focus >= FOCUS_CONSEC)
+        triggerAlert("warn", "👁 Focus drift detected — face the screen again.", "focus");
     } else {
       consecutive.current.slouch = 0;
+      consecutive.current.focus  = 0;
       consecutive.current.phone  = 0;
       const now = Date.now();
-      if (smoothPost >= 80 && smoothFoc >= 75 && now - lastAlertTs.current > 12000) {
+      if (smoothPost >= 80 && smoothFoc >= 75 && now - lastAlertTs.current > 20000) {
         lastAlertTs.current = now;
         setAlert({ type:"good", msg:`✅ Great posture (${smoothPost}%) & focus (${smoothFoc}%) — Arkmaester approves!` });
       }
     }
   }, [triggerAlert, addLog]);
+
+  // Skip a tick if the previous analysis is still running (prevents pile-ups)
+  const runSnapshot = useCallback(async () => {
+    if (busy.current) return;
+    busy.current = true;
+    try { await runSnapshotInner(); } finally { busy.current = false; }
+  }, [runSnapshotInner]);
 
   // ── Start ──────────────────────────────────────────────────────────────
   const start = useCallback(async () => {
@@ -237,10 +253,10 @@ export function usePoseDetection({ onDistraction } = {}) {
       setLog([]);
       setElapsed(0);
       setAlert({ type:"good", msg:"📷 Camera active — sit upright for baseline calibration…" });
-      consecutive.current = { slouch:0, phone:0, noface:0 };
+      consecutive.current = { slouch:0, focus:0, phone:0, noface:0 };
       postureAvg.current.reset();
       focusAvg.current.reset();
-      phoneAvg.current.reset();
+      phoneTracker.current.reset();
       calibFrames.current  = [];
       baseline.current     = null;
       calibrating.current  = true;
@@ -259,16 +275,20 @@ export function usePoseDetection({ onDistraction } = {}) {
         setModelStatus(isMpReady() ? "ready" : "fallback");
       }
 
-      // Load Objectron (phone detection) — non-blocking
-      if (!isObjReady() && !isObjFailed() && !isObjLoading()) {
-        setObjectronStatus("loading");
-        loadObjectron(
-          () => { setObjectronStatus("ready"); addLog("good", "Objectron phone detector ready ✓"); },
-          () => { setObjectronStatus("fallback"); addLog("warn", "Objectron unavailable — using wrist fallback"); }
-        );
+      // Load the phone detector (EfficientDet) — non-blocking
+      if (isPhoneDetectorReady()) {
+        setPhoneStatus("ready");
+      } else if (isPhoneDetectorFailed()) {
+        setPhoneStatus("fallback");
       } else {
-        setObjectronStatus(isObjReady() ? "ready" : isObjFailed() ? "fallback" : "loading");
+        setPhoneStatus("loading");
+        loadPhoneDetector().then((ok) => {
+          setPhoneStatus(ok ? "ready" : "fallback");
+          addLog(ok ? "good" : "warn", ok ? "Phone detector ready ✓" : "Phone detector unavailable — using pose-only fallback");
+        });
       }
+      // isPhoneDetectorLoading is imported so the status stays accurate if a load is already in flight
+      if (isPhoneDetectorLoading()) setPhoneStatus("loading");
 
       intervalRef.current = setInterval(runSnapshot, SNAP_INTERVAL_MS);
       setTimeout(runSnapshot, 1200);
@@ -294,13 +314,14 @@ export function usePoseDetection({ onDistraction } = {}) {
     calibFrames.current = [];
     postureAvg.current.reset();
     focusAvg.current.reset();
-    phoneAvg.current.reset();
+    phoneTracker.current.reset();
+    busy.current = false;
     setActive(false);
     setAlert(null);
     setFb(null);
     setElapsed(0);
     setIsCalibrating(false);
-    setMet({ f:0, p:0, found:false, phoneScore:0, phoneDetected:false, calibrated:false, calibProgress:0, earSymmetry:null });
+    setMet({ f:0, p:0, found:false, phoneScore:0, phoneDetected:false, phoneBox:null, phoneInHand:null, phoneSource:"none", calibrated:false, calibProgress:0, earSymmetry:null });
     addLog("warn", "Session ended");
   }, [addLog]);
 
@@ -327,6 +348,6 @@ export function usePoseDetection({ onDistraction } = {}) {
     videoRef,
     active, start, stop, recalibrate,
     met, alert, log, elapsed, fb,
-    modelStatus, objectronStatus, err, isCalibrating,
+    modelStatus, phoneStatus, err, isCalibrating,
   };
 }

@@ -9,7 +9,7 @@ export default function TrackerPage() {
   const {
     videoRef, active, start, stop, recalibrate,
     met, alert, log, elapsed, fb,
-    modelStatus, objectronStatus, err, isCalibrating,
+    modelStatus, phoneStatus, err, isCalibrating,
   } = usePoseDetection({ onDistraction: addDistraction });
 
   const postureScore = met.found ? met.p : 0;
@@ -22,7 +22,7 @@ export default function TrackerPage() {
         <div className="sl">// ARKMAESTER — FOCUS AI</div>
         <h2 className="page-title">Focus Tracker</h2>
         <p className="page-sub">
-          Real-time posture + phone detection (MediaPipe BlazePose + Objectron).
+          Real-time posture, focus and phone detection (MediaPipe BlazePose + EfficientDet).
           Sit upright during calibration.
         </p>
       </div>
@@ -55,7 +55,7 @@ export default function TrackerPage() {
             {/* Face bounding box */}
             {active && fb && (
               <div className="fbox" style={{
-                left:`${fb.l*100}%`, top:`${fb.t*100}%`,
+                left:`${(1 - fb.l - fb.w)*100}%`, top:`${fb.t*100}%`,
                 width:`${fb.w*100}%`, height:`${fb.h*100}%`,
                 borderColor: isCalibrating ? "var(--amber)"
                   : met.phoneDetected ? "var(--red)"
@@ -63,6 +63,16 @@ export default function TrackerPage() {
                   : postureScore >= 50 ? "var(--amber)"
                   : "var(--red)",
                 boxShadow: met.phoneDetected ? "0 0 16px rgba(255,69,96,.4)" : "none",
+              }} />
+            )}
+
+            {/* Phone bounding box (video is mirrored, so flip x) */}
+            {active && met.phoneBox && (
+              <div className="fbox" style={{
+                left:`${(1 - met.phoneBox.l - met.phoneBox.w)*100}%`, top:`${met.phoneBox.t*100}%`,
+                width:`${met.phoneBox.w*100}%`, height:`${met.phoneBox.h*100}%`,
+                borderColor: met.phoneDetected ? "var(--red)" : "var(--amber)",
+                borderStyle: met.phoneDetected ? "solid" : "dashed",
               }} />
             )}
 
@@ -110,9 +120,9 @@ export default function TrackerPage() {
               {modelStatus === "loading"   && <span style={{ fontFamily:"var(--mono)", fontSize:".58rem", color:"var(--amber)" }}>BlazePose loading…</span>}
               {modelStatus === "ready"     && <span style={{ fontFamily:"var(--mono)", fontSize:".58rem", color:"var(--green)" }}>BlazePose ✓</span>}
               {modelStatus === "fallback"  && <span style={{ fontFamily:"var(--mono)", fontSize:".58rem", color:"var(--amber)" }}>Fallback mode</span>}
-              {objectronStatus === "loading"  && <span style={{ fontFamily:"var(--mono)", fontSize:".58rem", color:"var(--amber)" }}>Objectron loading…</span>}
-              {objectronStatus === "ready"    && <span style={{ fontFamily:"var(--mono)", fontSize:".58rem", color:"var(--green)" }}>Objectron ✓</span>}
-              {objectronStatus === "fallback" && <span style={{ fontFamily:"var(--mono)", fontSize:".58rem", color:"var(--muted)" }}>Wrist fallback</span>}
+              {phoneStatus === "loading"  && <span style={{ fontFamily:"var(--mono)", fontSize:".58rem", color:"var(--amber)" }}>Phone detector loading…</span>}
+              {phoneStatus === "ready"    && <span style={{ fontFamily:"var(--mono)", fontSize:".58rem", color:"var(--green)" }}>Phone detector ✓</span>}
+              {phoneStatus === "fallback" && <span style={{ fontFamily:"var(--mono)", fontSize:".58rem", color:"var(--muted)" }}>Pose-only fallback</span>}
             </div>
             <div style={{ display:"flex", gap:".4rem" }}>
               {active && met.calibrated && !isCalibrating && (
@@ -149,9 +159,11 @@ export default function TrackerPage() {
               <div className="mbf" style={{ width:`${active ? phoneScore : 0}%`, background: phoneScore >= 50 ? "var(--red)" : phoneScore >= 30 ? "var(--amber)" : "var(--green)" }} />
             </div>
             <div style={{ fontSize:".62rem", color:"var(--muted)", fontFamily:"var(--mono)", marginTop:".22rem" }}>
-              {objectronStatus === "ready"
-                ? "Objectron (70%) + wrist signal (30%)"
-                : "Wrist-proximity + elbow-angle heuristic"}
+              {phoneStatus === "ready"
+                ? (met.phoneBox
+                    ? (met.phoneInHand === false ? "Phone visible, but away from your hands" : "Phone seen near your hands")
+                    : "Object detector: no phone in view")
+                : "Fallback: raised-hand-near-face estimate (less accurate)"}
             </div>
           </div>
 
