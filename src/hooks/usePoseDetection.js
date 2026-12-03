@@ -7,7 +7,7 @@ import {
   loadPhoneDetector, detectPhones,
   isPhoneDetectorReady, isPhoneDetectorFailed, isPhoneDetectorLoading, getPhoneDetectorError,
 } from "../utils/phoneDetector.js";
-import { PhoneTracker } from "../utils/phoneLogic.js";
+import { PhoneTracker, focusRegion, mergeDetections } from "../utils/phoneLogic.js";
 import { sfxWarn } from "../utils/audio.js";
 
 // ── Constants ─────────────────────────────────────────────────────────────
@@ -62,7 +62,7 @@ export function usePoseDetection({ onDistraction } = {}) {
   const [phoneStatus, setPhoneStatus] = useState("idle"); // idle | loading | ready | fallback
   const [met,           setMet]           = useState({
     f:0, p:0, found:false,
-    phoneScore:0, phoneDetected:false, phoneBox:null, phoneInHand:null, phoneSource:"none",
+    phoneScore:0, phoneDetected:false, phoneBox:null, phoneInHand:null, phoneSource:"none", phoneRaw:0,
     calibrated:false, calibProgress:0,
     earSymmetry:null,
   });
@@ -115,7 +115,14 @@ export function usePoseDetection({ onDistraction } = {}) {
     }
 
     // ── Phone detection (real object detector + temporal confirmation) ──
-    const phoneDets = isPhoneDetectorReady() ? detectPhones(infCanvas.current, w, h) : null;
+    // Two passes: the whole frame, plus a zoomed crop around face + hands where a phone would be.
+    let phoneDets = null;
+    if (isPhoneDetectorReady()) {
+      const full = detectPhones(infCanvas.current, w, h);
+      const region = poseRaw.found ? focusRegion(poseRaw.landmarks) : null;
+      const zoom = region ? detectPhones(infCanvas.current, w, h, region) : null;
+      phoneDets = full === null && zoom === null ? null : mergeDetections(full ?? [], zoom ?? []);
+    }
     const phone = phoneTracker.current.update({
       detectorAvailable: phoneDets !== null,
       detections: phoneDets ?? [],
@@ -125,7 +132,7 @@ export function usePoseDetection({ onDistraction } = {}) {
     const phoneDetected = phone.detected;
     const phoneInfo = {
       phoneScore: smoothPhone, phoneDetected,
-      phoneBox: phone.box, phoneInHand: phone.inHand, phoneSource: phone.source,
+      phoneBox: phone.box, phoneInHand: phone.inHand, phoneSource: phone.source, phoneRaw: phone.rawScore,
     };
 
     // ── No face found ────────────────────────────────────────────────
@@ -322,7 +329,7 @@ export function usePoseDetection({ onDistraction } = {}) {
     setFb(null);
     setElapsed(0);
     setIsCalibrating(false);
-    setMet({ f:0, p:0, found:false, phoneScore:0, phoneDetected:false, phoneBox:null, phoneInHand:null, phoneSource:"none", calibrated:false, calibProgress:0, earSymmetry:null });
+    setMet({ f:0, p:0, found:false, phoneScore:0, phoneDetected:false, phoneBox:null, phoneInHand:null, phoneSource:"none", phoneRaw:0, calibrated:false, calibProgress:0, earSymmetry:null });
     addLog("warn", "Session ended");
   }, [addLog]);
 

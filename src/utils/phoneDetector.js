@@ -7,7 +7,9 @@
 // once from public CDNs and cached by the browser. If loading fails, the app
 // keeps working with the pose-only fallback.
 
-import { normalizeDetections } from "./phoneLogic.js";
+import { normalizeDetections, mapFromRegion } from "./phoneLogic.js";
+
+let cropCanvas = null;
 
 const TASKS_VERSION = "0.10.14";
 const BUNDLE_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${TASKS_VERSION}/vision_bundle.mjs`;
@@ -35,7 +37,7 @@ async function create(vision, ObjectDetector, modelUrl, delegate) {
     baseOptions: { modelAssetPath: modelUrl, delegate },
     runningMode: "IMAGE",
     maxResults: 10,
-    scoreThreshold: 0.2,
+    scoreThreshold: 0.3,
   });
 }
 
@@ -85,13 +87,24 @@ export function loadPhoneDetector() {
 
 /**
  * Run the detector on a canvas / video frame.
- * @returns {Array|null} normalised phone detections, or null if the detector is not usable
+ * @param region optional normalised box {l,t,w,h}: detect only inside this crop (a "zoom")
+ * @returns {Array|null} normalised phone detections (full-frame coordinates),
+ *                       or null if the detector is not usable
  */
-export function detectPhones(source, width, height) {
+export function detectPhones(source, width, height, region = null) {
   if (!detector || status !== "ready") return null;
   try {
-    const result = detector.detect(source);
-    return normalizeDetections(result?.detections ?? [], width, height);
+    if (!region) {
+      const result = detector.detect(source);
+      return normalizeDetections(result?.detections ?? [], width, height);
+    }
+    const sx = Math.round(region.l * width),  sy = Math.round(region.t * height);
+    const sw = Math.max(1, Math.round(region.w * width)), sh = Math.max(1, Math.round(region.h * height));
+    if (!cropCanvas) cropCanvas = document.createElement("canvas");
+    cropCanvas.width = sw; cropCanvas.height = sh;
+    cropCanvas.getContext("2d").drawImage(source, sx, sy, sw, sh, 0, 0, sw, sh);
+    const result = detector.detect(cropCanvas);
+    return mapFromRegion(normalizeDetections(result?.detections ?? [], sw, sh), region);
   } catch (e) {
     console.warn("Phone detection frame failed:", e);
     return null;

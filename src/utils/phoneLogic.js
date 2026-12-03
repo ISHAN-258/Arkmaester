@@ -18,6 +18,16 @@ const HAND_POINTS = [15, 16, 17, 18, 19, 20, 21, 22]; // wrists, pinkies, index,
 const NOSE = 0, L_SHOULDER = 11, R_SHOULDER = 12, L_ELBOW = 13, R_ELBOW = 14, L_WRIST = 15, R_WRIST = 16;
 const MIN_VIS = 0.3;
 
+// A hand or sleeve can look a little like a phone to the detector, but it scores low
+// and its box is squarish. A real phone box is clearly longer than it is wide.
+export const MIN_PHONE_SCORE = 0.4;   // detector confidence needed to even count
+export const MIN_ASPECT      = 1.25;  // long side / short side (in pixels)
+export const MIN_AREA_FRAC   = 0.002; // ignore tiny specks
+export const MAX_AREA_FRAC   = 0.30;  // ignore boxes covering a huge part of the frame
+// A tilted phone has a squarish bounding box. Hands only ever get low/medium scores,
+// so above this confidence the shape check is skipped.
+export const SHAPE_FREE_SCORE = 0.6;
+
 /**
  * Convert raw MediaPipe ObjectDetector output into normalised phone boxes.
  * @param {Array} detections  result.detections from ObjectDetector.detect()
@@ -34,8 +44,11 @@ export function normalizeDetections(detections, w, h) {
     );
     const bb = d.boundingBox;
     if (!cat || !bb) continue;
+    const bw = Math.max(1, bb.width), bh = Math.max(1, bb.height);
     out.push({
       score: cat.score ?? 0,
+      aspect: Math.max(bw, bh) / Math.min(bw, bh),
+      areaFrac: (bw * bh) / (w * h),
       box: {
         l: clamp(bb.originX / w),
         t: clamp(bb.originY / h),
@@ -45,6 +58,15 @@ export function normalizeDetections(detections, w, h) {
     });
   }
   return out.sort((a, b) => b.score - a.score);
+}
+
+/** Does this detection look like a real phone (and not a hand)? */
+export function isPlausiblePhone(d) {
+  if (!d) return false;
+  const aspect = d.aspect ?? 1.8;          // assume phone-shaped if unknown
+  const area = d.areaFrac ?? 0.02;
+  const shapeOk = d.score >= SHAPE_FREE_SCORE || aspect >= MIN_ASPECT;
+  return d.score >= MIN_PHONE_SCORE && shapeOk && area >= MIN_AREA_FRAC && area <= MAX_AREA_FRAC;
 }
 
 /** Distance (normalised) from a point to a box; 0 if the point is inside it. */
@@ -69,6 +91,70 @@ export function handNearBox(box, landmarks) {
     if (distanceToBox(p.x, p.y, box) <= margin) return true;
   }
   return seen === 0 ? null : false;
+}
+
+/**
+ * Region of the frame worth "zooming into": the face plus any visible hands, padded.
+ * The detector shrinks the whole frame to 320x320, so a phone in a webcam frame is tiny;
+ * running it again on this crop makes the phone several times bigger to the model.
+ * Returns a normalised box {l,t,w,h}, or null when zooming would not help.
+ */
+export function focusRegion(landmarks) {
+  if (!Array.isArray(landmarks) || landmarks.length < 23) return null;
+  const pts = [];
+  const add = (i, minVis) => {
+    const p = landmarks[i];
+    if (p && (p.visibility ?? 1) >= minVis) pts.push(p);
+  };
+  add(NOSE, 0.5); add(7, 0.3); add(8, 0.3);            // nose + ears
+  for (const i of HAND_POINTS) add(i, MIN_VIS);         // hands
+  if (pts.length < 2 || !landmarks[NOSE]) return null;
+
+  let l = Math.min(...pts.map((p) => p.x)), r = Math.max(...pts.map((p) => p.x));
+  let t = Math.min(...pts.map((p) => p.y)), b = Math.max(...pts.map((p) => p.y));
+  // pad generously: a held phone extends well beyond the fingertips
+  const padX = Math.max(0.12, (r - l) * 0.35), padY = Math.max(0.12, (b - t) * 0.35);
+  l -= padX; r += padX; t -= padY; b += padY;
+  // never zoom in tighter than 35% of the frame
+  const minSide = 0.35;
+  if (r - l < minSide) { const c = (l + r) / 2; l = c - minSide / 2; r = c + minSide / 2; }
+  if (b - t < minSide) { const c = (t + b) / 2; t = c - minSide / 2; b = c + minSide / 2; }
+  l = clamp(l); t = clamp(t); r = clamp(r); b = clamp(b);
+  const w = r - l, h = b - t;
+  if (w * h > 0.8) return null;                          // almost the whole frame: no zoom gain
+  return { l, t, w, h };
+}
+
+/** Map detections found inside a crop back into full-frame normalised coordinates. */
+export function mapFromRegion(dets, region) {
+  if (!Array.isArray(dets) || !region) return [];
+  return dets.map((d) => ({
+    ...d,
+    areaFrac: (d.areaFrac ?? 0) * region.w * region.h,
+    box: {
+      l: region.l + d.box.l * region.w,
+      t: region.t + d.box.t * region.h,
+      w: d.box.w * region.w,
+      h: d.box.h * region.h,
+    },
+  }));
+}
+
+/** Intersection-over-union of two normalised boxes. */
+export function iou(a, b) {
+  const x1 = Math.max(a.l, b.l), y1 = Math.max(a.t, b.t);
+  const x2 = Math.min(a.l + a.w, b.l + b.w), y2 = Math.min(a.t + a.h, b.t + b.h);
+  const inter = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
+  const uni = a.w * a.h + b.w * b.h - inter;
+  return uni > 0 ? inter / uni : 0;
+}
+
+/** Combine full-frame and zoomed detections; overlapping boxes keep the higher score. */
+export function mergeDetections(...lists) {
+  const all = lists.flat().filter(Boolean).sort((a, b) => b.score - a.score);
+  const kept = [];
+  for (const d of all) if (!kept.some((k) => iou(k.box, d.box) > 0.4)) kept.push(d);
+  return kept;
 }
 
 /**
@@ -100,23 +186,25 @@ export function poseOnlyEvidence(landmarks) {
  */
 export class PhoneTracker {
   constructor({
-    alpha = 0.5,           // smoothing: higher = reacts faster
-    onThreshold = 0.45,    // smoothed confidence needed to switch ON
-    offThreshold = 0.25,   // smoothed confidence below which we switch OFF
-    confirmFrames = 3,     // consecutive frames above onThreshold before ON
+    alpha = 0.5,           // smoothing of the displayed score: higher = reacts faster
+    window = 5,            // look at the last 5 analyses (~5 s)
+    hitsToOn = 3,          // phone in 3 of them → ON  (one flicker no longer resets it)
+    hitsToStayOn = 2,      // fewer than 2 of them → OFF
+    hitConf = 0.35,        // per-frame confidence that counts as a "hit"
     poseOnlyCap = 0.6,     // max confidence from pose alone when no detector
   } = {}) {
     this.alpha = alpha;
-    this.onThreshold = onThreshold;
-    this.offThreshold = offThreshold;
-    this.confirmFrames = confirmFrames;
+    this.window = window;
+    this.hitsToOn = hitsToOn;
+    this.hitsToStayOn = hitsToStayOn;
+    this.hitConf = hitConf;
     this.poseOnlyCap = poseOnlyCap;
     this.reset();
   }
 
   reset() {
     this.ema = 0;
-    this.above = 0;
+    this.hits = [];
     this.detected = false;
   }
 
@@ -128,7 +216,8 @@ export class PhoneTracker {
    */
   update({ detectorAvailable, detections = [], landmarks } = {}) {
     const poseEv = poseOnlyEvidence(landmarks);
-    const best = detections[0] ?? null;
+    const rawBest = detections[0] ?? null;          // strongest raw detection (for display / tuning)
+    const best = detections.find(isPlausiblePhone) ?? null;
     let conf = 0;
     let inHand = null;
     let source = "none";
@@ -137,10 +226,10 @@ export class PhoneTracker {
       source = "detector";
       if (best) {
         inHand = handNearBox(best.box, landmarks);
-        const factor = inHand === true ? 1 : inHand === null ? 0.85 : 0.6;
-        conf = clamp((best.score - 0.25) / 0.45) * factor;
+        const factor = inHand === true ? 1 : inHand === null ? 0.8 : 0.5;
+        conf = clamp((best.score - MIN_PHONE_SCORE) / 0.35) * factor;
       }
-      // pose can only add a tiny bit of support; it can never reach onThreshold alone
+      // pose can only add a tiny bit of support; it can never reach hitConf alone
       conf = Math.max(conf, 0.3 * poseEv);
     } else {
       source = "pose-only";
@@ -149,16 +238,19 @@ export class PhoneTracker {
 
     this.ema = this.alpha * conf + (1 - this.alpha) * this.ema;
 
-    if (this.ema >= this.onThreshold) this.above++;
-    else this.above = 0;
+    const hit = conf >= this.hitConf;
+    this.hits.push(hit);
+    if (this.hits.length > this.window) this.hits.shift();
+    const count = this.hits.filter(Boolean).length;
 
-    if (!this.detected && this.above >= this.confirmFrames) this.detected = true;
-    else if (this.detected && this.ema < this.offThreshold) this.detected = false;
+    if (!this.detected && hit && count >= this.hitsToOn) this.detected = true;
+    else if (this.detected && count < this.hitsToStayOn) this.detected = false;
 
     return {
       score: Math.round(this.ema * 100),
       detected: this.detected,
       visible: !!best,
+      rawScore: rawBest ? Math.round(rawBest.score * 100) : 0,
       inHand,
       box: best ? best.box : null,
       source,
