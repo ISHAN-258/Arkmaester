@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   normalizeDetections, handNearBox, poseOnlyEvidence, PhoneTracker,
+  isPlausiblePhone, focusRegion, mapFromRegion, mergeDetections, iou,
 } from "../utils/phoneLogic.js";
 
 // Build a fake 33-point pose with everything far away and visible
@@ -14,7 +15,7 @@ const pose = (over = {}) => {
   for (const i of [15,16,17,18,19,20,21,22]) lm[i] = { x: i % 2 ? 0.25 : 0.75, y: 0.95, visibility: 0.9 }; // hands on desk, low
   return Object.assign(lm, over);
 };
-const phoneDet = (score, box = { l: 0.7, t: 0.8, w: 0.1, h: 0.15 }) => ({ score, box });
+const phoneDet = (score, box = { l: 0.7, t: 0.8, w: 0.1, h: 0.15 }, aspect = 1.8, areaFrac = 0.02) => ({ score, box, aspect, areaFrac });
 
 describe("normalizeDetections", () => {
   it("keeps only cell phones, normalises the box and sorts best-first", () => {
@@ -28,6 +29,7 @@ describe("normalizeDetections", () => {
     expect(out[0].score).toBe(0.8);
     expect(out[0].box.l).toBe(0.5);
     expect(out[0].box.t).toBe(0.5);
+    expect(out[0].aspect).toBeGreaterThan(1.4);
   });
   it("returns an empty list for bad input", () => {
     expect(normalizeDetections(null, 640, 480).length).toBe(0);
@@ -90,6 +92,25 @@ describe("PhoneTracker with the object detector", () => {
     expect(a.score).toBeGreaterThan(b.score);
   });
 
+  it("ignores a hand that the detector weakly mistakes for a phone", () => {
+    const t = new PhoneTracker();
+    for (let i = 0; i < 30; i++) t.update({ detectorAvailable: true, detections: [phoneDet(0.36)], landmarks: heldPose });
+    expect(t.detected).toBe(false);
+  });
+
+  it("ignores squarish boxes even at medium confidence (hand-shaped)", () => {
+    const t = new PhoneTracker();
+    for (let i = 0; i < 30; i++) t.update({ detectorAvailable: true, detections: [phoneDet(0.55, undefined, 1.05)], landmarks: heldPose });
+    expect(t.detected).toBe(false);
+  });
+
+  it("still detects a confident, phone-shaped box held in hand", () => {
+    const t = new PhoneTracker();
+    let r;
+    for (let i = 0; i < 6; i++) r = t.update({ detectorAvailable: true, detections: [phoneDet(0.7)], landmarks: heldPose });
+    expect(r.detected).toBe(true);
+  });
+
   it("pose-only guess can never trigger while the detector is working", () => {
     const t = new PhoneTracker();
     const handToFace = pose({
@@ -119,5 +140,57 @@ describe("PhoneTracker fallback (detector could not load)", () => {
     const t = new PhoneTracker();
     for (let i = 0; i < 10; i++) t.update({ detectorAvailable: false, landmarks: pose() });
     expect(t.detected).toBe(false);
+  });
+});
+
+describe("Update 4: tilt, voting and zoom", () => {
+  const heldPose = pose({ 16: { x: 0.75, y: 0.85, visibility: 0.9 } });
+
+  it("accepts a confident tilted (squarish-box) phone but still rejects a medium-score square box", () => {
+    expect(isPlausiblePhone({ score: 0.72, aspect: 1.05, areaFrac: 0.02 })).toBe(true);
+    expect(isPlausiblePhone({ score: 0.5,  aspect: 1.05, areaFrac: 0.02 })).toBe(false);
+  });
+
+  it("one missed frame during the first seconds no longer resets confirmation", () => {
+    const t = new PhoneTracker();
+    const seq = [0.75, 0.75, null, 0.75];               // hit, hit, miss, hit
+    let r;
+    for (const s of seq) r = t.update({ detectorAvailable: true, detections: s ? [phoneDet(s)] : [], landmarks: heldPose });
+    expect(r.detected).toBe(true);
+  });
+
+  it("scattered single hits never add up to a detection", () => {
+    const t = new PhoneTracker();
+    for (let i = 0; i < 20; i++) {
+      const s = i % 3 === 0 ? 0.75 : null;                // 1 hit every 3 frames
+      t.update({ detectorAvailable: true, detections: s ? [phoneDet(s)] : [], landmarks: heldPose });
+      expect(t.detected).toBe(false);
+    }
+  });
+
+  it("focusRegion surrounds the face and hands and stays inside the frame", () => {
+    const r = focusRegion(pose({ 16: { x: 0.55, y: 0.35, visibility: 0.9 } }));
+    expect(r.l >= 0 && r.t >= 0 && r.l + r.w <= 1.0000001 && r.t + r.h <= 1.0000001).toBe(true);
+    expect(r.w * r.h).toBeLessThan(0.8);
+    expect(focusRegion(undefined)).toBe(null);
+  });
+
+  it("maps crop detections back to full-frame coordinates and area", () => {
+    const region = { l: 0.5, t: 0.25, w: 0.5, h: 0.5 };
+    const [d] = mapFromRegion([{ score: 0.7, areaFrac: 0.08, box: { l: 0.5, t: 0.5, w: 0.2, h: 0.4 } }], region);
+    expect(d.box.l).toBe(0.75);
+    expect(d.box.t).toBe(0.5);
+    expect(d.box.w).toBe(0.1);
+    expect(Math.abs(d.areaFrac - 0.02)).toBeLessThan(1e-9);
+  });
+
+  it("merging keeps the stronger of two overlapping boxes and keeps separate ones", () => {
+    const a = { score: 0.5, box: { l: 0.40, t: 0.40, w: 0.10, h: 0.20 } };
+    const b = { score: 0.8, box: { l: 0.41, t: 0.41, w: 0.10, h: 0.20 } };
+    const c = { score: 0.6, box: { l: 0.05, t: 0.05, w: 0.10, h: 0.20 } };
+    expect(iou(a.box, b.box)).toBeGreaterThan(0.4);
+    const m = mergeDetections([a, c], [b]);
+    expect(m.length).toBe(2);
+    expect(m[0].score).toBe(0.8);
   });
 });
