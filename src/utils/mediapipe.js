@@ -1,4 +1,5 @@
-// ── MediaPipe — BlazePose + Objectron (phone detection) ───────────────────
+// ── MediaPipe — BlazePose (posture + focus) ───────────────────────────────
+// Phone detection now lives in phoneDetector.js / phoneLogic.js
 
 // ── Singleton state ───────────────────────────────────────────────────────
 let mpPose      = null;
@@ -6,16 +7,8 @@ let poseReady   = false;
 let poseFailed  = false;
 let poseLoading = false;
 
-let mpObjectron  = null;
-let objReady     = false;
-let objFailed    = false;
-let objLoading   = false;
-
 export const isMpReady  = () => poseReady;
 export const isMpFailed = () => poseFailed;
-export const isObjReady = () => objReady;
-export const isObjFailed = () => objFailed;
-export const isObjLoading = () => objLoading;
 
 // ── BlazePose loader ──────────────────────────────────────────────────────
 export async function loadMediaPipe(onReady, onFail) {
@@ -62,76 +55,6 @@ export async function loadMediaPipe(onReady, onFail) {
     poseLoading = false;
     onFail();
   }
-}
-
-// ── Objectron loader (phone detection) ───────────────────────────────────
-export async function loadObjectron(onReady, onFail) {
-  if (objReady)   { onReady?.(); return; }
-  if (objFailed)  { onFail?.();  return; }
-  if (objLoading) return;
-  objLoading = true;
-
-  try {
-    await loadScript(
-      "https://cdn.jsdelivr.net/npm/@mediapipe/objectron@0.4.1633465105/objectron.js",
-      "__mp_obj_loaded"
-    );
-
-    const ObjClass = window.Objectron;
-    if (!ObjClass) throw new Error("window.Objectron not found");
-
-    mpObjectron = new ObjClass({
-      locateFile: (f) =>
-        `https://cdn.jsdelivr.net/npm/@mediapipe/objectron@0.4.1633465105/${f}`,
-    });
-    mpObjectron.setOptions({
-      modelName:             "Phone",
-      maxNumObjects:         2,
-      minDetectionConfidence: 0.4,
-      minTrackingConfidence:  0.4,
-    });
-
-    await Promise.race([
-      new Promise((res) => {
-        mpObjectron.onResults(() => {});
-        mpObjectron.initialize().then(res).catch(res);
-      }),
-      new Promise((res) => setTimeout(res, 8000)),
-    ]);
-
-    objReady   = true;
-    objFailed  = false;
-    objLoading = false;
-    onReady?.();
-  } catch (e) {
-    console.warn("Objectron load failed — using fallback:", e);
-    objFailed  = true;
-    objLoading = false;
-    onFail?.();
-  }
-}
-
-// ── Objectron inference ───────────────────────────────────────────────────
-export function inferObjectron(canvasEl) {
-  return new Promise((resolve) => {
-    if (!mpObjectron || !objReady) { resolve(null); return; }
-
-    let settled = false;
-    const done  = (r) => { if (!settled) { settled = true; resolve(r); } };
-    const timeout = setTimeout(() => { mpObjectron.onResults(() => {}); done(null); }, 3000);
-
-    mpObjectron.onResults((results) => {
-      clearTimeout(timeout);
-      mpObjectron.onResults(() => {});
-      done(results);
-    });
-
-    mpObjectron.send({ image: canvasEl }).catch(() => {
-      clearTimeout(timeout);
-      mpObjectron.onResults(() => {});
-      done(null);
-    });
-  });
 }
 
 // ── BlazePose inference ───────────────────────────────────────────────────
@@ -231,39 +154,6 @@ export function parsePoseResult(results, vidW, vidH) {
 
   focScore = Math.max(20, Math.min(100, focScore));
 
-  // ── Phone detection — multi-signal weighted score ─────────────────────
-  // Signal 1: 2D distance from wrist to nose (both axes)
-  const lwVis = lw?.visibility ?? 0;
-  const rwVis = rw?.visibility ?? 0;
-
-  let phoneScore = 0;
-
-  // Signal 1 — wrist-to-nose euclidean distance (threshold: 0.22)
-  if (lwVis > MIN_VIS) {
-    const dL = Math.hypot((lw.x - nose.x), (lw.y - nose.y));
-    if (dL < 0.22) phoneScore += 35;
-  }
-  if (rwVis > MIN_VIS) {
-    const dR = Math.hypot((rw.x - nose.x), (rw.y - nose.y));
-    if (dR < 0.22) phoneScore += 35;
-  }
-
-  // Signal 2 — wrist elevated above shoulder level
-  const lShoulderY = ls.y;
-  const rShoulderY = rs.y;
-  if (lwVis > MIN_VIS && lw.y < lShoulderY + 0.08) phoneScore += 20;
-  if (rwVis > MIN_VIS && rw.y < rShoulderY + 0.08) phoneScore += 20;
-
-  // Signal 3 — elbow raised (bent upward toward face)
-  const leVis = le?.visibility ?? 0;
-  const reVis = re?.visibility ?? 0;
-  if (leVis > MIN_VIS && le.y < ls.y + 0.05) phoneScore += 15;
-  if (reVis > MIN_VIS && re.y < rs.y + 0.05) phoneScore += 15;
-
-  // Cap at 100, threshold at 50 for detection
-  phoneScore      = Math.min(100, phoneScore);
-  const phoneDetected = phoneScore >= 50;
-
   // ── Face bounding box ──────────────────────────────────────────────────
   const faceBox = {
     l: Math.max(0, shoulderMidX - shoulderWidth * 0.65),
@@ -276,30 +166,12 @@ export function parsePoseResult(results, vidW, vidH) {
     found: true,
     postScore, focScore,
     isSlouching:    calibRatio < 0.6,
-    phoneScore, phoneDetected,
+    phoneScore:0, phoneDetected:false,
     shoulderAngleDeg, faceBox,
     _calibRatio: calibRatio,
     _earSymmetry: earSymmetry,
     landmarks: lm,
   };
-}
-
-// ── Parse Objectron results ───────────────────────────────────────────────
-export function parseObjectronResult(results) {
-  const annotations = results?.detectedObjects ?? [];
-  if (annotations.length === 0) return { phoneDetected: false, phoneScore: 0, boxes: [] };
-
-  const boxes = annotations.map((obj) => ({
-    score: obj.score ?? 0,
-    // Objectron gives 2D bounding box in normalised coords
-    rect: obj.boundingBox2d ?? null,
-  }));
-
-  const maxScore  = Math.max(...boxes.map((b) => b.score));
-  const phoneScore     = Math.round(maxScore * 100);
-  const phoneDetected  = phoneScore >= 45;
-
-  return { phoneDetected, phoneScore, boxes };
 }
 
 // ── Skin-tone pixel fallback ──────────────────────────────────────────────

@@ -1,0 +1,19 @@
+# Dependencies (installed with `npm install`, never committed)
+node_modules/
+
+# Secrets - NEVER commit these. Use .env locally and Vercel Environment Variables online.
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+dev-dist/
+
+# Logs and OS/editor files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
