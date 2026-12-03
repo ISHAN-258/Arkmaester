@@ -5,7 +5,7 @@ import {
 } from "../utils/mediapipe.js";
 import {
   loadPhoneDetector, detectPhones,
-  isPhoneDetectorReady, isPhoneDetectorFailed, isPhoneDetectorLoading,
+  isPhoneDetectorReady, isPhoneDetectorFailed, isPhoneDetectorLoading, getPhoneDetectorError,
 } from "../utils/phoneDetector.js";
 import { PhoneTracker } from "../utils/phoneLogic.js";
 import { sfxWarn } from "../utils/audio.js";
@@ -280,11 +280,12 @@ export function usePoseDetection({ onDistraction } = {}) {
         setPhoneStatus("ready");
       } else if (isPhoneDetectorFailed()) {
         setPhoneStatus("fallback");
+        addLog("warn", `Phone detector unavailable (${getPhoneDetectorError() || "unknown"}) — using pose-only fallback`);
       } else {
         setPhoneStatus("loading");
         loadPhoneDetector().then((ok) => {
           setPhoneStatus(ok ? "ready" : "fallback");
-          addLog(ok ? "good" : "warn", ok ? "Phone detector ready ✓" : "Phone detector unavailable — using pose-only fallback");
+          addLog(ok ? "good" : "warn", ok ? "Phone detector ready ✓" : `Phone detector unavailable (${getPhoneDetectorError() || "unknown"}) — using pose-only fallback`);
         });
       }
       // isPhoneDetectorLoading is imported so the status stays accurate if a load is already in flight
