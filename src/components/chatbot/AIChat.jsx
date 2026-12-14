@@ -95,7 +95,7 @@ ${contextSummary}`,
       </div>
 
       {/* Identity banner */}
-      <div style={{ background:"linear-gradient(135deg, rgba(0,212,255,.07), rgba(139,92,246,.07))", border:"1px solid rgba(0,212,255,.18)", borderRadius:"var(--r-md)", padding:".85rem 1.15rem", marginBottom:"1.1rem", display:"flex", alignItems:"center", gap:".75rem" }}>
+      <div style={{ background:"linear-gradient(135deg, rgba(var(--accent-rgb),.07), rgba(var(--accent2-rgb),.07))", border:"1px solid rgba(var(--accent-rgb),.18)", borderRadius:"var(--r-md)", padding:".85rem 1.15rem", marginBottom:"1.1rem", display:"flex", alignItems:"center", gap:".75rem" }}>
         <div style={{ width:38, height:38, borderRadius:10, background:"var(--grad-brand)", display:"flex", alignItems:"center", justifyContent:"center", fontWeight:900, color:"#000", flexShrink:0 }}>A</div>
         <div>
           <div style={{ fontSize:".75rem", fontWeight:700, marginBottom:".1rem" }}>Arkmaester Intelligence</div>
@@ -113,8 +113,8 @@ ${contextSummary}`,
               )}
               <div style={{
                 maxWidth:"76%",
-                background: m.role==="user" ? "rgba(0,212,255,.1)" : "var(--bg2)",
-                border: `1px solid ${m.role==="user" ? "rgba(0,212,255,.22)" : "var(--border)"}`,
+                background: m.role==="user" ? "rgba(var(--accent-rgb),.1)" : "var(--bg2)",
+                border: `1px solid ${m.role==="user" ? "rgba(var(--accent-rgb),.22)" : "var(--border)"}`,
                 borderRadius: m.role==="user" ? "14px 14px 4px 14px" : "4px 14px 14px 14px",
                 padding:".7rem .95rem",
                 fontSize:".82rem",

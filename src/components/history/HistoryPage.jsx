@@ -106,7 +106,7 @@ export default function HistoryPage() {
                 className="sc"
                 style={{ padding: ".75rem 1rem", display: "flex", alignItems: "center", gap: ".75rem", cursor: "pointer", transition: "border-color .2s" }}
                 onClick={() => setReportEntry(e)}
-                onMouseEnter={(el) => el.currentTarget.style.borderColor = "rgba(0,229,255,.35)"}
+                onMouseEnter={(el) => el.currentTarget.style.borderColor = "rgba(var(--accent-rgb),.35)"}
                 onMouseLeave={(el) => el.currentTarget.style.borderColor = "var(--border)"}
               >
                 <div style={{ fontFamily: "var(--mono)", fontSize: ".7rem", color: "var(--muted)", minWidth: 90, flexShrink: 0 }}>

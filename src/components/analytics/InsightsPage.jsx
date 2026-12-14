@@ -185,7 +185,7 @@ function WeeklyBarChart({ weeklyData }) {
             <div className="bval">{d.hours > 0 ? `${d.hours}h` : ""}</div>
             <div
               className="bbar"
-              style={{ height:h, background: isToday ? "var(--cyan)" : "rgba(0,229,255,.35)", borderRadius:"3px 3px 0 0" }}
+              style={{ height:h, background: isToday ? "var(--cyan)" : "rgba(var(--accent-rgb),.35)", borderRadius:"3px 3px 0 0" }}
             />
             <div className="blbl" style={{ color: isToday ? "var(--cyan)" : "var(--muted)" }}>{d.label}</div>
           </div>
@@ -238,7 +238,7 @@ function PeakHoursChart({ peakHours }) {
               <div
                 style={{
                   width:"100%", minHeight:2, height:Math.max(2, pct),
-                  background: isPeak ? "var(--cyan)" : "rgba(0,229,255,.3)",
+                  background: isPeak ? "var(--cyan)" : "rgba(var(--accent-rgb),.3)",
                   borderRadius:"2px 2px 0 0", transition:"height .5s ease",
                 }}
                 title={`${hourLabel(h)}: ${Math.round(val/60)}m`}

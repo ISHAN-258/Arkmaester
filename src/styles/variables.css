@@ -1,54 +1,63 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
+/* Default theme: "Graphite" dark — neutral charcoal surfaces, one calm indigo accent. */
 :root {
-  /* ── Core palette ─────────────────────────────── */
-  --bg:      #050711;
-  --bg2:     #0a0e1b;
-  --bg3:     #101626;
-  --card:    #0d1322;
-  --card2:   #121a2c;
-  --border:  #1b2942;
-  --border2: #2a3a59;
+  /* ── Surfaces ─────────────────────────────────── */
+  --bg:      #0c0d10;
+  --bg2:     #111317;
+  --bg3:     #171a1f;
+  --card:    #14161b;
+  --card2:   #1a1d23;
+  --border:  #24272e;
+  --border2: #31353d;
+  --bg-rgb:  12,13,16;
+  --card-rgb: 24,26,32;
+  --line-rgb: 160,166,178;
 
-  /* ── Brand colors ─────────────────────────────── */
-  --cyan:    #27d7f5;
-  --cyan2:   #1498bd;
-  --cyan3:   rgba(0,212,255,.08);
-  --green:   #00e896;
-  --amber:   #ffb700;
-  --red:     #ff4560;
-  --purple:  #8b5cf6;
-  --pink:    #ec4899;
+  /* ── Accent (names kept for compatibility: --cyan = main accent) ── */
+  --accent-rgb:  139,140,248;
+  --accent2-rgb: 167,139,250;
+  --cyan:    #8b8cf8;
+  --cyan2:   #6d6ee8;
+  --cyan3:   rgba(139,140,248,.1);
+  --green:   #34d399;
+  --amber:   #fbbf24;
+  --red:     #f87171;
+  --purple:  #a78bfa;
+  --pink:    #f472b6;
 
-  /* ── Gradients ────────────────────────────────── */
-  --grad-brand: linear-gradient(135deg, #00d4ff 0%, #8b5cf6 100%);
-  --grad-card:  linear-gradient(135deg, rgba(0,212,255,.06) 0%, rgba(139,92,246,.04) 100%);
-  --grad-glow:  radial-gradient(ellipse at 50% 0%, rgba(0,212,255,.12) 0%, transparent 65%);
+  /* ── Gradients (kept subtle on purpose) ────────── */
+  --grad-brand: linear-gradient(135deg, #9b9cfa 0%, #7375ee 100%);
+  --grad-card:  linear-gradient(180deg, rgba(255,255,255,.02) 0%, rgba(255,255,255,0) 100%);
+  --grad-glow:  radial-gradient(ellipse at 50% 0%, rgba(139,140,248,.07) 0%, transparent 60%);
 
   /* ── Text ─────────────────────────────────────── */
-  --text:    #f4f7ff;
-  --text2:   #aab8d0;
-  --muted:   #667795;
-  --muted2:  #3b4b68;
-  --surface: #0d1322;
-  --surface-elevated: #121a2c;
-  --focus-ring: 0 0 0 3px rgba(39,215,245,.16);
+  --text:    #ecedf0;
+  --text2:   #b3b7c1;
+  --muted:   #7f8490;
+  --muted2:  #4b505a;
+  --on-accent: #0c0d10;
+  --surface: #14161b;
+  --surface-elevated: #1a1d23;
+  --focus-ring: 0 0 0 3px rgba(139,140,248,.28);
 
   /* ── Shadows ──────────────────────────────────── */
-  --shadow-sm:  0 2px 8px rgba(0,0,0,.4);
-  --shadow-md:  0 4px 20px rgba(0,0,0,.5);
-  --shadow-lg:  0 8px 40px rgba(0,0,0,.6);
-  --shadow-glow:0 0 30px rgba(0,212,255,.15);
+  --shadow-sm:  0 1px 2px rgba(0,0,0,.35);
+  --shadow-md:  0 4px 16px rgba(0,0,0,.35);
+  --shadow-lg:  0 12px 40px rgba(0,0,0,.45);
+  --shadow-glow:0 0 0 1px rgba(255,255,255,.02);
 
   /* ── Radius ───────────────────────────────────── */
-  --r-sm: 7px;
-  --r-md: 11px;
-  --r-lg: 15px;
-  --r-xl: 20px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 22px;
 
   /* ── Typography ───────────────────────────────── */
-  --font: 'Inter', sans-serif;
-  --mono: 'JetBrains Mono', monospace;
+  --font: 'Inter', system-ui, sans-serif;
+  /* Labels and numbers use Inter with even-width digits; only the timer keeps a mono face */
+  --mono: 'Inter', system-ui, sans-serif;
+  --mono-real: 'JetBrains Mono', ui-monospace, monospace;
 
   /* ── Transitions ──────────────────────────────── */
   --ease: cubic-bezier(.16,1,.3,1);
@@ -56,4 +65,3 @@
   --t-mid:  .25s;
   --t-slow: .4s;
 }
-

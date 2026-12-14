@@ -10,7 +10,7 @@ const FLOW = [
 export default function HowItWorksModal({ onClose }) {
   return (
     <div className="modal-bg" style={{ zIndex:650, background:"rgba(5,8,16,.98)", backdropFilter:"blur(20px)" }}>
-      <div style={{ position:"relative", width:"min(940px, 94vw)", maxHeight:"88vh", overflowY:"auto", border:"1px solid rgba(0,229,255,.18)", borderRadius:"var(--r-xl)", background:"linear-gradient(135deg, rgba(15,22,40,.96), rgba(5,8,16,.98))", boxShadow:"var(--shadow-lg), 0 0 48px rgba(0,229,255,.12)", padding:"2rem" }}>
+      <div style={{ position:"relative", width:"min(940px, 94vw)", maxHeight:"88vh", overflowY:"auto", border:"1px solid rgba(var(--accent-rgb),.18)", borderRadius:"var(--r-xl)", background:"linear-gradient(135deg, rgba(var(--card-rgb),.96), rgba(5,8,16,.98))", boxShadow:"var(--shadow-lg), 0 0 48px rgba(var(--accent-rgb),.12)", padding:"2rem" }}>
         <button
           onClick={onClose}
           aria-label="Close How It Works"

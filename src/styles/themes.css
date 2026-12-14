@@ -1,40 +1,54 @@
 /* ── Light Theme ─────────────────────────────────── */
 body.light {
-  --bg:     #f4f6fb;
-  --bg2:    #eaecf4;
-  --bg3:    #dfe3f0;
+  --bg:     #f6f6f8;
+  --bg2:    #eeeef2;
+  --bg3:    #e5e6eb;
   --card:   #ffffff;
-  --card2:  #f8faff;
-  --border: #d0d8f0;
-  --border2:#c0cce8;
-  --text:   #0d1a3a;
-  --text2:  #3a4a6a;
-  --muted:  #6070a0;
-  --muted2: #a0aac0;
-  --grad-glow: radial-gradient(ellipse at 50% 0%, rgba(0,150,184,.08) 0%, transparent 65%);
+  --card2:  #fafafb;
+  --border: #e2e3e8;
+  --border2:#d3d5dc;
+  --bg-rgb: 246,246,248;
+  --card-rgb: 255,255,255;
+  --line-rgb: 90,96,110;
+  --accent-rgb: 91,91,214;
+  --accent2-rgb: 124,92,230;
+  --cyan:   #5b5bd6;
+  --cyan2:  #4545c4;
+  --cyan3:  rgba(91,91,214,.08);
+  --purple: #7c5ce6;
+  --green:  #059669;
+  --amber:  #b45309;
+  --red:    #dc2626;
+  --text:   #16181d;
+  --text2:  #454a55;
+  --muted:  #6b7080;
+  --muted2: #a3a7b3;
+  --on-accent: #ffffff;
+  --grad-brand: linear-gradient(135deg, #6667e0 0%, #4f50cf 100%);
+  --grad-glow: radial-gradient(ellipse at 50% 0%, rgba(91,91,214,.06) 0%, transparent 60%);
+  --shadow-sm: 0 1px 2px rgba(16,24,40,.06);
+  --shadow-md: 0 4px 16px rgba(16,24,40,.07);
+  --shadow-lg: 0 12px 40px rgba(16,24,40,.12);
 }
-body.light .nav { background: rgba(244,246,251,.96); }
-body.light .grid-bg {
-  background-image:
-    linear-gradient(rgba(0,100,180,.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0,100,180,.03) 1px, transparent 1px);
-}
+body.light .nav { background: rgba(246,246,248,.92); }
 
 /* ── OLED Theme ──────────────────────────────────── */
 body.oled {
   --bg:     #000000;
-  --bg2:    #060606;
-  --bg3:    #0a0a0a;
+  --bg2:    #070707;
+  --bg3:    #0c0c0c;
   --card:   #0a0a0a;
-  --card2:  #0f0f0f;
-  --border: #1a1a1a;
-  --border2:#222222;
-  --text:   #f0f4ff;
-  --text2:  #8898b8;
-  --muted:  #444455;
-  --grad-glow: radial-gradient(ellipse at 50% 0%, rgba(0,212,255,.08) 0%, transparent 65%);
+  --card2:  #101010;
+  --border: #1c1c1c;
+  --border2:#262626;
+  --bg-rgb: 0,0,0;
+  --card-rgb: 12,12,12;
+  --text:   #f2f2f2;
+  --text2:  #a3a3a3;
+  --muted:  #6b6b6b;
+  --grad-glow: none;
 }
-body.oled .nav { background: rgba(0,0,0,.98); }
+body.oled .nav { background: rgba(0,0,0,.96); }
 
 /* ── Global transitions ──────────────────────────── */
 *, *::before, *::after {

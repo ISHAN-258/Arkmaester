@@ -45,15 +45,15 @@ export default function LandingPage({ onOpenHelp }) {
       {/* Hero */}
       <section className="hero" style={{ position:"relative", zIndex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", minHeight:"100vh", textAlign:"center", padding:"7rem 1.75rem 4rem" }}>
         {/* Glow blobs */}
-        <div style={{ position:"absolute", top:"15%", left:"50%", transform:"translateX(-50%)", width:600, height:300, background:"radial-gradient(ellipse, rgba(0,212,255,.09) 0%, transparent 70%)", pointerEvents:"none", zIndex:0 }} />
-        <div style={{ position:"absolute", top:"40%", left:"25%", width:300, height:200, background:"radial-gradient(ellipse, rgba(139,92,246,.07) 0%, transparent 70%)", pointerEvents:"none", zIndex:0 }} />
+        <div style={{ position:"absolute", top:"15%", left:"50%", transform:"translateX(-50%)", width:600, height:300, background:"radial-gradient(ellipse, rgba(var(--accent-rgb),.09) 0%, transparent 70%)", pointerEvents:"none", zIndex:0 }} />
+        <div style={{ position:"absolute", top:"40%", left:"25%", width:300, height:200, background:"radial-gradient(ellipse, rgba(var(--accent2-rgb),.07) 0%, transparent 70%)", pointerEvents:"none", zIndex:0 }} />
 
         <div style={{ position:"relative", zIndex:1 }}>
           <div className="tag fade-up" style={{ marginBottom:"1.75rem" }}>
             ⬡ AI-POWERED STUDY OS — v3.0
           </div>
 
-          <h1 className="fade-up" style={{ fontSize:"clamp(2.8rem, 8vw, 5.5rem)", fontWeight:900, lineHeight:1.0, letterSpacing:"-3px", marginBottom:"1rem", animationDelay:".05s" }}>
+          <h1 className="fade-up" style={{ fontSize:"clamp(2rem, 9vw, 5.5rem)", fontWeight:900, lineHeight:1.0, letterSpacing:"-3px", marginBottom:"1rem", animationDelay:".05s" }}>
             <span style={{ background:"var(--grad-brand)", WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent", display:"block" }}>
               Arkmaester
             </span>
@@ -142,7 +142,7 @@ export default function LandingPage({ onOpenHelp }) {
               key={w.step}
               className="fade-up"
               style={{ background:"var(--card)", border:"1px solid var(--border)", borderRadius:"var(--r-md)", padding:"1.25rem 1rem", textAlign:"center", position:"relative", animationDelay:`${i*.07}s`, cursor:"pointer", transition:"all .25s var(--ease)" }}
-              onMouseEnter={(e) => { e.currentTarget.style.borderColor="rgba(0,212,255,.35)"; e.currentTarget.style.transform="translateY(-3px)"; }}
+              onMouseEnter={(e) => { e.currentTarget.style.borderColor="rgba(var(--accent-rgb),.35)"; e.currentTarget.style.transform="translateY(-3px)"; }}
               onMouseLeave={(e) => { e.currentTarget.style.borderColor="var(--border)"; e.currentTarget.style.transform="translateY(0)"; }}
             >
               <div style={{ fontFamily:"var(--mono)", fontSize:".58rem", color:"var(--cyan)", letterSpacing:"2px", marginBottom:".6rem" }}>{w.step}</div>
@@ -191,7 +191,7 @@ export default function LandingPage({ onOpenHelp }) {
       {/* Footer CTA */}
       <section style={{ position:"relative", zIndex:1, padding:"5rem 1.75rem 6rem", textAlign:"center" }}>
         <div style={{ maxWidth:520, margin:"0 auto" }}>
-          <div style={{ width:52, height:52, borderRadius:13, background:"var(--grad-brand)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:"1.3rem", fontWeight:900, color:"#000", margin:"0 auto 1.5rem", boxShadow:"0 6px 24px rgba(0,212,255,.3)" }}>A</div>
+          <div style={{ width:52, height:52, borderRadius:13, background:"var(--grad-brand)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:"1.3rem", fontWeight:900, color:"#000", margin:"0 auto 1.5rem", boxShadow:"0 6px 24px rgba(var(--accent-rgb),.3)" }}>A</div>
           <h2 style={{ fontSize:"clamp(1.6rem, 4vw, 2.4rem)", fontWeight:800, letterSpacing:"-1.5px", marginBottom:".65rem" }}>Ready to conquer?</h2>
           <p style={{ color:"var(--text2)", fontSize:".88rem", lineHeight:1.7, marginBottom:"1.75rem" }}>Join students using Arkmaester to transform their study habits.</p>
           <button className="btn-p" style={{ padding:".9rem 2.5rem", fontSize:".9rem" }} onClick={() => setPage("study")}>
@@ -231,7 +231,7 @@ function ReviewsSection() {
             key={r.id ?? i}
             className="fade-up"
             style={{ background:"var(--card)", border:"1px solid var(--border)", padding:"1.15rem", borderRadius:"var(--r-md)", transition:"all .25s var(--ease)", animationDelay:`${i*.06}s` }}
-            onMouseEnter={(e)=>{ e.currentTarget.style.borderColor="rgba(0,212,255,.25)"; e.currentTarget.style.transform="translateY(-2px)"; }}
+            onMouseEnter={(e)=>{ e.currentTarget.style.borderColor="rgba(var(--accent-rgb),.25)"; e.currentTarget.style.transform="translateY(-2px)"; }}
             onMouseLeave={(e)=>{ e.currentTarget.style.borderColor="var(--border)"; e.currentTarget.style.transform="translateY(0)"; }}
           >
             <div style={{ color:"var(--amber)", fontSize:".85rem", marginBottom:".5rem" }}>{"★".repeat(r.stars)}{"☆".repeat(5-r.stars)}</div>

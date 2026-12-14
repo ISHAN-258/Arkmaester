@@ -1,0 +1,70 @@
+/* ───────────────────────────────────────────────────────────────
+   Arkmaester visual refresh — calmer, more professional.
+   Loaded last, so it gently overrides global.css.
+   ─────────────────────────────────────────────────────────────── */
+
+body { font-feature-settings: "tnum" 1, "cv11" 1, "ss01" 1; letter-spacing: -0.005em; }
+::selection { background: rgba(var(--accent-rgb), .3); }
+
+/* Background: no neon grid; a very soft top light instead */
+.grid-bg { display: none; }
+.glow-overlay { opacity: .9; }
+
+/* Section labels: small caps in Inter, not spaced-out "terminal" text */
+.sl, .ark-badge, .insight-label {
+  font-family: var(--font); font-size: .72rem; font-weight: 600;
+  letter-spacing: .06em; color: var(--cyan); opacity: 1;
+}
+.ml, .as-l, .pc h3, .cc2 h3, .goal-card h4, .pri-label, .tomorrow-section h4,
+.pomo-row label, .health-score-lbl, .wdl, .blbl {
+  font-family: var(--font); font-weight: 600; letter-spacing: .05em; font-size: .7rem; color: var(--muted);
+}
+.page-title { letter-spacing: -0.035em; font-weight: 750; }
+.page-sub { color: var(--text2); }
+
+/* Timer digits keep a monospace face so they don't jump */
+.timer-time, .timer-pill, .kbd { font-family: var(--mono-real); }
+.timer-time { letter-spacing: -1px; }
+
+/* Cards: flat surfaces, hairline borders, soft depth */
+.card, .as-card, .pc, .cc2, .goal-card, .modal, .summary-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+.as-card::after { height: 0; }
+.modal { box-shadow: var(--shadow-lg); }
+
+/* Navigation */
+.nav { background: rgba(var(--bg-rgb), .94); border-bottom: 1px solid var(--border); }
+.nav-logo { letter-spacing: .18em; font-weight: 700; }
+.nav-logo-mark { background: var(--grad-brand); color: var(--on-accent); box-shadow: none; border-radius: 9px; }
+.nav-btn { font-size: .78rem; font-weight: 500; letter-spacing: 0; text-transform: none; border-radius: 9px; color: var(--muted); }
+.nav-btn:hover { color: var(--text); background: rgba(var(--line-rgb), .08); border-color: transparent; }
+.nav-btn.active { color: var(--text); background: rgba(var(--accent-rgb), .12); border-color: rgba(var(--accent-rgb), .22); box-shadow: none; }
+.nav-icon { display: inline-flex; width: 16px; height: 16px; }
+.nav-icon svg { width: 16px; height: 16px; }
+.timer-pill { border-radius: 9px; }
+.theme-select, .nav-help-btn { border-radius: 9px; background: transparent; }
+
+/* Buttons: solid accent, no glow */
+.btn-p, .ba, .bti.prim, .cb, .report-btn.primary, .share-card-btn {
+  box-shadow: none; text-shadow: none; letter-spacing: 0;
+}
+.btn-p:hover, .ba:hover, .bti.prim:hover, .cb:hover { filter: brightness(1.06); box-shadow: 0 6px 18px rgba(var(--accent-rgb), .25); }
+
+/* Mobile bottom bar */
+.mobile-nav { background: rgba(var(--bg-rgb), .92); border-top: 1px solid var(--border); backdrop-filter: blur(14px); }
+.mobile-nav-item { font-family: var(--font); letter-spacing: 0; text-transform: none; }
+.mobile-nav-item.active { color: var(--cyan); }
+
+/* Inputs */
+input, select, textarea { font-family: var(--font); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+}
+
+/* Decorative glows must never widen the page on phones */
+html, body { overflow-x: clip; }
+.hero { overflow: hidden; }
