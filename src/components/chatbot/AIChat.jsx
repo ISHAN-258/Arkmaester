@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { useApp } from "../../context/AppContext.jsx";
+import env from "../../config/env.js";
 
 const SUGGESTIONS = [
   "How was my study week?",
@@ -59,26 +60,24 @@ USER STUDY DATA:
     setMessages(newMessages);
     setLoading(true);
     try {
-      const res  = await fetch("https://api.anthropic.com/v1/messages", {
+      const res = await fetch(`${env.API_BASE_URL.replace(/\/$/, "")}/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: "claude-sonnet-4-20250514",
-          max_tokens: 1000,
-          system: `You are Arkmaester AI, an intelligent study assistant embedded in Arkmaester, an AI productivity platform.
+          systemInstruction: `You are Arkmaester AI, an intelligent study assistant embedded in Arkmaester, an AI productivity platform.
 Be concise, encouraging and practical. Use data to give specific advice.
 Never be generic - reference the actual numbers from the user's data.
 Always speak as Arkmaester: e.g. "Arkmaester recommends..." or "Arkmaester has observed...".
-Format: short paragraphs or bullet points. No markdown headers.
-Be concise, encouraging, and data-driven. Reference actual numbers from the user data.
 Format: short paragraphs or bullet points. No markdown headers.
 
 ${contextSummary}`,
           messages: newMessages.map((m) => ({ role: m.role, content: m.content })),
         }),
       });
-      const data  = await res.json();
-      const reply = data.content?.find((b) => b.type === "text")?.text ?? "Arkmaester encountered an issue processing that request.";
+      const data  = await res.json().catch(() => ({}));
+      const reply = res.ok && data.content
+        ? data.content
+        : `Arkmaester encountered an issue: ${data.error || `server returned ${res.status}`}`;
       setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
     } catch {
       setMessages((prev) => [...prev, { role: "assistant", content: "⚠ Arkmaester lost connection. Check your network and try again." }]);

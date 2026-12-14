@@ -14,8 +14,7 @@ const env = {
   // Auth (future JWT / Firebase)
   AUTH_ENABLED: import.meta.env.VITE_AUTH_ENABLED === "true",
 
-  // AI Chat (Claude API — proxied in production)
-  AI_PROXY_URL: import.meta.env.VITE_AI_PROXY ?? "https://api.anthropic.com/v1/messages",
+  // AI Chat goes through our own server (/api/chat), which keeps the Gemini key secret
 
   // Feature flags
   FEATURES: {

@@ -2,6 +2,7 @@ import { MongoClient } from "mongodb";
 
 let client;
 let db;
+let connecting;
 
 function buildUriFromParts() {
   const user = process.env.MONGODB_USER?.trim();
@@ -55,6 +56,14 @@ function getUri() {
 
 export async function connectDb() {
   if (db) return db;
+  // Reuse an in-flight connection attempt (several requests can arrive at once)
+  if (!connecting) {
+    connecting = openDb().finally(() => { connecting = undefined; });
+  }
+  return connecting;
+}
+
+async function openDb() {
   const uri = getUri();
   client = new MongoClient(uri);
   try {
@@ -67,8 +76,13 @@ export async function connectDb() {
     }
     throw err;
   }
-  db = client.db();
-  await db.collection("appdata").createIndex({ key: 1 }, { unique: true });
+  const database = client.db();
+  const coll = database.collection("appdata");
+  // Each user has their own copy of every key. The old index (key only)
+  // made all users share one copy, so it is removed.
+  await coll.dropIndex("key_1").catch(() => {});
+  await coll.createIndex({ userId: 1, key: 1 }, { unique: true });
+  db = database;
   console.log(`MongoDB connected (database: ${db.databaseName})`);
   return db;
 }

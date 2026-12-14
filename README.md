@@ -60,8 +60,12 @@ Expected: `{"ok":true,"mongodb":true}`
 | `npm run start:api` | Production API |
 | `npm run build` | Build frontend |
 
+## Deploying on Vercel
+
+`api/index.js` runs the same Express API as a Vercel function, and `vercel.json` sends every `/api/*` request to it. In Vercel → Project → Settings → Environment Variables add `MONGODB_USER`, `MONGODB_PASSWORD` (or `MONGODB_URI`) and `GEMINI_API_KEY`. Optional: `GEMINI_MODEL` (default `gemini-2.5-flash`). In Atlas → Network Access allow `0.0.0.0/0`, because Vercel has no fixed IP.
+
 ## Data model
 
-All app data is stored in Atlas collection **`appdata`**, one document per key (`tasks`, `subjects`, `sessions`, etc.). The React app reads/writes through `src/utils/storage.js` → `PUT/GET /api/data/:key`.
+All app data is stored in Atlas collection **`appdata`**, one document per user and key (`tasks`, `subjects`, `sessions`, etc.). The React app reads/writes through `src/utils/storage.js` → `PUT/GET /api/data/:key`.
 
 To use **localStorage only** (offline, no Atlas): set `VITE_USE_API=false` in `.env`.
