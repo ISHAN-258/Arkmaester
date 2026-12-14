@@ -10,7 +10,7 @@ const TOUR_STEPS = [
     sub: "Step 1 of 5",
     desc: "Use the Voice Planner or Task Board to lay out what you need to accomplish. Arkmaester auto-detects subjects and prioritises your list.",
     color: "var(--cyan)",
-    bg: "rgba(0,212,255,.06)",
+    bg: "rgba(var(--accent-rgb),.06)",
   },
   {
     icon: "⏱",
@@ -34,7 +34,7 @@ const TOUR_STEPS = [
     sub: "Step 4 of 5",
     desc: "Arkmaester analyses your sessions to surface patterns — your peak hours, best day, burnout risk, and subject gaps.",
     color: "var(--purple)",
-    bg: "rgba(139,92,246,.06)",
+    bg: "rgba(var(--accent2-rgb),.06)",
   },
   {
     icon: "🚀",
@@ -112,7 +112,7 @@ export default function Onboarding({ onComplete }) {
           {/* WELCOME */}
           {stepName === "welcome" && (
             <div style={{ textAlign:"center" }}>
-              <div style={{ width:64, height:64, borderRadius:16, background:"var(--grad-brand)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:"1.8rem", fontWeight:900, color:"#000", margin:"0 auto 1.5rem", boxShadow:"0 8px 32px rgba(0,212,255,.35)", animation:"float 3s ease-in-out infinite" }}>
+              <div style={{ width:64, height:64, borderRadius:16, background:"var(--grad-brand)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:"1.8rem", fontWeight:900, color:"#000", margin:"0 auto 1.5rem", boxShadow:"0 8px 32px rgba(var(--accent-rgb),.35)", animation:"float 3s ease-in-out infinite" }}>
                 A
               </div>
               <div style={{ fontFamily:"var(--mono)", fontSize:".62rem", color:"var(--cyan)", letterSpacing:"4px", marginBottom:".6rem" }}>WELCOME TO</div>

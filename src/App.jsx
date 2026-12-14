@@ -22,7 +22,7 @@ import { SessionToast, ReportModal, NotesModal } from "./components/modals/Sessi
 function LoadingScreen() {
   return (
     <div style={{ display:"flex", alignItems:"center", justifyContent:"center", height:"100vh", flexDirection:"column", gap:"1.25rem", background:"var(--bg)" }}>
-      <div style={{ width:52, height:52, borderRadius:13, background:"var(--grad-brand)", display:"flex", alignItems:"center", justifyContent:"center", fontWeight:900, fontSize:"1.3rem", color:"#000", boxShadow:"0 6px 28px rgba(0,212,255,.35)", animation:"float 3s ease-in-out infinite" }}>A</div>
+      <div style={{ width:52, height:52, borderRadius:13, background:"var(--grad-brand)", display:"flex", alignItems:"center", justifyContent:"center", fontWeight:900, fontSize:"1.3rem", color:"#000", boxShadow:"0 6px 28px rgba(var(--accent-rgb),.35)", animation:"float 3s ease-in-out infinite" }}>A</div>
       <div style={{ fontFamily:"var(--mono)", color:"var(--cyan)", fontSize:".65rem", letterSpacing:"4px" }}>ARKMAESTER</div>
       <div style={{ display:"flex", gap:".3rem" }}>
         {[0,1,2].map((i) => (

@@ -2,15 +2,16 @@ import { useState, useCallback } from "react";
 import { useApp } from "../../context/AppContext.jsx";
 import { useTheme, THEMES } from "../../hooks/useTheme.js";
 import { fmtTime } from "../../utils/helpers.js";
+import Icon from "../common/Icon.jsx";
 
 const NAV = [
-  { id:"home",     label:"Home",     icon:"H" },
-  { id:"study",    label:"Timer",    icon:"T" },
-  { id:"tracker",  label:"Tracker",  icon:"F" },
-  { id:"planner",  label:"Planner",  icon:"P" },
-  { id:"insights", label:"Insights", icon:"I" },
-  { id:"history",  label:"History",  icon:"R" },
-  { id:"chat",     label:"AI Chat",  icon:"AI" },
+  { id:"home",     label:"Home",     icon:"home" },
+  { id:"study",    label:"Timer",    icon:"timer" },
+  { id:"tracker",  label:"Tracker",  icon:"tracker" },
+  { id:"planner",  label:"Planner",  icon:"planner" },
+  { id:"insights", label:"Insights", icon:"insights" },
+  { id:"history",  label:"History",  icon:"history" },
+  { id:"chat",     label:"AI Chat",  icon:"chat" },
 ];
 
 export default function Navbar({ timerState, onOpenHelp }) {
@@ -33,7 +34,7 @@ export default function Navbar({ timerState, onOpenHelp }) {
       <div className="nav-links">
         {NAV.map((item) => (
           <button key={item.id} className={`nav-btn${page===item.id?" active":""}`} onClick={() => goTo(item.id)}>
-            <span className="nav-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span>
+            <span className="nav-icon" aria-hidden="true"><Icon name={item.icon} /></span><span>{item.label}</span>
           </button>
         ))}
         <button className={`timer-pill${running?" running":""}`} onClick={() => goTo("study")} title="Timer">
@@ -53,7 +54,7 @@ export default function Navbar({ timerState, onOpenHelp }) {
       {/* Mobile drawer */}
       <div className={`nav-drawer${drawerOpen?" open":""}`}>
         {NAV.map((item) => (
-          <button key={item.id} className={`nav-btn${page===item.id?" active":""}`} onClick={() => goTo(item.id)}><span className="nav-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span></button>
+          <button key={item.id} className={`nav-btn${page===item.id?" active":""}`} onClick={() => goTo(item.id)}><span className="nav-icon" aria-hidden="true"><Icon name={item.icon} /></span><span>{item.label}</span></button>
         ))}
         <button className={`timer-pill${running?" running":""}`} onClick={() => goTo("study")}>{running ? "▶ " : ""}{fmtTime(tl)}</button>
         <button className="nav-help-btn" onClick={() => { onOpenHelp?.(); setDrawerOpen(false); }} style={{ width:"100%", borderRadius:8, marginTop:".4rem" }}>
@@ -68,7 +69,7 @@ export default function Navbar({ timerState, onOpenHelp }) {
       <div className="mobile-nav" aria-label="Primary navigation">
         {NAV.filter((item) => ["home", "study", "tracker", "planner", "chat"].includes(item.id)).map((item) => (
           <button key={item.id} className={"mobile-nav-item" + (page===item.id ? " active" : "")} onClick={() => goTo(item.id)}>
-            <span className="nav-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span>
+            <span className="nav-icon" aria-hidden="true"><Icon name={item.icon} /></span><span>{item.label}</span>
           </button>
         ))}
       </div>
