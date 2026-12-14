@@ -4,13 +4,38 @@ import env from "../config/env.js";
 const PREFIX = "ark:";
 const USE_API = env.USE_API;
 
+// A random id per browser, so each student's data is kept separate in Atlas.
+// (Not a login: anyone who copies this id sees the same data. Real sign-in comes later.)
+const USER_ID_KEY = PREFIX + "uid";
+let cachedUserId = null;
+
+export function getUserId() {
+  if (cachedUserId) return cachedUserId;
+  try {
+    cachedUserId = localStorage.getItem(USER_ID_KEY);
+  } catch {}
+  if (!cachedUserId) {
+    cachedUserId =
+      globalThis.crypto?.randomUUID?.() ??
+      `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+    try {
+      localStorage.setItem(USER_ID_KEY, cachedUserId);
+    } catch {}
+  }
+  return cachedUserId;
+}
+
+function apiHeaders(extra = {}) {
+  return { "X-Ark-User": getUserId(), ...extra };
+}
+
 function apiUrl(key) {
   const base = env.API_BASE_URL.replace(/\/$/, "");
   return `${base}/data/${encodeURIComponent(key)}`;
 }
 
 async function apiGet(key) {
-  const res = await fetch(apiUrl(key));
+  const res = await fetch(apiUrl(key), { headers: apiHeaders() });
   if (!res.ok) throw new Error(`GET ${key} failed: ${res.status}`);
   const { value } = await res.json();
   return value;
@@ -19,7 +44,7 @@ async function apiGet(key) {
 async function apiSet(key, value) {
   const res = await fetch(apiUrl(key), {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
+    headers: apiHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify({ value }),
   });
   if (!res.ok) {
@@ -82,6 +107,8 @@ export async function storageGet(key, fallback) {
 
 /**
  * Save to Atlas (and mirror in localStorage as offline cache).
+ * Never throws: the value is always kept in localStorage, so a failed
+ * upload only means the cloud copy is behind. Returns true if Atlas saved it.
  */
 export async function storageSet(key, value) {
   localSet(key, value);
@@ -89,12 +116,13 @@ export async function storageSet(key, value) {
   if (USE_API) {
     try {
       await apiSet(key, value);
-      return;
+      return true;
     } catch (e) {
-      console.error(`[arkmaester] Failed to save "${key}" to Atlas:`, e.message);
-      throw e;
+      console.warn(`[arkmaester] Saved "${key}" on this device only (cloud save failed):`, e.message);
+      return false;
     }
   }
+  return true;
 }
 
 export async function storageDelete(key) {
@@ -103,7 +131,11 @@ export async function storageDelete(key) {
   } catch {}
 
   if (USE_API) {
-    await apiSet(key, null);
+    try {
+      await apiSet(key, null);
+    } catch (e) {
+      console.warn(`[arkmaester] Cloud delete of "${key}" failed:`, e.message);
+    }
   }
 }
 
