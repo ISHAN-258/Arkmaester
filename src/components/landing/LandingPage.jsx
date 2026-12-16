@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useApp } from "../../context/AppContext.jsx";
-import { FEATURES, REVS } from "../../utils/constants.js";
+import { FEATURES } from "../../utils/constants.js";
+import Reviews from "./Reviews.jsx";
 
 const WORKFLOW = [
   { icon:"🎙", step:"01", label:"Voice Planner", desc:"Speak your plan" },
@@ -186,14 +187,14 @@ export default function LandingPage({ onOpenHelp }) {
       </section>
 
       {/* Reviews */}
-      <ReviewsSection />
+      <Reviews />
 
       {/* Footer CTA */}
       <section style={{ position:"relative", zIndex:1, padding:"5rem 1.75rem 6rem", textAlign:"center" }}>
         <div style={{ maxWidth:520, margin:"0 auto" }}>
           <div style={{ width:52, height:52, borderRadius:13, background:"var(--grad-brand)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:"1.3rem", fontWeight:900, color:"#000", margin:"0 auto 1.5rem", boxShadow:"0 6px 24px rgba(var(--accent-rgb),.3)" }}>A</div>
           <h2 style={{ fontSize:"clamp(1.6rem, 4vw, 2.4rem)", fontWeight:800, letterSpacing:"-1.5px", marginBottom:".65rem" }}>Ready to conquer?</h2>
-          <p style={{ color:"var(--text2)", fontSize:".88rem", lineHeight:1.7, marginBottom:"1.75rem" }}>Join students using Arkmaester to transform their study habits.</p>
+          <p style={{ color:"var(--text2)", fontSize:".88rem", lineHeight:1.7, marginBottom:"1.75rem" }}>Focus better, study smarter and see real progress — for students and small offices.</p>
           <button className="btn-p" style={{ padding:".9rem 2.5rem", fontSize:".9rem" }} onClick={() => setPage("study")}>
             Start Your First Session →
           </button>
@@ -203,68 +204,5 @@ export default function LandingPage({ onOpenHelp }) {
         </div>
       </section>
     </>
-  );
-}
-
-function ReviewsSection() {
-  const [reviews, setReviews] = useState(REVS);
-  const [form,    setForm]    = useState({ name:"", role:"", text:"", stars:5 });
-  const [hover,   setHover]   = useState(0);
-
-  const submit = useCallback((e) => {
-    e.preventDefault();
-    if (!form.name.trim() || !form.text.trim()) return;
-    const init = form.name.split(" ").slice(0,2).map((s) => s[0]).join("").toUpperCase();
-    setReviews((r) => [{ ...form, init, id:Date.now() }, ...r]);
-    setForm({ name:"", role:"", text:"", stars:5 });
-  }, [form]);
-
-  return (
-    <section style={{ position:"relative", zIndex:1, padding:"4rem 1.75rem", maxWidth:1060, margin:"0 auto" }}>
-      <div style={{ textAlign:"center", marginBottom:"3rem" }}>
-        <div className="sl" style={{ justifyContent:"center", display:"flex" }}>// COMMUNITY</div>
-        <h2 style={{ fontSize:"clamp(1.5rem, 4vw, 2.2rem)", fontWeight:800, letterSpacing:"-1px", marginTop:".4rem" }}>What students say.</h2>
-      </div>
-      <div className="rev-grid" style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(230px, 1fr))", gap:".75rem" }}>
-        {reviews.slice(0,6).map((r, i) => (
-          <div
-            key={r.id ?? i}
-            className="fade-up"
-            style={{ background:"var(--card)", border:"1px solid var(--border)", padding:"1.15rem", borderRadius:"var(--r-md)", transition:"all .25s var(--ease)", animationDelay:`${i*.06}s` }}
-            onMouseEnter={(e)=>{ e.currentTarget.style.borderColor="rgba(var(--accent-rgb),.25)"; e.currentTarget.style.transform="translateY(-2px)"; }}
-            onMouseLeave={(e)=>{ e.currentTarget.style.borderColor="var(--border)"; e.currentTarget.style.transform="translateY(0)"; }}
-          >
-            <div style={{ color:"var(--amber)", fontSize:".85rem", marginBottom:".5rem" }}>{"★".repeat(r.stars)}{"☆".repeat(5-r.stars)}</div>
-            <p style={{ fontSize:".8rem", color:"var(--text2)", lineHeight:1.7, marginBottom:".7rem", fontStyle:"italic" }}>"{r.text}"</p>
-            <div style={{ display:"flex", alignItems:"center", gap:".5rem" }}>
-              <div style={{ width:32, height:32, borderRadius:"50%", background:"var(--grad-brand)", display:"flex", alignItems:"center", justifyContent:"center", fontWeight:700, fontSize:".72rem", color:"#000", flexShrink:0 }}>{r.init}</div>
-              <div>
-                <div style={{ fontSize:".78rem", fontWeight:700 }}>{r.name}</div>
-                <div style={{ fontSize:".68rem", color:"var(--muted)" }}>{r.role}</div>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Review form */}
-      <div style={{ background:"var(--card)", border:"1px solid var(--border)", borderRadius:"var(--r-lg)", padding:"1.5rem", marginTop:"1.5rem", maxWidth:480 }}>
-        <h4 style={{ fontWeight:800, fontSize:".95rem", marginBottom:".85rem" }}>Share your experience</h4>
-        <form onSubmit={submit}>
-          <div style={{ display:"flex", gap:".25rem", marginBottom:".7rem" }}>
-            {[1,2,3,4,5].map((s) => (
-              <button key={s} type="button" style={{ background:"none", border:"none", fontSize:"1.25rem", cursor:"pointer", transition:"transform .15s", color: s<=(hover||form.stars)?"var(--amber)":"var(--border)" }}
-                onMouseEnter={() => setHover(s)} onMouseLeave={() => setHover(0)}
-                onClick={() => setForm((f) => ({ ...f, stars:s }))}
-              >{s<=(hover||form.stars)?"★":"☆"}</button>
-            ))}
-          </div>
-          <input className="ti" style={{ width:"100%", marginBottom:".5rem" }} placeholder="Your name" value={form.name} onChange={(e)=>setForm((f)=>({...f,name:e.target.value}))} maxLength={40} />
-          <input className="ti" style={{ width:"100%", marginBottom:".5rem" }} placeholder="College / Program (optional)" value={form.role} onChange={(e)=>setForm((f)=>({...f,role:e.target.value}))} maxLength={50} />
-          <textarea className="ti" style={{ width:"100%", minHeight:70, resize:"vertical", marginBottom:".75rem" }} placeholder="Write your review…" value={form.text} onChange={(e)=>setForm((f)=>({...f,text:e.target.value}))} maxLength={200} />
-          <button className="btn-p" type="submit" style={{ width:"100%" }}>Submit Review</button>
-        </form>
-      </div>
-    </section>
   );
 }

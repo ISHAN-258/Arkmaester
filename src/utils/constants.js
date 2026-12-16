@@ -44,15 +44,6 @@ export const FEATURES = [
   { icon:"🔥", title:"Productivity Streaks", desc:"Visual streak calendar and milestone celebrations with confetti to keep you consistently motivated." },
 ];
 
-export const REVS = [
-  { name:"Priya S.",  role:"MCA, VIT",          init:"PS", stars:5, text:"Arkmaester changed how I study. Posture guard stopped my back pain and I stay focused way longer."         },
-  { name:"Rahul M.",  role:"B.Tech, IIT",        init:"RM", stars:5, text:"Pomodoro timer with AI task tracking is my daily driver. Clean, fast, no distractions."                   },
-  { name:"Ananya K.", role:"BSc CS, Christ",     init:"AK", stars:5, text:"Analytics showed I was studying Maths at my worst hour. Swapped to morning — scores jumped."              },
-  { name:"Dev P.",    role:"MCA, Jaunpur",       init:"DP", stars:4, text:"Anti-distraction camera alert is brutal in a good way. Caught myself grabbing phone 12 times on day 1."  },
-  { name:"Sneha R.",  role:"MSc, Pune",          init:"SR", stars:5, text:"Clean UI, no clutter. Weekly AI report is genuinely useful — shows where time actually goes."             },
-  { name:"Arjun T.",  role:"B.Tech, NIT",        init:"AT", stars:4, text:"Planner + timer + AI chat in one place. Stopped switching between 5 apps."                               },
-];
-
 export const NAV_ITEMS = [
   { id:"home",     label:"Home"     },
   { id:"study",    label:"Timer"    },
