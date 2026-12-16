@@ -3,6 +3,7 @@ import cors from "cors";
 import { connectDb } from "./db.js";
 import dataRoutes from "./routes/data.js";
 import chatRoutes from "./routes/chat.js";
+import studyRoutes from "./routes/study.js";
 
 /**
  * Builds the Express app. Used by:
@@ -13,6 +14,8 @@ import chatRoutes from "./routes/chat.js";
 export function createApp() {
   const app = express();
   app.use(cors({ origin: true }));
+  // Study engine uploads (PDF / page photos / audio) need a bigger body than the rest
+  app.use("/api/study", express.json({ limit: "4.5mb" }));
   app.use(express.json({ limit: "2mb" }));
 
   app.get("/api/health", async (_req, res) => {
@@ -36,6 +39,7 @@ export function createApp() {
   }, dataRoutes);
 
   app.use("/api/chat", chatRoutes);
+  app.use("/api/study", studyRoutes);
 
   app.use((err, _req, res, _next) => {
     const status = err.status || 500;

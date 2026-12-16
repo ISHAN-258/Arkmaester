@@ -17,6 +17,9 @@ import PlannerPage    from "./components/planner/PlannerPage.jsx";
 import InsightsPage   from "./components/analytics/InsightsPage.jsx";
 import HistoryPage    from "./components/history/HistoryPage.jsx";
 import AIChatPage     from "./components/chatbot/AIChat.jsx";
+import EnginePage     from "./components/engine/EnginePage.jsx";
+import ReportPage     from "./components/report/ReportPage.jsx";
+import { useMode }    from "./utils/mode.js";
 import { SessionToast, ReportModal, NotesModal } from "./components/modals/SessionModals.jsx";
 
 function LoadingScreen() {
@@ -39,6 +42,7 @@ function InnerApp() {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
 
+  const [mode] = useMode();
   const timerState = useTimer({ pomoMins, activeSubjId, onSessionComplete: handleSessionComplete });
 
   useKeyboardShortcuts({ timerState, setPage });
@@ -85,6 +89,9 @@ function InnerApp() {
         {page === "insights" && <InsightsPage />}
         {page === "history"  && <HistoryPage />}
         {page === "chat"     && <AIChatPage />}
+        {page === "engine"   && <EnginePage kind="material" />}
+        {page === "meeting"  && (mode === "office" ? <EnginePage kind="meeting" /> : <EnginePage kind="material" />)}
+        {page === "report"   && <ReportPage />}
       </main>
 
       <SessionToast />
