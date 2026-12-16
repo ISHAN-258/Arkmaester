@@ -726,7 +726,7 @@ main { min-height: 100vh; }
 .mobile-nav { display: none; }
 @media (max-width: 980px) {
   .nav-links .nav-btn { padding-inline: .42rem; }
-  .nav-btn span:last-child { display: none; }
+  .nav-links .nav-btn span:last-child { display: none; }
   .nav-icon { font-size: 1rem; }
   .hero { column-gap: 2rem; }
 }
@@ -750,7 +750,7 @@ main { min-height: 100vh; }
     text-align: left !important;
     gap: 2rem;
   }
-  .hero h1 { font-size: clamp(3.1rem, 17vw, 5rem) !important; }
+  .hero h1 { font-size: clamp(2.4rem, 13vw, 5rem) !important; letter-spacing: -2px !important; overflow-wrap: anywhere; }
   .hero .stats-row { justify-content: space-between !important; gap: .75rem !important; }
   .hero .stats-row > div { flex: 1; }
   .hero-preview { order: 3; min-height: 0; }
