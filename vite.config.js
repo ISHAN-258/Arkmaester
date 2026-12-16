@@ -30,6 +30,10 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // New deploys take over at once instead of waiting for every tab to close
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
         // Never serve API calls from the offline cache
         navigateFallbackDenylist: [/^\/api\//],
