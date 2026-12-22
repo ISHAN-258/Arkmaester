@@ -1,16 +1,19 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useApp } from "../../context/AppContext.jsx";
 import { useTheme, THEMES } from "../../hooks/useTheme.js";
 import { fmtTime } from "../../utils/helpers.js";
 import Icon from "../common/Icon.jsx";
 import { useMode, MODES } from "../../utils/mode.js";
-import { getAuthUser, logOut } from "../../utils/auth.js";
+import { getAuthUser, logOut, refreshMe } from "../../utils/auth.js";
 import AuthModal from "../auth/AuthModal.jsx";
+import ReviewAdmin from "../auth/ReviewAdmin.jsx";
 
 function AccountButton({ block, onAfter }) {
-  const user = getAuthUser();
+  const [user, setUser] = useState(getAuthUser);
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => { if (user) refreshMe().then(setUser); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!user) {
     return (
       <>
@@ -30,9 +33,11 @@ function AccountButton({ block, onAfter }) {
       {menu && (
         <div className="account-menu" role="menu">
           <div className="who"><b>{user.name}</b>{user.email}</div>
+          {user.isAdmin && <button className="btn-p" onClick={() => { setAdmin(true); setMenu(false); }}>Review requests</button>}
           <button className="btn-o" onClick={() => { logOut(); window.location.reload(); }}>Log out</button>
         </div>
       )}
+      {admin && <ReviewAdmin onClose={() => setAdmin(false)} />}
     </span>
   );
 }

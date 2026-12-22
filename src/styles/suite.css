@@ -175,3 +175,12 @@ body.light .wa-preview{background:#dcf8c6;color:#111}
 .account-menu .who { font-size: .8rem; color: var(--muted); margin-bottom: .6rem; word-break: break-all; }
 .account-menu .who b { display: block; color: var(--text); font-size: .9rem; }
 .account-menu button { width: 100%; }
+.ra-item { border: 1px solid var(--border); border-radius: 12px; padding: .85rem; }
+.ra-top { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.ra-top span { color: #f5b93d; letter-spacing: 1px; font-size: .85rem; }
+.ra-top i { color: var(--border); font-style: normal; }
+.ra-role { color: var(--muted); font-size: .75rem; margin-top: .15rem; }
+.ra-item p { margin: .5rem 0 .7rem; font-size: .9rem; line-height: 1.55; }
+.ra-actions { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.ra-actions small { color: var(--muted); margin-left: auto; font-size: .7rem; }
+.account-menu .btn-p { width: 100%; margin-bottom: .45rem; }

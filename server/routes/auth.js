@@ -2,6 +2,7 @@ import { Router } from "express";
 import { ObjectId } from "mongodb";
 import { getDb } from "../db.js";
 import { hashPassword, verifyPassword, signToken, accountFromRequest } from "../auth.js";
+import { adminEmails } from "./reviews.js";
 
 const router = Router();
 const USERS = "users";
@@ -20,7 +21,7 @@ function tooMany(key) {
 }
 
 function publicUser(u) {
-  return { id: String(u._id), name: u.name, email: u.email };
+  return { id: String(u._id), name: u.name, email: u.email, isAdmin: adminEmails().includes(u.email) };
 }
 
 function bad(res, status, error) {
