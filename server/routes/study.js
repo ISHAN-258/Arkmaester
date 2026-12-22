@@ -13,7 +13,7 @@ const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
 const MAX_FILES = 10;
 const MAX_TOTAL_B64 = 4_200_000; // Vercel request cap is ~4.5 MB
-const MAX_TEXT = 200_000; // extracted PDF text arrives as Markdown
+const MAX_TEXT = 120_000; // extracted PDF text arrives as Markdown
 const ALLOWED = /^(application\/pdf|image\/(jpeg|png|webp)|audio\/(mpeg|mp3|mp4|m4a|x-m4a|wav|webm|ogg|aac))$/;
 
 const LANG = {
@@ -105,17 +105,21 @@ router.post("/", async (req, res, next) => {
     const ai = new GoogleGenAI({ apiKey });
     const prompt = buildPrompt(kind, mode, lang);
     let result = null, lastErr = null;
+    const started = Date.now();
+    const BUDGET = 100_000; // vercel.json maxDuration is 120 s
     // Retry once if the model returns something that is not valid JSON
     for (let attempt = 0; attempt < 2 && !result; attempt++) {
+      const remaining = BUDGET - (Date.now() - started);
+      if (attempt && remaining < 30_000) break; // no time for a second try
       try {
         const response = await generate(ai, {
           contents: [{ role: "user", parts: [...parts, { text: prompt }] }],
           config: { responseMimeType: "application/json", temperature: attempt ? 0.2 : 0.5 },
-        });
+        }, { budgetMs: Math.max(5000, BUDGET - (Date.now() - started)) });
         result = extractJson(response.text);
       } catch (e) {
         lastErr = e;
-        if (e.status === 503 || e.status === 429) break;
+        if ([503, 504, 429].includes(e.status)) break;
       }
     }
     if (!result) throw lastErr || new Error("No result");

@@ -10,18 +10,25 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const statusOf = (e) => Number(e?.status || e?.code || e?.error?.code || /"code":\s*(\d{3})/.exec(String(e?.message))?.[1] || 0);
 const busy = (s) => s === 503 || s === 429 || s === 500 || s === 504;
 
-export async function generate(ai, params, { waits = [1200, 2500] } = {}) {
+// budgetMs: total time we may spend, so we always answer before Vercel's
+// function limit cuts us off with a bare 504.
+export async function generate(ai, params, { waits = [1200, 2500], budgetMs = 50_000 } = {}) {
   let lastErr;
+  const end = Date.now() + budgetMs;
+  const left = () => end - Date.now();
   for (const model of MODELS) {
     for (let attempt = 0; attempt <= waits.length; attempt++) {
+      if (left() < 4000) throw friendly(lastErr || Object.assign(new Error("timeout"), { status: 504 }));
       try {
-        return await ai.models.generateContent({ ...params, model });
+        const config = { ...(params.config || {}), abortSignal: AbortSignal.timeout(left()) };
+        return await ai.models.generateContent({ ...params, config, model });
       } catch (e) {
         lastErr = e;
+        if (e?.name === "AbortError" || e?.name === "TimeoutError") throw friendly(Object.assign(e, { status: 504 }));
         const s = statusOf(e);
         if (s === 404 || s === 400 && /model/i.test(String(e?.message))) break; // model not available: next one
         if (!busy(s)) throw e;                                                    // real error: stop
-        if (attempt < waits.length) await sleep(waits[attempt]);
+        if (attempt < waits.length && left() > waits[attempt] + 4000) await sleep(waits[attempt]);
       }
     }
   }
@@ -32,6 +39,7 @@ export function friendly(e) {
   const s = statusOf(e);
   const err = new Error(
     s === 429 ? "Too many AI requests right now. Please wait a minute and try again."
+    : s === 504 ? "The AI took too long to answer. Try again, or use a shorter PDF / fewer pages."
     : busy(s) ? "The AI is very busy right now (Google's servers are overloaded). Please try again in a minute."
     : "The AI could not answer right now. Please try again."
   );
