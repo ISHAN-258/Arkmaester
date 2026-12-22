@@ -24,6 +24,11 @@ export async function generate(ai, params, { waits = [1200, 2500], budgetMs = 50
         return await ai.models.generateContent({ ...params, config, model });
       } catch (e) {
         lastErr = e;
+        // A model that does not accept the thinking setting: same model again without it
+        if (statusOf(e) === 400 && /think/i.test(String(e?.message)) && params.config?.thinkingConfig) {
+          params = { ...params, config: { ...params.config, thinkingConfig: undefined } };
+          attempt--; continue;
+        }
         if (e?.name === "AbortError" || e?.name === "TimeoutError") throw friendly(Object.assign(e, { status: 504 }));
         const s = statusOf(e);
         if (s === 404 || s === 400 && /model/i.test(String(e?.message))) break; // model not available: next one

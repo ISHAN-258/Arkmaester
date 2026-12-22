@@ -106,15 +106,22 @@ router.post("/", async (req, res, next) => {
     const prompt = buildPrompt(kind, mode, lang);
     let result = null, lastErr = null;
     const started = Date.now();
-    const BUDGET = 100_000; // vercel.json maxDuration is 120 s
+    const BUDGET = 52_000; // answer before even a 60 s platform limit (vercel.json asks for 120 s)
     // Retry once if the model returns something that is not valid JSON
     for (let attempt = 0; attempt < 2 && !result; attempt++) {
       const remaining = BUDGET - (Date.now() - started);
-      if (attempt && remaining < 30_000) break; // no time for a second try
+      if (attempt && remaining < 20_000) break; // no time for a second try
       try {
         const response = await generate(ai, {
           contents: [{ role: "user", parts: [...parts, { text: prompt }] }],
-          config: { responseMimeType: "application/json", temperature: attempt ? 0.2 : 0.5 },
+          config: {
+            responseMimeType: "application/json",
+            temperature: attempt ? 0.2 : 0.5,
+            // Gemini 3 thinks hard by default, which made big chapters take over a
+            // minute (Vercel then answered 504). Notes don't need deep reasoning.
+            thinkingConfig: { thinkingLevel: "LOW" },
+            maxOutputTokens: 8192,
+          },
         }, { budgetMs: Math.max(5000, BUDGET - (Date.now() - started)) });
         result = extractJson(response.text);
       } catch (e) {

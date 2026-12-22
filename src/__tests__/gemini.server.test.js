@@ -20,3 +20,12 @@ describe("gemini retry + fallback", () => {
     await expect(generate(ai, {}, { waits: [] })).rejects.toMatchObject({ status: 503, message: expect.stringMatching(/busy/) });
   });
 });
+
+describe("thinking setting fallback", () => {
+  it("drops thinkingConfig if a model rejects it", async () => {
+    const seen = [];
+    const ai = { models: { generateContent: async (p) => { seen.push(!!p.config.thinkingConfig); if (p.config.thinkingConfig) throw Object.assign(new Error("thinking_level is not supported"), { status: 400 }); return { text: "ok" }; } } };
+    expect((await generate(ai, { config: { thinkingConfig: { thinkingLevel: "LOW" } } })).text).toBe("ok");
+    expect(seen).toEqual([true, false]);
+  });
+});
