@@ -65,3 +65,25 @@ export function logOut() {
   } catch {}
   clearCachedData();
 }
+
+/** Refresh the saved user (name, admin flag) from the server. Logs out if the token is no longer valid. */
+export async function refreshMe() {
+  const token = getToken();
+  if (!token) return null;
+  try {
+    const res = await fetch(`${base()}/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
+    if (res.status === 401) { logOut(); return null; }
+    if (!res.ok) return getAuthUser();
+    const { user } = await res.json();
+    try { localStorage.setItem(USER_KEY, JSON.stringify(user)); } catch {}
+    return user;
+  } catch {
+    return getAuthUser();
+  }
+}
+
+/** Fetch with the account token attached. */
+export function authFetch(path, opts = {}) {
+  const token = getToken();
+  return fetch(`${base()}${path}`, { ...opts, headers: { ...(opts.headers || {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+}

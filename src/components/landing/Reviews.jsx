@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
+import env from "../../config/env.js";
 
-// Real reviews only: read from / written to a Google Sheet through Apps Script
-// (apps-script/Code.gs). New reviews wait until the owner ticks "Approved".
-// Set the Web app URL in Vercel as VITE_REVIEWS_URL, or paste it below.
-const REVIEWS_URL = import.meta.env.VITE_REVIEWS_URL || "";
+// Real reviews only, stored in MongoDB through /api/reviews.
+// New reviews stay hidden until the admin approves them (account menu → Review requests).
+const REVIEWS_URL = `${env.API_BASE_URL.replace(/\/$/, "")}/reviews`;
 
 const initials = (n) => n.split(/\s+/).slice(0, 2).map((s) => s[0] || "").join("").toUpperCase();
 
@@ -39,8 +39,7 @@ export default function Reviews() {
     if (!REVIEWS_URL) { setSend({ busy: false, ok: false, msg: "Reviews are not connected yet." }); return; }
     setSend({ busy: true, msg: "", ok: false });
     try {
-      // text/plain keeps this a "simple" request, so Apps Script needs no CORS preflight
-      const r = await fetch(REVIEWS_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(form) });
+      const r = await fetch(REVIEWS_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
       const j = await r.json().catch(() => ({ ok: r.ok }));
       if (!j.ok) throw new Error(j.error || "Could not send");
       setForm({ name: "", role: "", text: "", rating: 5, website: "" });

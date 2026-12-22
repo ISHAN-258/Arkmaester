@@ -69,3 +69,8 @@ Expected: `{"ok":true,"mongodb":true}`
 All app data is stored in Atlas collection **`appdata`**, one document per user and key (`tasks`, `subjects`, `sessions`, etc.). The React app reads/writes through `src/utils/storage.js` → `PUT/GET /api/data/:key`.
 
 To use **localStorage only** (offline, no Atlas): set `VITE_USE_API=false` in `.env`.
+
+### Accounts and reviews
+
+- **Login:** email + password accounts are stored in the `users` collection (passwords hashed with scrypt). Signed-in users' data is saved under their account, so it follows them across devices. Optional env: `AUTH_SECRET` (a long random string used to sign login tokens).
+- **Reviews:** stored in the `reviews` collection. New reviews are `pending` until an admin approves them from the account menu → **Review requests**. Admins are set with `ADMIN_EMAILS` (comma-separated; default `ishan2004tripathi@gmail.com`). The old Google Sheet / Apps Script setup (`apps-script/`, `VITE_REVIEWS_URL`) is no longer used.

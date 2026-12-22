@@ -5,6 +5,7 @@ import dataRoutes from "./routes/data.js";
 import chatRoutes from "./routes/chat.js";
 import studyRoutes from "./routes/study.js";
 import authRoutes from "./routes/auth.js";
+import reviewRoutes from "./routes/reviews.js";
 
 /**
  * Builds the Express app. Used by:
@@ -48,6 +49,16 @@ export function createApp() {
       res.status(503).json({ error: "Login is unavailable right now. Please try again." });
     }
   }, authRoutes);
+
+  app.use("/api/reviews", async (_req, res, next) => {
+    try {
+      await connectDb();
+      next();
+    } catch (e) {
+      console.error("[arkmaester] MongoDB connection failed:", e.message);
+      res.status(503).json({ error: "Reviews are unavailable right now." });
+    }
+  }, reviewRoutes);
 
   app.use("/api/chat", chatRoutes);
   app.use("/api/study", studyRoutes);
