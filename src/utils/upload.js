@@ -29,20 +29,39 @@ async function shrinkImage(file) {
   }
 }
 
+import { pdfToMarkdown } from "./pdfText.js";
+
+const MAX_TEXT = 180_000; // characters of extracted text (~45k tokens)
+
+// Returns { parts, text }: files that still need Gemini to look at them, and
+// text pulled out of text-based PDFs (sent as Markdown, much cheaper).
 export async function prepareFiles(fileList) {
   const files = [...fileList];
   const parts = [];
+  const texts = [];
   let total = 0;
   for (const f of files) {
     let blob = f, mime = f.type;
+    if (mime === "application/pdf" || /\.pdf$/i.test(f.name)) {
+      try {
+        const r = await pdfToMarkdown(f);
+        if (!r.scanned) {
+          texts.push(`# ${f.name}${r.truncated ? ` (first ${r.pages} pages)` : ""}\n\n${r.markdown}`);
+          continue;
+        }
+      } catch (e) { console.warn("PDF text read failed, sending the file", e); }
+      mime = "application/pdf";
+    }
     if (/^image\//.test(mime)) { blob = await shrinkImage(f); mime = "image/jpeg"; }
     else if (mime === "audio/x-m4a") mime = "audio/mp4";
     if (!/^(application\/pdf|image\/jpeg|audio\/)/.test(mime)) throw new Error(`"${f.name}" is not a PDF, photo or audio file.`);
     total += blob.size;
-    if (total > MAX_TOTAL) throw new Error("Too large. Keep it under 3 MB in total (a shorter PDF, or fewer photos).");
+    if (total > MAX_TOTAL) throw new Error("Too large. Scanned PDFs and photos must stay under 3 MB in total (fewer pages or photos).");
     parts.push({ name: f.name, mime, data: await readAsBase64(blob) });
   }
-  return parts;
+  let text = texts.join("\n\n");
+  if (text.length > MAX_TEXT) text = text.slice(0, MAX_TEXT) + "\n\n[…rest cut to keep it short]";
+  return { parts, text };
 }
 
 export async function callEngine(body) {

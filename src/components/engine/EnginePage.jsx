@@ -42,7 +42,7 @@ export default function EnginePage({ kind = "material" }) {
         kind={kind}
         mode={meeting ? "office" : mode}
         accept={meeting ? "audio/*,.m4a,.mp3,.wav" : "application/pdf,image/*"}
-        hint={meeting ? "Audio up to ~3 MB (about 3–5 minutes), or paste the notes below" : "PDF or photos of pages · up to 10 files · about 3 MB in total"}
+        hint={meeting ? "Audio up to ~3 MB (about 3–5 minutes), or paste the notes below" : "PDF or photos of pages · up to 10 files · text PDFs of any size, scans and photos up to ~3 MB"}
         allowText={meeting || mode === "office"}
         textPlaceholder={meeting ? "Or paste meeting notes / WhatsApp discussion here…" : "Or paste the document text here…"}
         buttonLabel={meeting ? "Get tasks" : mode === "office" ? "Read document" : "Make study material"}
