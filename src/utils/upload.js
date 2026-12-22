@@ -31,7 +31,7 @@ async function shrinkImage(file) {
 
 import { pdfToMarkdown } from "./pdfText.js";
 
-const MAX_TEXT = 180_000; // characters of extracted text (~45k tokens)
+const MAX_TEXT = 120_000; // characters of extracted text (~30k tokens)
 
 // Returns { parts, text }: files that still need Gemini to look at them, and
 // text pulled out of text-based PDFs (sent as Markdown, much cheaper).
@@ -68,6 +68,10 @@ export async function callEngine(body) {
   const res = await fetch("/api/study", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   let j = {};
   try { j = await res.json(); } catch {}
-  if (!res.ok) throw new Error(j.error || `Server error (${res.status})`);
+  if (!res.ok) {
+    if (j.error) throw new Error(j.error);
+    if (res.status === 504) throw new Error("The AI took too long. Try again, or upload fewer pages at once.");
+    throw new Error(`Server error (${res.status}). Please try again.`);
+  }
   return j;
 }
