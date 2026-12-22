@@ -62,7 +62,7 @@ Expected: `{"ok":true,"mongodb":true}`
 
 ## Deploying on Vercel
 
-`api/index.js` runs the same Express API as a Vercel function, and `vercel.json` sends every `/api/*` request to it. In Vercel → Project → Settings → Environment Variables add `MONGODB_USER`, `MONGODB_PASSWORD` (or `MONGODB_URI`) and `GEMINI_API_KEY`. Optional: `GEMINI_MODEL` (default `gemini-2.5-flash`). In Atlas → Network Access allow `0.0.0.0/0`, because Vercel has no fixed IP.
+`api/index.js` runs the same Express API as a Vercel function, and `vercel.json` sends every `/api/*` request to it. In Vercel → Project → Settings → Environment Variables add `MONGODB_USER`, `MONGODB_PASSWORD` (or `MONGODB_URI`) and `GEMINI_API_KEY`. Optional: `GEMINI_MODEL` (default `gemini-3.5-flash-lite`). In Atlas → Network Access allow `0.0.0.0/0`, because Vercel has no fixed IP.
 
 ## Data model
 
