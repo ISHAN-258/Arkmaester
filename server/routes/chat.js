@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { GoogleGenAI } from "@google/genai";
+import { generate } from "../gemini.js";
 
 const router = Router();
 
@@ -60,8 +61,7 @@ router.post("/", async (req, res, next) => {
     }));
 
     const ai = new GoogleGenAI({ apiKey });
-    const response = await ai.models.generateContent({
-      model: MODEL,
+    const response = await generate(ai, {
       contents,
       config: {
         systemInstruction: systemInstruction

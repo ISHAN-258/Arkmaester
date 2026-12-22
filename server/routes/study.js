@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { GoogleGenAI } from "@google/genai";
+import { generate } from "../gemini.js";
 
 // AI engine shared by both modes:
 //   kind "material" + mode "student" → Study Material Engine (notes, mind map, terms, 10 questions)
@@ -107,14 +108,14 @@ router.post("/", async (req, res, next) => {
     // Retry once if the model returns something that is not valid JSON
     for (let attempt = 0; attempt < 2 && !result; attempt++) {
       try {
-        const response = await ai.models.generateContent({
-          model: MODEL,
+        const response = await generate(ai, {
           contents: [{ role: "user", parts: [...parts, { text: prompt }] }],
           config: { responseMimeType: "application/json", temperature: attempt ? 0.2 : 0.5 },
         });
         result = extractJson(response.text);
       } catch (e) {
         lastErr = e;
+        if (e.status === 503 || e.status === 429) break;
       }
     }
     if (!result) throw lastErr || new Error("No result");
