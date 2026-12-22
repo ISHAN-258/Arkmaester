@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { getDb } from "../db.js";
+import { accountFromRequest } from "../auth.js";
 
 const router = Router();
 const COLLECTION = "appdata";
@@ -25,6 +26,9 @@ const ALLOWED_KEYS = new Set([
 const USER_ID_RE = /^[A-Za-z0-9-]{16,64}$/;
 
 function getUserId(req) {
+  // Signed in: data belongs to the account. Otherwise: this browser's guest id.
+  const account = accountFromRequest(req);
+  if (account) return `acct:${account}`;
   const id = req.get("X-Ark-User");
   if (!id || !USER_ID_RE.test(id)) {
     const err = new Error("Missing or invalid X-Ark-User header");

@@ -5,7 +5,7 @@ const PREFIX = "ark:";
 const USE_API = env.USE_API;
 
 // A random id per browser, so each student's data is kept separate in Atlas.
-// (Not a login: anyone who copies this id sees the same data. Real sign-in comes later.)
+// Used for guests. Once signed in, the account token decides whose data it is.
 const USER_ID_KEY = PREFIX + "uid";
 let cachedUserId = null;
 
@@ -26,7 +26,12 @@ export function getUserId() {
 }
 
 function apiHeaders(extra = {}) {
-  return { "X-Ark-User": getUserId(), ...extra };
+  const h = { "X-Ark-User": getUserId(), ...extra };
+  try {
+    const token = localStorage.getItem(PREFIX + "auth");
+    if (token) h.Authorization = `Bearer ${token}`;
+  } catch {}
+  return h;
 }
 
 function apiUrl(key) {

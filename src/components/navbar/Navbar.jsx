@@ -4,6 +4,38 @@ import { useTheme, THEMES } from "../../hooks/useTheme.js";
 import { fmtTime } from "../../utils/helpers.js";
 import Icon from "../common/Icon.jsx";
 import { useMode, MODES } from "../../utils/mode.js";
+import { getAuthUser, logOut } from "../../utils/auth.js";
+import AuthModal from "../auth/AuthModal.jsx";
+
+function AccountButton({ block, onAfter }) {
+  const user = getAuthUser();
+  const [open, setOpen] = useState(false);
+  const [menu, setMenu] = useState(false);
+  if (!user) {
+    return (
+      <>
+        <button className="nav-account" style={block ? { width:"100%", justifyContent:"center", marginTop:".4rem", borderRadius:8 } : undefined}
+          onClick={() => { setOpen(true); onAfter?.(); }}>Log in</button>
+        {open && <AuthModal onClose={() => setOpen(false)} />}
+      </>
+    );
+  }
+  const initial = (user.name || user.email || "?").trim().charAt(0).toUpperCase();
+  return (
+    <span style={{ position:"relative", display: block ? "block" : "inline-block", marginTop: block ? ".4rem" : 0 }}>
+      <button className="nav-account" style={block ? { width:"100%", justifyContent:"center", borderRadius:8 } : undefined}
+        onClick={() => setMenu((m) => !m)} aria-haspopup="menu" aria-expanded={menu}>
+        <span className="av" aria-hidden="true">{initial}</span>{(user.name || "Account").split(" ")[0]}
+      </button>
+      {menu && (
+        <div className="account-menu" role="menu">
+          <div className="who"><b>{user.name}</b>{user.email}</div>
+          <button className="btn-o" onClick={() => { logOut(); window.location.reload(); }}>Log out</button>
+        </div>
+      )}
+    </span>
+  );
+}
 
 const NAV_ALL = [
   { id:"home",     label:"Home",     icon:"home" },
@@ -64,6 +96,7 @@ export default function Navbar({ timerState, onOpenHelp }) {
         </button>
         <ModeSwitch mode={mode} setMode={(m) => { setMode(m); if (m === "student" && page === "meeting") setPage("engine"); }} />
         <button className="nav-help-btn" onClick={onOpenHelp} title="How Arkmaester Works" aria-label="How Arkmaester Works">?</button>
+        <AccountButton />
         <select className="theme-select" value={theme} onChange={(e) => setTheme(e.target.value)} title="Theme">
           {THEMES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
         </select>
@@ -84,6 +117,7 @@ export default function Navbar({ timerState, onOpenHelp }) {
         <button className="nav-help-btn" onClick={() => { onOpenHelp?.(); setDrawerOpen(false); }} style={{ width:"100%", borderRadius:8, marginTop:".4rem" }}>
           ? How It Works
         </button>
+        <AccountButton block />
         <select className="theme-select" value={theme} onChange={(e) => setTheme(e.target.value)} style={{ marginTop:".4rem", width:"100%", padding:".4rem" }}>
           {THEMES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
         </select>
