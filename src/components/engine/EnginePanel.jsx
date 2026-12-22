@@ -23,8 +23,9 @@ export default function EnginePanel({ kind, mode, accept, hint, allowText, textP
     setBusy(true); setStep(0);
     const timer = setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), 3500);
     try {
-      const parts = await prepareFiles(files);
-      const out = await callEngine({ kind, mode, lang, files: parts.map(({ mime, data }) => ({ mime, data })), text });
+      const { parts, text: pdfText } = await prepareFiles(files);
+      const allText = [pdfText, text.trim()].filter(Boolean).join("\n\n");
+      const out = await callEngine({ kind, mode, lang, files: parts.map(({ mime, data }) => ({ mime, data })), text: allText });
       onResult({ ...out, id: Date.now(), source: files.map((f) => f.name).join(", ") || "Pasted text" });
       setFiles([]); setText("");
     } catch (e) {

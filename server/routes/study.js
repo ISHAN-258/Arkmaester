@@ -12,7 +12,7 @@ const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
 const MAX_FILES = 10;
 const MAX_TOTAL_B64 = 4_200_000; // Vercel request cap is ~4.5 MB
-const MAX_TEXT = 60_000;
+const MAX_TEXT = 200_000; // extracted PDF text arrives as Markdown
 const ALLOWED = /^(application\/pdf|image\/(jpeg|png|webp)|audio\/(mpeg|mp3|mp4|m4a|x-m4a|wav|webm|ogg|aac))$/;
 
 const LANG = {
@@ -56,7 +56,7 @@ function buildPrompt(kind, mode, lang) {
   const which = kind === "meeting" ? "meeting" : mode === "office" ? "office" : "student";
   const intro = {
     student:
-      "You are ARKMaester's Study Material Engine. Read EVERY page of the attached chapter (PDF or photos of pages) carefully and turn it into study material for a school/college/coaching student.",
+      "You are ARKMaester's Study Material Engine. Read EVERY page of the attached chapter (PDF, photos of pages, or its text given as Markdown) carefully and turn it into study material for a school/college/coaching student.",
     office:
       "You are ARKMaester's Document Reader for small Indian offices. Read EVERY page of the attached document and extract what a busy owner or employee needs.",
     meeting:
@@ -99,7 +99,7 @@ router.post("/", async (req, res, next) => {
     if (total > MAX_TOTAL_B64) return res.status(413).json({ error: "Files too large — keep the upload under about 3 MB." });
     const cleanText = String(text || "").slice(0, MAX_TEXT).trim();
     if (!parts.length && !cleanText) return res.status(400).json({ error: "Upload a file or paste some text." });
-    if (cleanText) parts.push({ text: `Material:\n${cleanText}` });
+    if (cleanText) parts.push({ text: `Material (Markdown text taken from the uploaded files and/or pasted by the user):\n${cleanText}` });
 
     const ai = new GoogleGenAI({ apiKey });
     const prompt = buildPrompt(kind, mode, lang);
