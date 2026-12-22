@@ -4,6 +4,7 @@ import { connectDb } from "./db.js";
 import dataRoutes from "./routes/data.js";
 import chatRoutes from "./routes/chat.js";
 import studyRoutes from "./routes/study.js";
+import authRoutes from "./routes/auth.js";
 
 /**
  * Builds the Express app. Used by:
@@ -37,6 +38,16 @@ export function createApp() {
       res.status(503).json({ error: "MongoDB not connected" });
     }
   }, dataRoutes);
+
+  app.use("/api/auth", async (_req, res, next) => {
+    try {
+      await connectDb();
+      next();
+    } catch (e) {
+      console.error("[arkmaester] MongoDB connection failed:", e.message);
+      res.status(503).json({ error: "Login is unavailable right now. Please try again." });
+    }
+  }, authRoutes);
 
   app.use("/api/chat", chatRoutes);
   app.use("/api/study", studyRoutes);
