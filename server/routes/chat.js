@@ -4,7 +4,7 @@ import { GoogleGenAI } from "@google/genai";
 const router = Router();
 
 // Change the model in .env / Vercel with GEMINI_MODEL if Google retires this one.
-const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
 // Limits so nobody can run up the API bill through this open endpoint
 const MAX_MESSAGES = 30;

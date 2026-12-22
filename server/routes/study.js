@@ -8,7 +8,7 @@ import { GoogleGenAI } from "@google/genai";
 // The user never writes a prompt: ARKMaester writes it for them.
 
 const router = Router();
-const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
 const MAX_FILES = 10;
 const MAX_TOTAL_B64 = 4_200_000; // Vercel request cap is ~4.5 MB
