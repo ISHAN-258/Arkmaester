@@ -64,9 +64,12 @@ export function createApp() {
   app.use("/api/study", studyRoutes);
 
   app.use((err, _req, res, _next) => {
-    const status = err.status || 500;
+    let status = Number(err.status) || 500;
     console.error(err);
-    res.status(status).json({ error: status === 500 ? "Internal server error" : err.message });
+    let msg = status === 500 ? "Internal server error" : err.message;
+    // Never show raw Google JSON to users
+    if (/^\s*\{/.test(String(msg)) || status < 400 || status > 599) { status = 503; msg = "The AI could not answer right now. Please try again in a minute."; }
+    res.status(status).json({ error: msg });
   });
 
   return app;
