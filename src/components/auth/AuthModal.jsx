@@ -50,11 +50,11 @@ export default function AuthModal({ onClose, initial = "login" }) {
           <label>Password
             <span className="auth-pass">
               <input type={show ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)}
-                autoComplete={tab === "signup" ? "new-password" : "current-password"} required minLength={tab === "signup" ? 8 : 1} />
+                autoComplete={tab === "signup" ? "new-password" : "current-password"} required minLength={tab === "signup" ? 10 : 1} maxLength={128} />
               <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? "Hide password" : "Show password"}>{show ? "Hide" : "Show"}</button>
             </span>
           </label>
-          {tab === "signup" && <small className="auth-hint">At least 8 characters. What you've done on this device so far comes with you.</small>}
+          {tab === "signup" && <small className="auth-hint">At least 10 characters; three or four unrelated words work well. What you've done on this device so far comes with you.</small>}
           {error && <div className="auth-error" role="alert">{error}</div>}
           <button className="btn-p auth-submit" disabled={busy}>
             {busy ? "Please wait…" : tab === "signup" ? "Create account" : "Log in"}

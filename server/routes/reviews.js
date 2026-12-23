@@ -1,12 +1,12 @@
 import { Router } from "express";
 import { ObjectId } from "mongodb";
 import { getDb } from "../db.js";
-import { accountFromRequest } from "../auth.js";
+import { currentUser } from "../auth.js";
+import { clientIp, hit } from "../security.js";
 
 // Reviews live in MongoDB. New ones wait as "pending" until an admin approves them.
 const router = Router();
 const REVIEWS = "reviews";
-const USERS = "users";
 
 export function adminEmails() {
   return (process.env.ADMIN_EMAILS || "ishan2004tripathi@gmail.com")
@@ -15,23 +15,13 @@ export function adminEmails() {
 
 async function requireAdmin(req, res, next) {
   try {
-    const uid = accountFromRequest(req);
-    if (!uid || !ObjectId.isValid(uid)) return res.status(401).json({ error: "Please log in." });
-    const user = await getDb().collection(USERS).findOne({ _id: new ObjectId(uid) });
-    if (!user || !adminEmails().includes(user.email)) return res.status(403).json({ error: "Only the admin can do this." });
+    const user = await currentUser(req);
+    if (!user) return res.status(401).json({ error: "Please log in." });
+    if (!adminEmails().includes(user.email)) return res.status(403).json({ error: "Only the admin can do this." });
     next();
   } catch (err) {
     next(err);
   }
-}
-
-const recent = new Map();
-function tooMany(ip) {
-  const now = Date.now();
-  const list = (recent.get(ip) || []).filter((t) => now - t < 60 * 60e3);
-  list.push(now);
-  recent.set(ip, list);
-  return list.length > 5;
 }
 
 const shape = (r) => ({ id: String(r._id), name: r.name, role: r.role || "", text: r.text, rating: r.rating, date: r.createdAt });
@@ -56,7 +46,7 @@ router.post("/", async (req, res, next) => {
     const text = String(b.text || "").trim().slice(0, 400);
     const rating = Math.min(5, Math.max(1, parseInt(b.rating, 10) || 5));
     if (name.length < 2 || text.length < 5) return res.status(400).json({ error: "Please write your name and a short review." });
-    if (tooMany(req.ip)) return res.status(429).json({ error: "Too many reviews from here. Try again later." });
+    if (await hit("review", clientIp(req), 5, 60 * 60e3)) return res.status(429).json({ error: "Too many reviews from here. Try again later." });
     await getDb().collection(REVIEWS).insertOne({ name, role, text, rating, status: "pending", createdAt: new Date() });
     res.status(201).json({ ok: true, pending: true });
   } catch (err) {

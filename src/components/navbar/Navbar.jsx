@@ -7,6 +7,7 @@ import Icon from "../common/Icon.jsx";
 import { useMode, MODES } from "../../utils/mode.js";
 import { getAuthUser, logOut, refreshMe } from "../../utils/auth.js";
 import AuthModal from "../auth/AuthModal.jsx";
+import SecurityModal from "../auth/SecurityModal.jsx";
 import ReviewAdmin from "../auth/ReviewAdmin.jsx";
 
 function AccountButton({ block, onAfter }) {
@@ -14,6 +15,7 @@ function AccountButton({ block, onAfter }) {
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [admin, setAdmin] = useState(false);
+  const [security, setSecurity] = useState(false);
   useEffect(() => { if (user) refreshMe().then(setUser); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!user) {
     return (
@@ -35,9 +37,11 @@ function AccountButton({ block, onAfter }) {
         <div className={`account-menu${block ? " block" : ""}`} role="menu" ref={(el) => { if (block) el?.scrollIntoView({ block: "end" }); }}>
           <div className="who"><b>{user.name}</b>{user.email}</div>
           {user.isAdmin && <button className="btn-p" onClick={() => { setAdmin(true); setMenu(false); }}>Review requests</button>}
-          <button className="btn-o" onClick={() => { logOut(); window.location.reload(); }}>Log out</button>
+          <button className="btn-o" style={{ marginBottom: ".45rem" }} onClick={() => { setSecurity(true); setMenu(false); }}>Security and data</button>
+          <button className="btn-o" onClick={() => logOut().then(() => window.location.reload(), () => window.alert("Could not log out. Check your internet and try again."))}>Log out</button>
         </div>
       )}
+      {security && createPortal(<SecurityModal onClose={() => setSecurity(false)} />, document.body)}
       {admin && createPortal(<ReviewAdmin onClose={() => setAdmin(false)} />, document.body)}
     </span>
   );
