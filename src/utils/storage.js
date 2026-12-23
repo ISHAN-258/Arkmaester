@@ -17,7 +17,7 @@ export function getUserId() {
   if (!cachedUserId) {
     cachedUserId =
       globalThis.crypto?.randomUUID?.() ??
-      `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+      [...globalThis.crypto.getRandomValues(new Uint8Array(20))].map((b) => b.toString(16).padStart(2, "0")).join("");
     try {
       localStorage.setItem(USER_ID_KEY, cachedUserId);
     } catch {}
@@ -28,8 +28,7 @@ export function getUserId() {
 function apiHeaders(extra = {}) {
   const h = { "X-Ark-User": getUserId(), ...extra };
   try {
-    const token = localStorage.getItem(PREFIX + "auth");
-    if (token) h.Authorization = `Bearer ${token}`;
+    if (localStorage.getItem(PREFIX + "auth_user")) h["X-Ark-Account"] = "1";   // the session cookie goes along by itself
   } catch {}
   return h;
 }

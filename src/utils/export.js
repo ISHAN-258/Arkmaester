@@ -1,8 +1,11 @@
 // ── Export Utilities ──────────────────────────────────────────────────────
 
+/** One CSV cell. Text starting with = + - @ would run as a formula in Excel, so it gets a leading quote mark. */
+export const csvCell = (v) => { const s = String(v); return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`; };
+
 // ── CSV Session Log ───────────────────────────────────────────────────────
 export function exportSessionCSV(sessionLog, subjects) {
-  const escape = (v) => `"${String(v).replace(/"/g, '""')}"`;
+  const escape = csvCell;
   const header = ["Index","Date","Time","Subject","Duration(min)","Session Type","Notes"]
     .map(escape).join(",");
   const rows = sessionLog.map((e, i) => {

@@ -1,5 +1,4 @@
 import express from "express";
-import cors from "cors";
 import { connectDb } from "./db.js";
 import dataRoutes from "./routes/data.js";
 import chatRoutes from "./routes/chat.js";
@@ -7,6 +6,7 @@ import planRoutes from "./routes/plan.js";
 import studyRoutes from "./routes/study.js";
 import authRoutes from "./routes/auth.js";
 import reviewRoutes from "./routes/reviews.js";
+import { apiHeaders, limit, sameSiteOnly } from "./security.js";
 
 /**
  * Builds the Express app. Used by:
@@ -16,10 +16,19 @@ import reviewRoutes from "./routes/reviews.js";
  */
 export function createApp() {
   const app = express();
-  app.use(cors({ origin: true }));
+  app.disable("x-powered-by");
+  app.use(apiHeaders, sameSiteOnly);
+
+  // AI calls cost money: limited per visitor, before the body is even read
+  const MIN = 60e3, slow = "That is a lot of AI requests. Please wait a few minutes and try again.";
+  app.use("/api/study", limit("study", 12, 10 * MIN, { message: slow }), limit("study-day", 60, 1440 * MIN, { message: "Daily limit for Study AI reached. Come back tomorrow." }));
+  app.use("/api/chat", limit("chat", 30, 10 * MIN, { message: slow }), limit("chat-day", 250, 1440 * MIN, { message: "Daily chat limit reached. Come back tomorrow." }));
+  app.use("/api/plan", limit("plan", 20, 10 * MIN, { message: slow }), limit("plan-day", 120, 1440 * MIN, { message: "Daily voice planner limit reached. Come back tomorrow." }));
+  app.use("/api", limit("api", 900, 5 * MIN, { shared: false }));
+
   // Study engine uploads (PDF / page photos / audio) need a bigger body than the rest
   app.use("/api/study", express.json({ limit: "4.5mb" }));
-  app.use(express.json({ limit: "2mb" }));
+  app.use(express.json({ limit: "1mb" }));
 
   app.get("/api/health", async (_req, res) => {
     try {
@@ -27,7 +36,8 @@ export function createApp() {
       const ping = await database.command({ ping: 1 });
       res.json({ ok: true, mongodb: ping.ok === 1 });
     } catch (e) {
-      res.status(503).json({ ok: false, error: e.message });
+      console.error("[arkmaester] health:", e.message);      // details stay in the server log
+      res.status(503).json({ ok: false, mongodb: false });
     }
   });
 
@@ -65,10 +75,13 @@ export function createApp() {
   app.use("/api/plan", planRoutes);
   app.use("/api/study", studyRoutes);
 
+  app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
+
   app.use((err, _req, res, _next) => {
     let status = Number(err.status) || 500;
-    console.error(err);
+    console.error(status >= 500 ? err : `[arkmaester] ${status} ${err.message}`);
     let msg = status === 500 ? "Internal server error" : err.message;
+    if (err.type) msg = err.type === "entity.too.large" ? "That is too large to send." : "The request could not be read.";   // body parser: no internals
     // Never show raw Google JSON to users
     if (/^\s*\{/.test(String(msg)) || status < 400 || status > 599) { status = 503; msg = "The AI could not answer right now. Please try again in a minute."; }
     res.status(status).json({ error: msg });

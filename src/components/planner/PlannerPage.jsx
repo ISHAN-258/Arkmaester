@@ -5,7 +5,7 @@ import { buildTomorrowPlan, sortTasksSmart } from "../../utils/planner.js";
 import { fmtHours } from "../../utils/helpers.js";
 import { SUBJ_COLORS, TASK_PRIORITIES } from "../../utils/constants.js";
 import { generateRoutine } from "../../utils/analytics.js";
-import { exportSessionCSV } from "../../utils/export.js";
+import { csvCell, exportSessionCSV } from "../../utils/export.js";
 import { dueLabel } from "../../utils/voicePlan.js";
 import { detectSubjectLabel } from "../../utils/subjectDetect.js";
 
@@ -283,7 +283,7 @@ function TaskBoard() {
     const csv = ["Task,Priority,Done,Subject"]
       .concat(tasks.map((t) => {
         const s = subjects.find((s) => s.id === t.subjId);
-        return `"${t.text}",${t.priority},${t.done},${s?.name ?? "—"}`;
+        return [t.text, t.priority, t.done, s?.name ?? "—"].map(csvCell).join(",");
       })).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type:"text/csv" }));

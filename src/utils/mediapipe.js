@@ -253,6 +253,7 @@ function loadScript(src, flagKey) {
     if (window[flagKey]) { res(); return; }
     const s = document.createElement("script");
     s.crossOrigin = "anonymous";
+    s.integrity = "sha384-qcJQ+n/ZcF15Xu2EoRupB4Av+GEAGeW0Td1mp2A90u0NdNLzLYQVMUq1Ax1YAHqk";   // refuse the file if the CDN ever serves a different one
     s.src = src;
     s.onload  = () => { window[flagKey] = true; res(); };
     s.onerror = rej;

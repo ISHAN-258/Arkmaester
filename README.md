@@ -25,7 +25,7 @@ cp .env.example .env
 Edit `.env` and set `MONGODB_URI`:
 
 ```env
-MONGODB_URI=mongodb+srv://ISHAN:YOUR_PASSWORD@arkmaester.1qat0ux.mongodb.net/arkmaester?retryWrites=true&w=majority&appName=ARKMAESTER
+MONGODB_URI=mongodb+srv://USER:YOUR_PASSWORD@YOUR_CLUSTER.mongodb.net/arkmaester?retryWrites=true&w=majority&appName=ARKMAESTER
 ```
 
 Never put `MONGODB_URI` in a `VITE_*` variable — it would be exposed in the browser.
@@ -76,5 +76,20 @@ Planner → **Tap to speak**: the browser turns speech into text and `POST /api/
 
 ### Accounts and reviews
 
-- **Login:** email + password accounts are stored in the `users` collection (passwords hashed with scrypt). Signed-in users' data is saved under their account, so it follows them across devices. Optional env: `AUTH_SECRET` (a long random string used to sign login tokens).
+- **Login:** email + password accounts are stored in the `users` collection. Signed-in users' data is saved under their account, so it follows them across devices.
 - **Reviews:** stored in the `reviews` collection. New reviews are `pending` until an admin approves them from the account menu → **Review requests**. Admins are set with `ADMIN_EMAILS` (comma-separated; default `ishan2004tripathi@gmail.com`). The old Google Sheet / Apps Script setup (`apps-script/`, `VITE_REVIEWS_URL`) is no longer used.
+
+## Security
+
+- **Passwords:** scrypt (N = 65536) with a salt per user; weak and common ones are refused; older hashes are upgraded at the next login.
+- **Sessions:** signed, 30 days, in an `HttpOnly` `Secure` `SameSite=Lax` cookie that scripts cannot read. Changing the password or "Log out everywhere" ends all of them.
+- **Limits:** login, sign-up, reviews and every AI route are limited per visitor, counted in MongoDB (`ratelimits`, addresses stored as a hash).
+- **Other websites** cannot call the API (origin check, JSON only). Add trusted ones with `ALLOWED_ORIGINS`.
+- **Pages:** strict Content-Security-Policy, HSTS, no framing, camera and microphone for this site only (`vercel.json`). The pose library is pinned with an integrity hash.
+- **Input:** keys and sizes are checked, operator-like keys are refused, errors never show internals, CSV exports cannot carry formulas.
+- **Your data:** account menu → Security and data: change password, log out everywhere, download or delete everything.
+- **Admin:** nobody can sign up with an address from `ADMIN_EMAILS`. To create that account the first time, set `ALLOW_ADMIN_SIGNUP=true`, sign up, then remove it.
+
+Optional env: `AUTH_SECRET` (32+ random characters). Without it a random key is made once and kept in the database.
+
+Found a problem? Please report it privately through GitHub (Security → Report a vulnerability), not in a public issue.

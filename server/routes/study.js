@@ -82,7 +82,7 @@ function extractJson(text) {
 router.post("/", async (req, res, next) => {
   try {
     const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) return res.status(500).json({ error: "GEMINI_API_KEY missing on the server." });
+    if (!apiKey) return res.status(500).json({ error: "The AI is not set up yet." });
 
     const { kind = "material", mode = "student", lang = "en", files = [], text = "" } = req.body || {};
     if (!["material", "meeting"].includes(kind)) return res.status(400).json({ error: "Unknown kind" });
@@ -94,6 +94,7 @@ router.post("/", async (req, res, next) => {
       const mime = String(f?.mime || "").toLowerCase();
       const data = String(f?.data || "");
       if (!ALLOWED.test(mime)) return res.status(400).json({ error: `File type not supported: ${mime || "unknown"}` });
+      if (!/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return res.status(400).json({ error: "A file could not be read." });
       total += data.length;
       parts.push({ inlineData: { mimeType: mime, data } });
     }

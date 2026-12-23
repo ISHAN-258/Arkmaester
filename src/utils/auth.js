@@ -1,13 +1,10 @@
-// Sign-in state: a signed token from /api/auth, kept in this browser.
+// Sign-in state. The session itself is an HttpOnly cookie that no script can read;
+// only the name and email are kept here, to draw the account button.
 import env from "../config/env.js";
 import { getUserId } from "./storage.js";
 
-const TOKEN_KEY = "ark:auth";
 const USER_KEY = "ark:auth_user";
-
-export function getToken() {
-  try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
-}
+try { localStorage.removeItem("ark:auth"); } catch {}      // readable token from older versions
 
 export function getAuthUser() {
   try { return JSON.parse(localStorage.getItem(USER_KEY) || "null"); } catch { return null; }
@@ -21,7 +18,7 @@ function base() {
 function clearCachedData() {
   try {
     Object.keys(localStorage)
-      .filter((k) => k.startsWith("ark:") && k !== "ark:uid" && k !== TOKEN_KEY && k !== USER_KEY)
+      .filter((k) => k.startsWith("ark:") && k !== "ark:uid" && k !== USER_KEY)
       .forEach((k) => localStorage.removeItem(k));
   } catch {}
 }
@@ -37,9 +34,8 @@ async function call(path, body) {
   return data;
 }
 
-function saveSession({ token, user }) {
+function saveSession({ user }) {
   try {
-    localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(USER_KEY, JSON.stringify(user));
   } catch {}
 }
@@ -58,32 +54,48 @@ export async function logIn(email, password) {
   return data.user;
 }
 
-export function logOut() {
-  try {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
-  } catch {}
+function forget() {
+  try { localStorage.removeItem(USER_KEY); } catch {}
   clearCachedData();
 }
 
-/** Refresh the saved user (name, admin flag) from the server. Logs out if the token is no longer valid. */
+export async function logOut({ everywhere = false } = {}) {
+  await call(everywhere ? "logout-all" : "logout", {});
+  forget();
+}
+
+export const changePassword = (password, newPassword) => call("password", { password, newPassword });
+
+export async function deleteAccount(password) {
+  await call("delete", { password });
+  forget();
+}
+
+export async function downloadMyData() {
+  const res = await authFetch("/auth/export");
+  if (!res.ok) throw new Error("Could not get your data. Please try again.");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(await res.json(), null, 2)], { type: "application/json" }));
+  a.download = "arkmaester-my-data.json"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+/** Refresh the saved user (name, admin flag) from the server. Signs out here if the session has ended. */
 export async function refreshMe() {
-  const token = getToken();
-  if (!token) return null;
+  if (!getAuthUser()) return null;
   try {
-    const res = await fetch(`${base()}/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
-    if (res.status === 401) { logOut(); return null; }
+    const res = await authFetch("/auth/me");
+    if (res.status === 401) { forget(); return null; }
     if (!res.ok) return getAuthUser();
     const { user } = await res.json();
-    try { localStorage.setItem(USER_KEY, JSON.stringify(user)); } catch {}
+    saveSession({ user });
     return user;
   } catch {
     return getAuthUser();
   }
 }
 
-/** Fetch with the account token attached. */
+/** Fetch with the session cookie attached. */
 export function authFetch(path, opts = {}) {
-  const token = getToken();
-  return fetch(`${base()}${path}`, { ...opts, headers: { ...(opts.headers || {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+  return fetch(`${base()}${path}`, { credentials: "same-origin", ...opts });
 }

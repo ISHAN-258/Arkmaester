@@ -65,13 +65,13 @@ export async function connectDb() {
 
 async function openDb() {
   const uri = getUri();
-  client = new MongoClient(uri);
+  client = new MongoClient(uri, { serverSelectionTimeoutMS: 8000, maxPoolSize: 10 });
   try {
     await client.connect();
   } catch (err) {
     if (err?.code === 8000 || /bad auth|authentication failed/i.test(err.message)) {
       throw new Error(
-        "MongoDB authentication failed. In Atlas: Database Access → confirm username ISHAN, reset password, paste into .env as MONGODB_PASSWORD (no URL encoding needed). Check Network Access allows your IP."
+        "MongoDB authentication failed. In Atlas: Database Access → confirm the username, reset the password, paste into .env as MONGODB_PASSWORD (no URL encoding needed). Check Network Access allows your IP."
       );
     }
     throw err;
@@ -82,6 +82,8 @@ async function openDb() {
   // made all users share one copy, so it is removed.
   await coll.dropIndex("key_1").catch(() => {});
   await coll.createIndex({ userId: 1, key: 1 }, { unique: true });
+  await database.collection("users").createIndex({ email: 1 }, { unique: true });
+  await database.collection("ratelimits").createIndex({ expireAt: 1 }, { expireAfterSeconds: 0 }).catch((e) => console.error("[arkmaester] ratelimits index:", e.message));
   db = database;
   console.log(`MongoDB connected (database: ${db.databaseName})`);
   return db;

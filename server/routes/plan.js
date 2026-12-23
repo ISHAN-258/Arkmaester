@@ -93,7 +93,7 @@ export async function planTasks(ai, body, opts = { budgetMs: 25_000 }) {
 router.post("/", async (req, res, next) => {
   try {
     const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) return res.status(500).json({ error: "GEMINI_API_KEY missing on the server." });
+    if (!apiKey) return res.status(500).json({ error: "The AI is not set up yet." });
     if (!String(req.body?.text ?? "").trim()) return res.status(400).json({ error: "Nothing was said." });
     res.json({ tasks: await planTasks(new GoogleGenAI({ apiKey }), req.body) });
   } catch (err) {
