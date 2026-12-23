@@ -70,6 +70,10 @@ All app data is stored in Atlas collection **`appdata`**, one document per user 
 
 To use **localStorage only** (offline, no Atlas): set `VITE_USE_API=false` in `.env`.
 
+### Voice planner
+
+Planner → **Tap to speak**: the browser turns speech into text and `POST /api/plan` sends it to Gemini (`GEMINI_API_KEY`), which separates the tasks, sets priority for a student (or office worker in Office Mode), due date, time and subject. They go straight to the Task Board, with Undo. If the AI cannot be reached, simple word rules are used and the card says so.
+
 ### Accounts and reviews
 
 - **Login:** email + password accounts are stored in the `users` collection (passwords hashed with scrypt). Signed-in users' data is saved under their account, so it follows them across devices. Optional env: `AUTH_SECRET` (a long random string used to sign login tokens).

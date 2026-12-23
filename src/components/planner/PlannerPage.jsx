@@ -6,6 +6,7 @@ import { fmtHours } from "../../utils/helpers.js";
 import { SUBJ_COLORS, TASK_PRIORITIES } from "../../utils/constants.js";
 import { generateRoutine } from "../../utils/analytics.js";
 import { exportSessionCSV } from "../../utils/export.js";
+import { dueLabel } from "../../utils/voicePlan.js";
 import { detectSubjectLabel } from "../../utils/subjectDetect.js";
 
 const PRIORITY_COLORS = { high:"var(--red)", medium:"var(--amber)", low:"var(--cyan)" };
@@ -352,6 +353,7 @@ function TaskBoard() {
             <span className={`ttx${t.done?" done":""}`} style={{ flex:1 }}>
               {t.text}
               {subj && <span style={{ fontFamily:"var(--mono)", fontSize:".6rem", color:subj.color, marginLeft:".4rem" }}>#{subj.name}</span>}
+              {t.dueDate && !t.done && <span style={{ fontFamily:"var(--mono)", fontSize:".6rem", color:"var(--muted)", marginLeft:".4rem" }}>{dueLabel(t.dueDate)}</span>}
               {t.rescheduled && <span style={{ fontFamily:"var(--mono)", fontSize:".58rem", color:"var(--amber)", marginLeft:".35rem" }}>↻ rescheduled</span>}
             </span>
             <select className="ei" style={{ width:68, fontSize:".62rem" }} value={t.priority} onChange={(e) => updateTask(t.id, { priority:e.target.value })}>
@@ -367,84 +369,86 @@ function TaskBoard() {
 
 // ── Voice planner card ────────────────────────────────────────────────────
 function VoicePlannerCard() {
-  const { addTask } = useApp();
-  const [added, setAdded] = useState(false);
+  const { subjects, addTasks, setTasks } = useApp();
+  const [result, setResult] = useState(null);          // what was just added: { ai, tasks, ids }
 
-  const { listening, transcript, interimText, parsedTasks, start, stop, reset, supported } =
-    useVoicePlanner({
-      onTasksGenerated: (tasks) => setAdded(false),
-    });
+  const onTasks = ({ tasks, ai }) => setResult({ ai, tasks, ids: addTasks(tasks) });
+  const { listening, thinking, transcript, interimText, error, lang, setLang, start, stop, reset, plan, supported } =
+    useVoicePlanner({ subjects, onTasks });
 
-  const acceptAll = () => {
-    parsedTasks.forEach((t) => addTask(t.text, { priority: t.priority }));
-    setAdded(true);
-    reset();
+  const undo = () => {
+    const ids = new Set(result.ids);
+    setTasks((ts) => ts.filter((t) => !ids.has(t.id)));
+    setResult(null); reset();
   };
+  const retry = () => {                                 // the AI was unreachable: replace the rough version
+    const said = transcript; undo(); plan(said);
+  };
+  const speak = () => { setResult(null); start(); };
 
   return (
-    <div className="sc">
+    <div className="sc voice-card">
       <h4>🎙 AI Voice Planner</h4>
-      {!supported && (
-        <p style={{ fontSize:".76rem", color:"var(--muted)" }}>
-          SpeechRecognition not supported in this browser. Try Chrome.
-        </p>
-      )}
-      {supported && (
+      {!supported ? (
+        <p className="voice-hint">Voice does not work in this browser. Try Chrome.</p>
+      ) : (
         <>
-          <div style={{ display:"flex", gap:".75rem", alignItems:"center", marginBottom:".5rem" }}>
+          <div className="voice-row">
             <button
-              className={`voice-btn${listening?" listening":""}`}
-              onClick={listening ? stop : start}
-              title={listening ? "Stop recording" : "Start recording"}
+              className={`voice-btn${listening ? " listening" : ""}`}
+              onClick={listening ? stop : speak}
+              disabled={thinking}
+              aria-label={listening ? "Stop and make tasks" : "Speak your tasks"}
             >
               {listening ? "🔴" : "🎙"}
             </button>
             <div>
-              <div style={{ fontSize:".8rem", fontWeight:700 }}>{listening ? "Listening…" : "Tap to speak"}</div>
-              <div style={{ fontSize:".7rem", color:"var(--muted)" }}>Speak naturally — we shorten it to a clear task title before adding.</div>
+              <div className="voice-state" aria-live="polite">
+                {listening ? "Listening… tap when done" : thinking ? "AI is sorting your tasks…" : "Tap to speak"}
+              </div>
+              <div className="voice-hint">Say everything in one go. AI separates the tasks, sets priority and adds them to your board.</div>
             </div>
           </div>
 
+          {!listening && !thinking && !result && (
+            <div className="voice-lang" role="group" aria-label="Speaking language">
+              {[["hi-IN", "Hindi + English"], ["en-IN", "English"]].map(([id, label]) => (
+                <button key={id} className={`mb${lang === id ? " active" : ""}`} aria-pressed={lang === id} onClick={() => setLang(id)}>{label}</button>
+              ))}
+            </div>
+          )}
+
           {(transcript || interimText) && (
             <div className="voice-transcript">
-              {transcript}
-              {interimText && <span className="voice-interim">{interimText}</span>}
+              {transcript} {interimText && <span className="voice-interim">{interimText}</span>}
             </div>
           )}
+          {error && <div className="ab warn" role="alert">{error}</div>}
 
-          {parsedTasks.length > 0 && !added && (
-            <div style={{ marginTop:".5rem" }}>
-              <div style={{ fontSize:".7rem", color:"var(--muted)", marginBottom:".38rem", fontFamily:"var(--mono)", letterSpacing:"1px" }}>
-                {parsedTasks.length} TASK{parsedTasks.length>1?"S":""} DETECTED
+          {result && (
+            <div className="voice-result">
+              <div className="voice-state">✅ {result.tasks.length} task{result.tasks.length > 1 ? "s" : ""} added, most important first</div>
+              {!result.ai && <div className="ab warn">AI could not be reached, so these were split by simple rules. Check them or try the AI again.</div>}
+              <ol>
+                {result.tasks.map((t, i) => {
+                  const subj = subjects.find((s) => s.id === t.subjId);
+                  const meta = [dueLabel(t.dueDate), t.estimatedMins && `${t.estimatedMins} min`, subj?.name].filter(Boolean).join(", ");
+                  return (
+                    <li key={result.ids[i]}>
+                      <span className="priority-dot" style={{ background: PRIORITY_COLORS[t.priority] }} />
+                      <div>
+                        <strong>{t.text}</strong>
+                        <small>{t.priority}{t.reason ? `: ${t.reason}` : ""}</small>
+                        {meta && <small>{meta}</small>}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+              <div className="voice-actions">
+                {!result.ai && <button className="btn-p" onClick={retry}>Try AI again</button>}
+                <button className="btn-o" onClick={undo}>Undo</button>
               </div>
-              {parsedTasks.map((t, i) => (
-                <div key={i} style={{ padding:".35rem .45rem", background:"var(--bg2)", borderRadius:4, marginBottom:".25rem", fontSize:".78rem" }}>
-                  <div style={{ display:"flex", alignItems:"center", gap:".4rem" }}>
-                    <span className="priority-dot" style={{ background: PRIORITY_COLORS[t.priority] }} />
-                    <span style={{ fontWeight:600 }}>{t.text}</span>
-                    <span style={{ fontFamily:"var(--mono)", fontSize:".62rem", color:"var(--muted)", marginLeft:"auto" }}>{t.priority}</span>
-                  </div>
-                  {t.originalText && t.originalText.toLowerCase() !== t.text.toLowerCase() && (
-                    <div style={{ fontSize:".65rem", color:"var(--muted)", marginTop:".2rem", paddingLeft:"1rem", fontStyle:"italic" }}>
-                      Heard: {t.originalText}
-                    </div>
-                  )}
-                </div>
-              ))}
-              <div style={{ display:"flex", gap:".4rem", marginTop:".5rem" }}>
-                <button className="btn-p" style={{ fontSize:".75rem", padding:".4rem .9rem" }} onClick={acceptAll}>
-                  ✓ Add All Tasks
-                </button>
-                <button className="btn-o" style={{ fontSize:".75rem", padding:".4rem .9rem" }} onClick={reset}>
-                  ✕ Discard
-                </button>
-              </div>
-            </div>
-          )}
-
-          {added && (
-            <div className="ab good" style={{ marginTop:".5rem" }}>
-              ✅ Tasks added to your board!
             </div>
           )}
         </>
