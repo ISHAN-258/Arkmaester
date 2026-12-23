@@ -20,6 +20,8 @@ const ALLOWED_KEYS = new Set([
   "tomorrow_plan",
   "onboarded",
   "username",
+  "cards",
+  "review_log",
 ]);
 
 /** Each browser sends its own random id in the X-Ark-User header. */

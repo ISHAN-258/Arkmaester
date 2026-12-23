@@ -46,6 +46,7 @@ const NAV_ALL = [
   { id:"home",     label:"Home",     icon:"home" },
   { id:"study",    label:"Timer",    icon:"timer" },
   { id:"engine",   label:"Study AI", icon:"engine" },
+  { id:"revise",   label:"Revise",   icon:"revise" },
   { id:"meeting",  label:"Meetings", icon:"meeting", office:true },
   { id:"planner",  label:"Planner",  icon:"planner" },
   { id:"tracker",  label:"Tracker",  icon:"tracker" },

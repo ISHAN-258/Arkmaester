@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-const PAGES = ["home", "study", "tracker", "planner", "insights", "history", "chat"];
+const PAGES = ["home", "study", "revise", "tracker", "planner", "insights", "history", "chat"];
 
 /**
  * Detects horizontal swipe on touch devices and navigates pages.
