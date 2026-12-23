@@ -19,6 +19,7 @@ import HistoryPage    from "./components/history/HistoryPage.jsx";
 import AIChatPage     from "./components/chatbot/AIChat.jsx";
 import EnginePage     from "./components/engine/EnginePage.jsx";
 import ReportPage     from "./components/report/ReportPage.jsx";
+import RevisePage     from "./components/revise/RevisePage.jsx";
 import { useMode }    from "./utils/mode.js";
 import { SessionToast, ReportModal, NotesModal } from "./components/modals/SessionModals.jsx";
 
@@ -92,6 +93,7 @@ function InnerApp() {
         {page === "engine"   && <EnginePage kind="material" />}
         {page === "meeting"  && (mode === "office" ? <EnginePage kind="meeting" /> : <EnginePage kind="material" />)}
         {page === "report"   && <ReportPage />}
+        {page === "revise"   && <RevisePage />}
       </main>
 
       <SessionToast />

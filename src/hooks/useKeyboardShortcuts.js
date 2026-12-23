@@ -10,6 +10,8 @@ export function useKeyboardShortcuts({ timerState, setPage }) {
       const tag = document.activeElement?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // a Revise session uses Space and 1–4 for its own answers
+      if (document.querySelector(".rv-session")) return;
 
       switch (e.key) {
         case " ":

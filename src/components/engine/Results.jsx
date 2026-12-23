@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useApp } from "../../context/AppContext.jsx";
 import MindMap from "./MindMap.jsx";
 import Quiz from "./Quiz.jsx";
+import { cardsFromResult } from "../../utils/srs.js";
+import { addCards } from "../../utils/deck.js";
 
 function Weak({ pages }) {
   if (!pages?.length) return null;
@@ -43,6 +45,8 @@ export function StudentResult({ r }) {
   const [tab, setTab] = useState("notes");
   const { addTask } = useApp();
   const [rev, setRev] = useState(false);
+  const [cardMsg, setCardMsg] = useState("");
+  const made = cardsFromResult(r);
   return (
     <>
       <Weak pages={r.weak_pages} />
@@ -57,6 +61,14 @@ export function StudentResult({ r }) {
         <button className="btn-o suite-mini" disabled={rev} onClick={() => { addTask(`Revise: ${r.title}`, { priority: "medium" }); setRev(true); }}>
           {rev ? "✓ Revision added" : "Add revision to Planner"}
         </button>
+        {made.length > 0 && (
+          <button className="btn-p suite-mini" disabled={!!cardMsg} onClick={async () => {
+            const { added, skipped } = await addCards(made);
+            setCardMsg(added ? `✓ ${added} cards in Revise` : skipped ? "✓ Already in Revise" : "✓ Done");
+          }}>
+            {cardMsg || `Add ${made.length} flashcards to Revise`}
+          </button>
+        )}
         <button className="btn-ghost suite-mini" onClick={() => window.print()}>Print / Save PDF</button>
       </div>
     </>

@@ -166,4 +166,6 @@ export const KEYS = {
   TOMORROW_PLAN:   "tomorrow_plan",
   ONBOARDED:       "onboarded",
   USERNAME:        "username",
+  CARDS:           "cards",
+  REVIEW_LOG:      "review_log",
 };
