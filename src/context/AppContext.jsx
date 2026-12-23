@@ -122,6 +122,13 @@ export function AppProvider({ children }) {
     });
   }, []);
   const addTask    = useCallback((text, extras = {}) => setTasks((ts) => [...ts, { id:Date.now(), text, done:false, priority:"medium", ...extras }]), [setTasks]);
+  // Several at once: every task needs its own id, Date.now() alone would repeat
+  const addTasks   = useCallback((list) => {
+    const base = Date.now();
+    const made = list.map((t, i) => ({ done:false, priority:"medium", ...t, id: base + i }));
+    setTasks((ts) => [...ts, ...made]);
+    return made.map((t) => t.id);
+  }, [setTasks]);
   const togTask    = useCallback((id) => setTasks((ts) => ts.map((t) => t.id === id ? { ...t, done: !t.done } : t)), [setTasks]);
   const delTask    = useCallback((id) => setTasks((ts) => ts.filter((t) => t.id !== id)), [setTasks]);
   const updateTask = useCallback((id, changes) => setTasks((ts) => ts.map((t) => t.id === id ? { ...t, ...changes } : t)), [setTasks]);
@@ -208,7 +215,7 @@ export function AppProvider({ children }) {
     setPage,
     setPomoMins, setSelectedSound,
     setDailyGoalHrs, setWeeklyGoalHrs,
-    addTask, togTask, delTask, updateTask, setTasks,
+    addTask, addTasks, togTask, delTask, updateTask, setTasks,
     saveSubjects, updateSubject, deleteSubject, addSubject,
     clearSessionLog, updateSessionNotes,
     handleSessionComplete,
@@ -225,7 +232,7 @@ export function AppProvider({ children }) {
     activeSubjId, page,
     toast, reportEntry, notesModal, loaded,
     setPomoMins, setSelectedSound, setDailyGoalHrs, setWeeklyGoalHrs,
-    addTask, togTask, delTask, updateTask, setTasks,
+    addTask, addTasks, togTask, delTask, updateTask, setTasks,
     saveSubjects, updateSubject, deleteSubject, addSubject,
     clearSessionLog, updateSessionNotes,
     handleSessionComplete, toggleDay, addDistraction,

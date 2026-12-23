@@ -3,6 +3,7 @@ import cors from "cors";
 import { connectDb } from "./db.js";
 import dataRoutes from "./routes/data.js";
 import chatRoutes from "./routes/chat.js";
+import planRoutes from "./routes/plan.js";
 import studyRoutes from "./routes/study.js";
 import authRoutes from "./routes/auth.js";
 import reviewRoutes from "./routes/reviews.js";
@@ -61,6 +62,7 @@ export function createApp() {
   }, reviewRoutes);
 
   app.use("/api/chat", chatRoutes);
+  app.use("/api/plan", planRoutes);
   app.use("/api/study", studyRoutes);
 
   app.use((err, _req, res, _next) => {

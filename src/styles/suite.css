@@ -233,3 +233,22 @@ body.light .wa-preview{background:#dcf8c6;color:#111}
   .rv-list li .btn-ghost{grid-row:2}
   .rv-card{min-height:240px;padding:1.5rem 1.1rem}
 }
+
+/* ── voice planner ── */
+.voice-card { min-width: 0; }
+.voice-row { display: flex; gap: .75rem; align-items: center; margin-bottom: .6rem; }
+.voice-row > div { min-width: 0; }
+.voice-row .voice-btn { flex: none; }
+.voice-btn:disabled { opacity: .5; cursor: progress; }
+.voice-state { font-size: .85rem; font-weight: 700; }
+.voice-hint { font-size: .74rem; color: var(--muted); line-height: 1.5; }
+.voice-lang { display: flex; gap: .35rem; flex-wrap: wrap; }
+.voice-result ol { list-style: none; margin: .6rem 0; padding: 0; display: grid; gap: .35rem; }
+.voice-result li { display: flex; gap: .55rem; align-items: baseline; padding: .55rem .65rem; background: var(--bg2); border-radius: var(--r-sm); }
+.voice-result li > div { min-width: 0; }
+.voice-result .priority-dot { flex: none; }
+.voice-result strong { display: block; font-size: .84rem; overflow-wrap: anywhere; }
+.voice-result small { display: block; font-size: .72rem; color: var(--muted); line-height: 1.5; }
+.voice-result .ab { margin-top: .5rem; }
+.voice-actions { display: flex; gap: .4rem; flex-wrap: wrap; }
+.voice-actions button { font-size: .78rem; padding: .45rem 1rem; }

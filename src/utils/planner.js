@@ -63,6 +63,7 @@ export function summarizeToTaskTitle(raw) {
 
 function splitVoiceSegments(text) {
   return text
+    .replace(/(^|\s)(और|फिर|उसके बाद|aur|phir|uske baad)(?=\s)/gi, "$1.")
     .replace(/\band then\b/gi, ".")
     .replace(/\balso\b/gi, ".")
     .replace(/\bthen\b/gi, ".")
