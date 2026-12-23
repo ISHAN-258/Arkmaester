@@ -252,3 +252,18 @@ body.light .wa-preview{background:#dcf8c6;color:#111}
 .voice-result .ab { margin-top: .5rem; }
 .voice-actions { display: flex; gap: .4rem; flex-wrap: wrap; }
 .voice-actions button { font-size: .78rem; padding: .45rem 1rem; }
+
+/* admin button above the reviews; account menu inside the phone drawer */
+.rv-admin { margin-top: 1rem; }
+.account-menu.block { position: static; min-width: 0; margin-top: .4rem; box-shadow: none; }
+@media (max-width: 680px) {
+  .nav-drawer { max-height: calc(100dvh - 60px); overflow-y: auto; padding-bottom: 1.5rem; overscroll-behavior: contain;
+    background: rgb(var(--bg-rgb)); border-bottom-color: var(--border); box-shadow: 0 24px 40px rgba(0,0,0,.25); }
+  .nav-drawer .nav-btn { min-height: 42px; }
+  .nav-drawer .nav-help-btn, .nav-drawer .theme-select { margin-inline: 0; min-height: 40px; color: var(--text); border: 1px solid var(--border); }
+  .nav-drawer .nav-account { min-height: 42px; }
+  .mobile-nav.away { display: none; }
+}
+/* side-scrolling areas keep the gesture to themselves */
+.mm-wrap, .suite-saved { overscroll-behavior-x: contain; }
+.mm-wrap { touch-action: pan-x pan-y pinch-zoom; -webkit-overflow-scrolling: touch; }

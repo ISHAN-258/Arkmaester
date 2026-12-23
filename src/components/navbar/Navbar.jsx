@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useState, useCallback, useEffect } from "react";
 import { useApp } from "../../context/AppContext.jsx";
 import { useTheme, THEMES } from "../../hooks/useTheme.js";
@@ -18,8 +19,8 @@ function AccountButton({ block, onAfter }) {
     return (
       <>
         <button className="nav-account" style={block ? { width:"100%", justifyContent:"center", marginTop:".4rem", borderRadius:8 } : undefined}
-          onClick={() => { setOpen(true); onAfter?.(); }}>Log in</button>
-        {open && <AuthModal onClose={() => setOpen(false)} />}
+          onClick={() => { setOpen(true); }}>Log in</button>
+        {open && createPortal(<AuthModal onClose={() => setOpen(false)} />, document.body)}
       </>
     );
   }
@@ -31,13 +32,13 @@ function AccountButton({ block, onAfter }) {
         <span className="av" aria-hidden="true">{initial}</span>{(user.name || "Account").split(" ")[0]}
       </button>
       {menu && (
-        <div className="account-menu" role="menu">
+        <div className={`account-menu${block ? " block" : ""}`} role="menu" ref={(el) => { if (block) el?.scrollIntoView({ block: "end" }); }}>
           <div className="who"><b>{user.name}</b>{user.email}</div>
           {user.isAdmin && <button className="btn-p" onClick={() => { setAdmin(true); setMenu(false); }}>Review requests</button>}
           <button className="btn-o" onClick={() => { logOut(); window.location.reload(); }}>Log out</button>
         </div>
       )}
-      {admin && <ReviewAdmin onClose={() => setAdmin(false)} />}
+      {admin && createPortal(<ReviewAdmin onClose={() => setAdmin(false)} />, document.body)}
     </span>
   );
 }
@@ -82,7 +83,9 @@ export default function Navbar({ timerState, onOpenHelp }) {
 
   const goTo = useCallback((id) => { setPage(id); setDrawerOpen(false); }, [setPage]);
 
+  // The bottom bar sits outside <nav>: the blur on .nav would otherwise pin it to the top bar, over the menu button
   return (
+    <>
     <nav className="nav">
       {/* Logo */}
       <div className="nav-logo" onClick={() => goTo("home")}>
@@ -128,16 +131,15 @@ export default function Navbar({ timerState, onOpenHelp }) {
           {THEMES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
         </select>
       </div>
-    
-
-      <div className="mobile-nav" aria-label="Primary navigation">
+    </nav>
+      <div className={`mobile-nav${drawerOpen ? " away" : ""}`} role="navigation" aria-label="Primary navigation">
         {NAV.filter((item) => ["home", "study", "engine", "planner", "report"].includes(item.id)).map((item) => (
           <button key={item.id} className={"mobile-nav-item" + (page===item.id ? " active" : "")} onClick={() => goTo(item.id)}>
             <span className="nav-icon" aria-hidden="true"><Icon name={item.icon} /></span><span>{item.label}</span>
           </button>
         ))}
       </div>
-    </nav>
+    </>
   );
 }
 

@@ -3,7 +3,6 @@ import { AppProvider, useApp } from "./context/AppContext.jsx";
 import { useTimer } from "./hooks/useTimer.js";
 import { useNotifications } from "./hooks/useNotifications.js";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts.js";
-import { useSwipeNav } from "./hooks/useSwipeNav.js";
 import { storageGet, storageSet, KEYS } from "./utils/storage.js";
 
 import ErrorBoundary  from "./components/common/ErrorBoundary.jsx";
@@ -47,7 +46,6 @@ function InnerApp() {
   const timerState = useTimer({ pomoMins, activeSubjId, onSessionComplete: handleSessionComplete });
 
   useKeyboardShortcuts({ timerState, setPage });
-  useSwipeNav({ page, setPage });
 
   // Check onboarding
   useEffect(() => {
