@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import env from "../../config/env.js";
+import { createPortal } from "react-dom";
+import ReviewAdmin from "../auth/ReviewAdmin.jsx";
+import { authFetch, refreshMe } from "../../utils/auth.js";
 
 // Real reviews only, stored in MongoDB through /api/reviews.
-// New reviews stay hidden until the admin approves them (account menu → Review requests).
+// New reviews stay hidden until the admin approves them (button in this section, or account menu → Review requests).
 const REVIEWS_URL = `${env.API_BASE_URL.replace(/\/$/, "")}/reviews`;
 
 const initials = (n) => n.split(/\s+/).slice(0, 2).map((s) => s[0] || "").join("").toUpperCase();
@@ -18,6 +21,20 @@ export default function Reviews() {
   const [hover, setHover] = useState(0);
   const [send, setSend] = useState({ busy: false, msg: "", ok: false });
 
+  const [waiting, setWaiting] = useState(null);         // number of pending reviews; null = not the admin
+  const [admin, setAdmin] = useState(false);
+  const [round, setRound] = useState(0);                // reload after the admin is done
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const me = await refreshMe();
+      if (!me?.isAdmin) return;
+      const j = await authFetch("/reviews/pending").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (alive) setWaiting(j?.reviews?.length ?? 0);
+    })();
+    return () => { alive = false; };
+  }, [round]);
+
   useEffect(() => {
     if (!REVIEWS_URL) return;
     let alive = true;
@@ -26,7 +43,7 @@ export default function Reviews() {
       .then((j) => { if (alive) { setReviews(Array.isArray(j.reviews) ? j.reviews : []); setState("ready"); } })
       .catch(() => alive && setState("error"));
     return () => { alive = false; };
-  }, []);
+  }, [round]);
 
   const avg = reviews.length ? reviews.reduce((a, r) => a + r.rating, 0) / reviews.length : 0;
 
@@ -59,6 +76,10 @@ export default function Reviews() {
         {reviews.length > 0 && (
           <div className="rv-summary"><Stars n={Math.round(avg)} size="1rem" /> <b>{avg.toFixed(1)}</b> · {reviews.length} review{reviews.length > 1 ? "s" : ""}</div>
         )}
+        {waiting !== null && (
+          <button className="btn-p rv-admin" onClick={() => setAdmin(true)}>Review requests{waiting ? ` (${waiting})` : ""}</button>
+        )}
+        {admin && createPortal(<ReviewAdmin onClose={() => { setAdmin(false); setRound((n) => n + 1); }} />, document.body)}
       </div>
 
       <div className="rv-layout">
