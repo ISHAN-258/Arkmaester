@@ -62,15 +62,15 @@ ${SCHEMAS[which]}`;
 }
 
 // ── study material ──
-const S = { type: "STRING" }, list = (items) => ({ type: "ARRAY", items }), obj = (properties, required = Object.keys(properties)) => ({ type: "OBJECT", properties, required, propertyOrdering: Object.keys(properties) });
+const S = { type: "STRING" }, list = (items, least) => ({ type: "ARRAY", items, ...(least ? { minItems: String(least) } : {}) }), obj = (properties, required = Object.keys(properties)) => ({ type: "OBJECT", properties, required, propertyOrdering: Object.keys(properties) });
 const NOTES = obj({
   title: S, subject: S,
-  sections: list(obj({ h: S, about: S, points: list(obj({ k: S, t: S, sub: list(S) }, ["k", "t"])), formulas: list(S), example: S }, ["h", "about", "points"])),
+  sections: list(obj({ h: S, about: S, points: list(obj({ k: S, t: S, sub: list(S) }, ["k", "t"]), 3), formulas: list(S), example: S }, ["h", "about", "points"])),
   weak_pages: list(obj({ page: { type: "INTEGER" }, reason: S })),
 }, ["title", "subject", "sections"]);
 const PRACTICE = obj({
-  key_terms: list(obj({ term: S, meaning: S })),
-  questions: list(obj({ q: S, options: list(S), answer: { type: "INTEGER" }, explain: S })),
+  key_terms: list(obj({ term: S, meaning: S }), 8),
+  questions: list(obj({ q: S, options: list(S, 4), answer: { type: "INTEGER" }, explain: S }), 10),
 });
 
 /** The headings the PDF itself has (our PDF reader marks big text with ##). They guide the AI, so sections are real topics. */
@@ -111,7 +111,7 @@ sections: one for each real topic, in the order of the material, ${parts > 1 ? "
 For each section:
 - h: the topic name, 1 to 6 words.
 - about: 2 or 3 sentences that explain the topic in plain words.
-- points: 4 to 9 points that together cover everything important: definitions, reasons, steps, differences, conditions, dates, numbers, exceptions.
+- points: 4 to 10 points that together cover EVERY fact of the topic: definitions, units, reasons, steps, differences, conditions, dates, numbers, uses, exceptions. Give each separate idea its own point (a definition, a use and a comparison are three points). Before you finish, go through the material line by line: a fact that is in it and not in your notes is a mistake.
   - k: the name of the point in 1 to 5 words, as you would write it on a mind map. Never a full sentence, never "Introduction" or "Important point".
   - t: the full explanation, 2 to 4 sentences: what it is, why or how, and the example or number the material gives.
   - sub: only if the point has types, parts or steps: each one in 1 to 7 words. Otherwise leave it out.
@@ -151,11 +151,11 @@ export function cleanPractice(p) {
   };
 }
 
-const ask = async (ai, parts, prompt, schema, budgetMs) => {
+const ask = async (ai, parts, prompt, schema, budgetMs, thinking = "LOW") => {
   const r = await generate(ai, {
     stream: true,
     contents: [{ role: "user", parts: [...parts, { text: prompt }] }],
-    config: { responseMimeType: "application/json", ...(schema ? { responseSchema: schema } : {}), temperature: 0.3, thinkingConfig: { thinkingLevel: "LOW" }, maxOutputTokens: 24_000 },
+    config: { responseMimeType: "application/json", ...(schema ? { responseSchema: schema } : {}), temperature: 0.3, thinkingConfig: { thinkingLevel: thinking }, maxOutputTokens: 32_000 },
   }, { budgetMs });
   return parseJson(r.text);
 };
@@ -163,7 +163,7 @@ const ask = async (ai, parts, prompt, schema, budgetMs) => {
 /** Notes for each part and the practice questions, all at the same time. Whatever succeeds is returned. */
 export async function studyMaterial(ai, { files, text, lang }, budgetMs) {
   const chunks = text ? splitText(text) : [""], doc = (t) => (t ? [{ text: `Material (Markdown text of the chapter):\n${t}` }] : []);
-  const jobs = chunks.map((t, i) => ask(ai, [...(i === 0 ? files : []), ...doc(t)], notesPrompt(lang, { part: i + 1, parts: chunks.length, heads: headings(t) }), NOTES, budgetMs));
+  const jobs = chunks.map((t, i) => ask(ai, [...(i === 0 ? files : []), ...doc(t)], notesPrompt(lang, { part: i + 1, parts: chunks.length, heads: headings(t) }), NOTES, budgetMs, "MEDIUM"));
   jobs.push(ask(ai, [...files, ...doc(text.slice(0, 70_000))], practicePrompt(lang), PRACTICE, budgetMs));
   const done = await Promise.allSettled(jobs), practice = done.pop();
   const notes = done.filter((d) => d.status === "fulfilled").map((d) => d.value), sections = joinNotes(notes);
