@@ -49,7 +49,7 @@ export default function MindMap({ data }) {
   useEffect(() => { const el = box.current; if (!el) return; el.scrollLeft = narrow ? 0 : (-map.x * scale) - el.clientWidth / 2; el.scrollTop = (-map.y * scale) - el.clientHeight / 2; }, [narrow, full, tree]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!full) return; const off = (e) => { if (e.key === "Escape") setFull(false); };
-    window.addEventListener("keydown", off); document.documentElement.classList.add("cam-live"); return () => { window.removeEventListener("keydown", off); document.documentElement.classList.remove("cam-live"); };
+    window.addEventListener("keydown", off); document.documentElement.classList.add("mm-full"); return () => { window.removeEventListener("keydown", off); document.documentElement.classList.remove("mm-full"); };
   }, [full]);
 
   if (!tree.kids.length) return <p className="suite-muted">No mind map in this result.</p>;

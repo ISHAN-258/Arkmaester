@@ -60,3 +60,13 @@ describe("mind map", () => {
     expect(t.kids[0].kids).toHaveLength(2);
   });
 });
+
+it("asks again when an answer stops in the middle, and keeps the complete one", async () => {
+  let n = 0; const full = JSON.stringify({ title: "T", subject: "S", sections: [note("A"), note("B"), note("C")] });
+  const ai = { models: { generateContentStream: async ({ contents }) => {
+    const practice = contents[0].parts.at(-1).text.includes("practice for a student"), text = practice ? '{"key_terms":[],"questions":[]}' : n++ ? full : full.slice(0, 300);
+    return (async function* () { yield { text }; })();
+  } } };
+  const r = await studyMaterial(ai, { files: [], text: "x", lang: "en" }, 40_000);
+  expect(r.sections).toHaveLength(3); expect(n).toBe(2);
+});

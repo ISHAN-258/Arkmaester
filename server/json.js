@@ -1,9 +1,10 @@
 /** JSON from an AI answer. If the answer stops in the middle, everything that is complete is kept. */
-export function parseJson(raw) {
+export function parseJson(raw, info = {}) {
   const s = String(raw || ""), a = s.indexOf("{");
   if (a === -1) throw Object.assign(new Error("The AI could not answer right now. Please try again."), { status: 503 });
   const t = s.slice(a), b = t.lastIndexOf("}");
   try { return JSON.parse(t.slice(0, b + 1)); } catch { /* cut off, or something after it */ }
+  info.cut = true;
   const open = []; let quoted = false, esc = false, best = null;
   for (let i = 0; i < t.length; i++) {
     const c = t[i];
