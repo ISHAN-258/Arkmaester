@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { GoogleGenAI } from "@google/genai";
-import { generate } from "../gemini.js";
+import { generate, MODELS } from "../gemini.js";
 
 // AI engine shared by both modes:
 //   kind "material" + mode "student" → Study Material Engine (notes, mind map, terms, 10 questions)
@@ -77,6 +77,22 @@ function extractJson(text) {
   if (a !== -1 && b > a) return JSON.parse(t.slice(a, b + 1));
   throw new Error("AI did not return JSON");
 }
+
+/** GET /api/study/status — does each AI model answer right now? Only a word or a status code per model, asked at most once in 5 minutes. */
+let seen = null;
+router.get("/status", async (_req, res) => {
+  if (!process.env.GEMINI_API_KEY) return res.json({ key: false });
+  if (!seen || Date.now() - seen.at > 5 * 60e3) {
+    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    const one = async (model) => {
+      const t = Date.now();
+      try { await ai.models.generateContent({ model, contents: "Reply with: ok", config: { maxOutputTokens: 200, abortSignal: AbortSignal.timeout(15e3) } }); return `ok ${Date.now() - t} ms`; }
+      catch (e) { const m = String(e?.message || ""); return `${e?.status || e?.name || "error"}${/API key/i.test(m) ? " key" : /quota|exhaust/i.test(m) ? ` quota${/PerDay/i.test(m) ? " per day" : ""}` : ""}`; }
+    };
+    seen = { at: Date.now(), models: Object.fromEntries(await Promise.all(MODELS.map(async (m) => [m, await one(m)]))) };
+  }
+  res.json(seen);
+});
 
 /** POST /api/study — { kind, mode, lang, files:[{mime,data}], text } */
 router.post("/", async (req, res, next) => {
