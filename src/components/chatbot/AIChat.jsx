@@ -29,7 +29,7 @@ export default function AIChatPage() {
   const bottomRef = useRef(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (messages.length > 1) bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [messages, loading]);
 
   const contextSummary = useMemo(() => {
@@ -87,15 +87,14 @@ ${contextSummary}`,
   };
 
   return (
-    <div className="page">
+    <div className="page chat-page">
       <div className="page-header">
-        <div className="sl">// ARKMAESTER INTELLIGENCE</div>
         <h2 className="page-title">AI Study Chat</h2>
         <p className="page-sub">Ask Arkmaester anything about your progress, planning, or productivity.</p>
       </div>
 
       {/* Identity banner */}
-      <div style={{ background:"linear-gradient(135deg, rgba(var(--accent-rgb),.07), rgba(var(--accent2-rgb),.07))", border:"1px solid rgba(var(--accent-rgb),.18)", borderRadius:"var(--r-md)", padding:".85rem 1.15rem", marginBottom:"1.1rem", display:"flex", alignItems:"center", gap:".75rem" }}>
+      <div className="chat-id" style={{ background:"linear-gradient(135deg, rgba(var(--accent-rgb),.07), rgba(var(--accent2-rgb),.07))", border:"1px solid rgba(var(--accent-rgb),.18)", borderRadius:"var(--r-md)", padding:".85rem 1.15rem", marginBottom:"1.1rem", display:"flex", alignItems:"center", gap:".75rem" }}>
         <div style={{ width:38, height:38, borderRadius:10, background:"var(--grad-brand)", display:"flex", alignItems:"center", justifyContent:"center", fontWeight:900, color:"#000", flexShrink:0 }}>A</div>
         <div>
           <div style={{ fontSize:".75rem", fontWeight:700, marginBottom:".1rem" }}>Arkmaester Intelligence</div>
@@ -104,7 +103,7 @@ ${contextSummary}`,
       </div>
 
       {/* Chat window */}
-      <div style={{ background:"var(--card)", border:"1px solid var(--border)", borderRadius:"var(--r-lg)", display:"flex", flexDirection:"column", height:"52vh", minHeight:300, boxShadow:"var(--shadow-md)" }}>
+      <div className="chat-box">
         <div style={{ flex:1, overflowY:"auto", padding:"1.1rem", display:"flex", flexDirection:"column", gap:".8rem" }}>
           {messages.map((m, i) => (
             <div key={i} style={{ display:"flex", justifyContent: m.role==="user" ? "flex-end" : "flex-start" }}>
@@ -123,9 +122,6 @@ ${contextSummary}`,
                 whiteSpace:"pre-wrap",
                 animation:"fadeUp .25s var(--ease)",
               }}>
-                {m.role === "assistant" && (
-                  <div className="ark-badge">ARKMAESTER AI</div>
-                )}
                 {m.content}
               </div>
             </div>
@@ -161,7 +157,7 @@ ${contextSummary}`,
       </div>
 
       {/* Quick prompts */}
-      <div style={{ marginTop:".9rem" }}>
+      <div className="chat-quick">
         <div style={{ fontSize:".62rem", color:"var(--muted)", fontFamily:"var(--mono)", letterSpacing:"2px", marginBottom:".52rem" }}>QUICK QUESTIONS</div>
         <div style={{ display:"flex", gap:".4rem", flexWrap:"wrap" }}>
           {SUGGESTIONS.map((s) => (
@@ -170,11 +166,6 @@ ${contextSummary}`,
         </div>
       </div>
 
-      {/* Context preview */}
-      <div style={{ marginTop:"1.1rem", background:"var(--card)", border:"1px solid var(--border)", borderRadius:"var(--r-md)", padding:".85rem 1.1rem" }}>
-        <div style={{ fontSize:".6rem", color:"var(--muted)", fontFamily:"var(--mono)", letterSpacing:"2px", marginBottom:".45rem" }}>CONTEXT SENT TO ARKMAESTER</div>
-        <pre style={{ fontSize:".68rem", color:"var(--muted)", whiteSpace:"pre-wrap", lineHeight:1.65, margin:0 }}>{contextSummary}</pre>
-      </div>
     </div>
   );
 }

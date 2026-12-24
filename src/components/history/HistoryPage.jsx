@@ -44,7 +44,6 @@ export default function HistoryPage() {
   return (
     <div className="page">
       <div className="page-header">
-        <div className="sl">// ARKMAESTER — HISTORY</div>
         <h2 className="page-title">History</h2>
         <p className="page-sub">Complete record of every study session.</p>
       </div>

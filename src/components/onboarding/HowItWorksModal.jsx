@@ -20,7 +20,6 @@ export default function HowItWorksModal({ onClose }) {
         </button>
 
         <div style={{ textAlign:"center", marginBottom:"1.8rem" }}>
-          <div className="sl" style={{ justifyContent:"center", display:"flex" }}>// HOW ARKMAESTER WORKS</div>
           <h2 style={{ fontSize:"clamp(1.45rem, 4vw, 2.25rem)", fontWeight:900, letterSpacing:"-1px", marginTop:".45rem" }}>From chaos to score-settled study.</h2>
           <p style={{ color:"var(--text2)", fontSize:".86rem", marginTop:".5rem" }}>
             Voice Planner → Daily Schedule → Study Session → Focus Tracking → Analytics → AI Insights

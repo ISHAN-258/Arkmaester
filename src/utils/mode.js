@@ -1,4 +1,4 @@
-// Student Mode / Office Mode — one engine, packaged for two buyers.
+// Student or office: chosen once, on the first screen. Signed in, the account decides.
 import { useEffect, useState } from "react";
 
 const KEY = "ark:mode";
@@ -7,22 +7,22 @@ const EVT = "ark-mode-change";
 export const MODES = {
   student: {
     id: "student",
-    label: "Student Mode",
+    label: "Student",
     engineName: "Study AI",
-    engineTitle: "AI Study Material Engine",
-    engineSub: "Upload a chapter PDF or photos of the pages. ARKMaester does the prompting and gives you notes, a mind map, key terms and 10 practice questions.",
-    reportName: "Parent Report",
+    engineTitle: "Study AI",
+    engineSub: "Give it a chapter. Get notes, a mind map, key terms and 10 questions.",
+    reportName: "My week",
     reportTo: "parent",
     personWord: "student",
     workWord: "studied",
   },
   office: {
     id: "office",
-    label: "Office Mode",
+    label: "Office",
     engineName: "Doc Reader",
-    engineTitle: "AI Document Reader",
-    engineSub: "Upload a contract, report, tender or letter. Get a plain summary, key points, important dates, action items and risks.",
-    reportName: "Owner Report",
+    engineTitle: "Document reader",
+    engineSub: "Give it a contract, report or letter. Get a summary, dates, actions and risks.",
+    reportName: "My week",
     reportTo: "owner",
     personWord: "employee",
     workWord: "worked",
@@ -30,7 +30,11 @@ export const MODES = {
 };
 
 export function getMode() {
-  try { return localStorage.getItem(KEY) === "office" ? "office" : "student"; } catch { return "student"; }
+  try {
+    const role = JSON.parse(localStorage.getItem("ark:auth_user") || "null")?.role;
+    if (role) return role;
+    return localStorage.getItem(KEY) === "office" ? "office" : "student";
+  } catch { return "student"; }
 }
 export function setMode(m) {
   try { localStorage.setItem(KEY, m); } catch {}

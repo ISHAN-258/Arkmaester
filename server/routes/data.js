@@ -25,22 +25,11 @@ const ALLOWED_KEYS = new Set([
   "review_log",
 ]);
 
-/** Each browser sends its own random id in the X-Ark-User header. */
-const USER_ID_RE = /^[A-Za-z0-9-]{16,64}$/;
-
+/** Only accounts are stored here. Without one, everything stays in the browser. */
 async function getUserId(req) {
-  // Signed in: data belongs to the account. Otherwise: this browser's guest id.
   const user = await currentUser(req);
-  if (user) return `acct:${user._id}`;
-  // The page believes it is signed in but the session has ended: say so, instead of quietly using guest data
-  if (req.get("X-Ark-Account")) throw Object.assign(new Error("Please log in again."), { status: 401 });
-  const id = req.get("X-Ark-User");
-  if (!id || !USER_ID_RE.test(id)) {
-    const err = new Error("Missing or invalid X-Ark-User header");
-    err.status = 400;
-    throw err;
-  }
-  return id;
+  if (!user) throw Object.assign(new Error("Please log in."), { status: 401 });
+  return `acct:${user._id}`;
 }
 
 function assertKey(key) {

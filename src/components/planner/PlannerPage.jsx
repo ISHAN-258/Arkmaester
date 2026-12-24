@@ -14,11 +14,10 @@ const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 
 export default function PlannerPage() {
   return (
-    <div className="page">
+    <div className="page planner">
       <div className="page-header">
-        <div className="sl">// ARKMAESTER — PLANNER</div>
         <h2 className="page-title">Planner</h2>
-        <p className="page-sub">Track subjects, tasks, streaks and build smart routines.</p>
+        <p className="page-sub">Say or type what you have to do. It is sorted for you.</p>
       </div>
 
       {/* Analytics overview */}
@@ -30,8 +29,8 @@ export default function PlannerPage() {
           <StreakCalendar />
         </div>
         <div style={{ display:"flex", flexDirection:"column", gap:".9rem" }}>
-          <TaskBoard />
           <VoicePlannerCard />
+          <TaskBoard />
           <TomorrowPlanCard />
           <RoutineCard />
         </div>

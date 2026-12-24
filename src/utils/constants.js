@@ -8,19 +8,13 @@ export const SUBJ_COLORS = [
   "#8b5cf6","#fb923c","#34d399","#60a5fa",
 ];
 
-export const DEF_SUBJ = [
-  { id:1, name:"Data Structures",      color:"#00d4ff", target:20, manualHours:2 },
-  { id:2, name:"Operating Systems",    color:"#00e896", target:15, manualHours:1 },
-  { id:3, name:"DBMS",                 color:"#ffb700", target:12, manualHours:1 },
-  { id:4, name:"Computer Networks",    color:"#ff6b9d", target:10, manualHours:0 },
-  { id:5, name:"Software Engineering", color:"#8b5cf6", target:8,  manualHours:0 },
-];
-
-export const DEF_TASKS = [
-  { id:1, text:"Read Chapter 5 — OS Scheduling",  done:false, priority:"high",   subject:null },
-  { id:2, text:"Solve 10 DSA problems",            done:false, priority:"high",   subject:null },
-  { id:3, text:"Review DBMS normalization notes",  done:true,  priority:"medium", subject:null },
-];
+const named = (names) => names.map((name, i) => ({ id: i + 1, name, color: SUBJ_COLORS[i % SUBJ_COLORS.length], target: 10, manualHours: 0 }));
+export const STARTER = {
+  student: named(["Maths", "Science", "English"]),
+  office: named(["Project work", "Meetings", "Email and calls"]),
+};
+export const DEF_SUBJ = [];
+export const DEF_TASKS = [];
 
 export const DEF_POMO_MINS = { focus:25, short:5, long:15 };
 export const POMO_PRESETS  = [15, 25, 45, 60];

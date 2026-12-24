@@ -27,7 +27,7 @@ export default function TimerRing({ tl, totalSecs, mode, running }) {
       <div className="timer-display">
         <span
           className="timer-time"
-          style={{ color: warningColor }}
+          style={{ color: running ? warningColor : "var(--text)" }}
         >
           {String(Math.floor(tl / 60)).padStart(2, "0")}
           <span style={{ opacity: running ? 1 : 0.45 }}>:</span>

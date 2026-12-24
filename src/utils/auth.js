@@ -1,7 +1,7 @@
 // Sign-in state. The session itself is an HttpOnly cookie that no script can read;
 // only the name and email are kept here, to draw the account button.
 import env from "../config/env.js";
-import { getUserId } from "./storage.js";
+import { getUserId, moveLocalToAccount } from "./storage.js";
 
 const USER_KEY = "ark:auth_user";
 try { localStorage.removeItem("ark:auth"); } catch {}      // readable token from older versions
@@ -14,11 +14,12 @@ function base() {
   return env.API_BASE_URL.replace(/\/$/, "");
 }
 
+const KEEP = new Set(["ark:uid", USER_KEY, "ark:toured", "ark:join", "ark:theme"]);
 /** Clear this device's cached data so the next load reads the account's data. */
 function clearCachedData() {
   try {
     Object.keys(localStorage)
-      .filter((k) => k.startsWith("ark:") && k !== "ark:uid" && k !== USER_KEY)
+      .filter((k) => k.startsWith("ark:") && !KEEP.has(k))
       .forEach((k) => localStorage.removeItem(k));
   } catch {}
 }
@@ -30,7 +31,7 @@ async function call(path, body) {
     body: JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+  if (!res.ok) throw Object.assign(new Error(data.error || "Something went wrong. Please try again."), { needCode: !!data.needCode });
   return data;
 }
 
@@ -40,17 +41,17 @@ function saveSession({ user }) {
   } catch {}
 }
 
-export async function signUp(name, email, password) {
-  const data = await call("signup", { name, email, password });
+export async function signUp(details) {
+  const data = await call("signup", details);
   saveSession(data);
-  clearCachedData();
+  await moveLocalToAccount();
   return data.user;
 }
 
-export async function logIn(email, password) {
-  const data = await call("login", { email, password });
+export async function logIn(email, password, code) {
+  const data = await call("login", { email, password, code });
   saveSession(data);
-  clearCachedData();
+  await moveLocalToAccount();
   return data.user;
 }
 
@@ -63,6 +64,26 @@ export async function logOut({ everywhere = false } = {}) {
   await call(everywhere ? "logout-all" : "logout", {});
   forget();
 }
+
+export const twoStep = {
+  start: (password) => call("twostep/start", { password }),
+  enable: (code) => call("twostep/enable", { code }),
+  disable: (password, code) => call("twostep/disable", { password, code }),
+};
+export async function loginActivity() { const r = await authFetch("/auth/activity"); if (!r.ok) throw new Error("Could not load."); return r.json(); }
+
+export const forgotPassword = (email) => call("forgot", { email });
+export const resetPassword = (token, password) => call("reset", { token, password });
+export async function saveProfile(profile) { const data = await call("profile", profile); saveSession(data); return data.user; }
+
+// The first screen: who is this for, then log in, sign up or skip. Shown until one is chosen on this device.
+const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const write = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
+export function needsWelcome() { const u = getAuthUser(); return u ? !u.accountType : !read("ark:start"); }
+export const skipWelcome = () => write("ark:start", "1");
+export const toured = { get: () => !!read("ark:toured") || !!read("ark:onboarded"), set: () => write("ark:toured", "1") };
+export const pendingJoin = { get: () => read("ark:join") || "", set: (code) => write("ark:join", code), clear: () => write("ark:join", null) };
+export const isOrgAdmin = () => getAuthUser()?.accountType === "org";
 
 export const changePassword = (password, newPassword) => call("password", { password, newPassword });
 
