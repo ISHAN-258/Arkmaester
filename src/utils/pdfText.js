@@ -3,11 +3,30 @@
 // large PDFs fit. Scanned PDFs have no text layer: the caller then sends the file.
 const MAX_PAGES = 150;
 
+// The "legacy" build also runs on phones whose browser is a year or two old
+async function open(file) {
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.min.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc = (await import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url")).default;
+  return pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
+}
+
+/** A scanned PDF as small page photos, so that big scans fit too. Returns { blobs, total }. */
+export async function pdfToPhotos(file, { most = 20, room = 3_000_000 } = {}) {
+  const task = await open(file), doc = await task.promise, n = Math.min(doc.numPages, most), blobs = [], each = room / n;
+  const canvas = document.createElement("canvas"), pen = canvas.getContext("2d");
+  for (let i = 1; i <= n; i++) {
+    const page = await doc.getPage(i), one = page.getViewport({ scale: 1 }), viewport = page.getViewport({ scale: Math.min(3, 1300 / Math.max(one.width, one.height)) });
+    canvas.width = Math.round(viewport.width); canvas.height = Math.round(viewport.height);
+    await page.render({ canvasContext: pen, canvas, viewport }).promise;
+    let blob; for (const q of [0.7, 0.5, 0.35, 0.22]) { blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", q)); if (blob.size <= each) break; }
+    blobs.push(blob); page.cleanup();
+  }
+  const total = doc.numPages; try { await task.destroy(); } catch { /* ignore */ }
+  return { blobs, total };
+}
+
 export async function pdfToMarkdown(file) {
-  const pdfjs = await import("pdfjs-dist");
-  const worker = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
-  pdfjs.GlobalWorkerOptions.workerSrc = worker;
-  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
+  const task = await open(file);
   const doc = await task.promise;
   const total = doc.numPages;
   const pages = Math.min(total, MAX_PAGES);

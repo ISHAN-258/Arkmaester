@@ -1,17 +1,18 @@
 import { Router } from "express";
 import { GoogleGenAI } from "@google/genai";
 import { generate, MODELS } from "../gemini.js";
+import { parseJson } from "../json.js";
 
 // AI engine shared by both modes:
-//   kind "material" + mode "student" → Study Material Engine (notes, mind map, terms, 10 questions)
+//   kind "material" + mode "student" → Study AI. Several small requests at the same time (see studyMaterial):
+//     detailed notes per part of the chapter, and key terms with 10 questions. The mind map is not asked
+//     for at all: src/utils/mindmap.js builds it from the notes, so it always matches them.
 //   kind "material" + mode "office"  → Document Reader (summary, key points, action items)
 //   kind "meeting"  (office)         → Meeting to Tasks (tasks with owner + deadline)
 // The user never writes a prompt: ARKMaester writes it for them.
 
 const router = Router();
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-
-const MAX_FILES = 10;
+const MAX_FILES = 24; // photos, or the pages of a scanned PDF
 const MAX_TOTAL_B64 = 4_200_000; // Vercel request cap is ~4.5 MB
 const MAX_TEXT = 120_000; // extracted PDF text arrives as Markdown
 const ALLOWED = /^(application\/pdf|image\/(jpeg|png|webp)|audio\/(mpeg|mp3|mp4|m4a|x-m4a|wav|webm|ogg|aac))$/;
@@ -23,16 +24,6 @@ const LANG = {
 };
 
 const SCHEMAS = {
-  student: `{
-  "title": "chapter title",
-  "subject": "subject name",
-  "notes": ["8 to 14 short exam-ready bullet notes, most important first"],
-  "mindmap": { "center": "main topic", "branches": [ { "label": "sub-topic", "children": ["2 to 4 short points"] } ] },
-  "key_terms": [ { "term": "word", "meaning": "one-line meaning" } ],
-  "questions": [ { "q": "question", "options": ["A","B","C","D"], "answer": 0, "explain": "one line why" } ],
-  "weak_pages": [ { "page": 1, "reason": "why this page could not be read well" } ]
-}
-Rules: 4 to 6 mindmap branches. 6 to 10 key_terms. Exactly 10 questions, mixed easy/medium/hard, "answer" is the 0-based index of the correct option.`,
   office: `{
   "title": "document title",
   "doc_type": "contract / report / tender / letter / other",
@@ -53,11 +44,11 @@ Rules: 4 to 6 mindmap branches. 6 to 10 key_terms. Exactly 10 questions, mixed e
 Rules: every task must start with a verb. Never invent owners or deadlines that were not said.`,
 };
 
+const HONEST = "Use ONLY what is in the material; do not add outside facts. If a page is blurry, cut off or unreadable, do NOT guess its content: list it in weak_pages.";
+
 function buildPrompt(kind, mode, lang) {
-  const which = kind === "meeting" ? "meeting" : mode === "office" ? "office" : "student";
+  const which = kind === "meeting" ? "meeting" : "office";
   const intro = {
-    student:
-      "You are ARKMaester's Study Material Engine. Read EVERY page of the attached chapter (PDF, photos of pages, or its text given as Markdown) carefully and turn it into study material for a school/college/coaching student.",
     office:
       "You are ARKMaester's Document Reader for small Indian offices. Read EVERY page of the attached document and extract what a busy owner or employee needs.",
     meeting:
@@ -65,17 +56,124 @@ function buildPrompt(kind, mode, lang) {
   }[which];
   return `${intro}
 ${LANG[lang] || LANG.en}
-Use ONLY what is in the material; do not add outside facts. If a page is blurry, cut off or unreadable, do NOT guess its content: list it in weak_pages.
+${HONEST}
 Return ONLY valid JSON in exactly this shape:
 ${SCHEMAS[which]}`;
 }
 
-function extractJson(text) {
-  const t = String(text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
-  try { return JSON.parse(t); } catch {}
-  const a = t.indexOf("{"), b = t.lastIndexOf("}");
-  if (a !== -1 && b > a) return JSON.parse(t.slice(a, b + 1));
-  throw new Error("AI did not return JSON");
+// ── study material ──
+const S = { type: "STRING" }, list = (items) => ({ type: "ARRAY", items }), obj = (properties, required = Object.keys(properties)) => ({ type: "OBJECT", properties, required, propertyOrdering: Object.keys(properties) });
+const NOTES = obj({
+  title: S, subject: S,
+  sections: list(obj({ h: S, about: S, points: list(obj({ k: S, t: S, sub: list(S) }, ["k", "t"])), formulas: list(S), example: S }, ["h", "about", "points"])),
+  weak_pages: list(obj({ page: { type: "INTEGER" }, reason: S })),
+}, ["title", "subject", "sections"]);
+const PRACTICE = obj({
+  key_terms: list(obj({ term: S, meaning: S })),
+  questions: list(obj({ q: S, options: list(S), answer: { type: "INTEGER" }, explain: S })),
+});
+
+/** The headings the PDF itself has (our PDF reader marks big text with ##). They guide the AI, so sections are real topics. */
+export function headings(text) {
+  const seen = new Set(), out = [];
+  for (const m of text.matchAll(/^#{2,4} +(.{3,90})$/gm)) {
+    const h = m[1].replace(/\s+/g, " ").trim(), key = h.toLowerCase();
+    if (!seen.has(key) && /\p{L}{3}/u.test(h)) { seen.add(key); out.push(h); }
+  }
+  return out.slice(0, 40);
+}
+
+/** Cut a long chapter into parts at a heading, page or paragraph, so every part gets notes of its own. */
+export function splitText(text, size = 16_000, most = 4) {
+  const n = Math.min(most, Math.max(1, Math.ceil(text.length / size))), out = [];
+  let from = 0;
+  for (let i = n; i > 1; i--) {
+    const aim = from + Math.round((text.length - from) / i), lo = aim - 2500, near = text.slice(lo, aim + 2500);
+    let cut = -1;
+    for (const mark of ["\n## ", "\n<!-- page", "\n\n", "\n", ". "]) {
+      let best = -1;
+      for (let p = near.indexOf(mark); p !== -1; p = near.indexOf(mark, p + 1)) if (best === -1 || Math.abs(lo + p - aim) < Math.abs(lo + best - aim)) best = p;
+      if (best !== -1) { cut = lo + best + 1; break; }
+    }
+    if (cut <= from) cut = aim;
+    out.push(text.slice(from, cut)); from = cut;
+  }
+  out.push(text.slice(from));
+  return out.map((p) => p.trim()).filter(Boolean);
+}
+
+export function notesPrompt(lang, { part = 1, parts = 1, heads = [] } = {}) {
+  return `You write the revision notes a student studies from the night before an exam, so that the chapter does not have to be opened again. Read EVERY line of the material${parts > 1 ? ` (this is part ${part} of ${parts} of one chapter; cover only this part)` : ""}.
+${LANG[lang] || LANG.en}
+${HONEST}
+
+sections: one for each real topic, in the order of the material, ${parts > 1 ? "2 to 6" : "3 to 8"} in all.${heads.length ? ` The material has these headings; use them where they are real topics and leave out page headers, exercises and book names: ${heads.join(" | ")}.` : ""}
+For each section:
+- h: the topic name, 1 to 6 words.
+- about: 2 or 3 sentences that explain the topic in plain words.
+- points: 4 to 9 points that together cover everything important: definitions, reasons, steps, differences, conditions, dates, numbers, exceptions.
+  - k: the name of the point in 1 to 5 words, as you would write it on a mind map. Never a full sentence, never "Introduction" or "Important point".
+  - t: the full explanation, 2 to 4 sentences: what it is, why or how, and the example or number the material gives.
+  - sub: only if the point has types, parts or steps: each one in 1 to 7 words. Otherwise leave it out.
+- formulas: every formula or reaction of this topic, with the meaning of its symbols. Leave out if there are none.
+- example: one worked example or real case from the material, with its steps. Leave out if there is none.
+Do not repeat a point in two sections. title: the chapter name. subject: the school or college subject.`;
+}
+const practicePrompt = (lang) => `From this chapter make practice for a student.
+${LANG[lang] || LANG.en}
+${HONEST}
+key_terms: 10 to 16 important words, each with a clear meaning in one or two sentences.
+questions: exactly 10 multiple-choice questions from different parts of the chapter: 3 easy, 4 medium, 3 hard that need thinking. Each has 4 options with one right answer. answer is the 0-based position of the right option; spread the right answers over all positions. explain says in one or two sentences why it is right.`;
+
+const txt = (v, max = 1500) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+const texts = (v, n, max) => (Array.isArray(v) ? v.map((x) => txt(x, max)).filter(Boolean).slice(0, n) : []);
+const same = (v) => v.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+
+/** Put the parts together: clean, without empty or repeated topics. */
+export function joinNotes(parts) {
+  const out = [], at = new Map();
+  for (const part of parts) for (const s of Array.isArray(part?.sections) ? part.sections : []) {
+    const h = txt(s?.h, 90), points = (Array.isArray(s?.points) ? s.points : []).map((p) => ({ k: txt(p?.k, 70), t: txt(p?.t), sub: texts(p?.sub, 8, 90) })).filter((p) => p.t || p.sub.length).map((p) => ({ ...p, k: p.k || p.t.split(" ").slice(0, 5).join(" ") }));
+    if (!h || !points.length) continue;
+    const old = at.get(same(h));
+    if (old) {
+      const have = new Set(old.points.map((p) => same(p.k)));
+      old.points.push(...points.filter((p) => !have.has(same(p.k)))); old.formulas = [...new Set([...old.formulas, ...texts(s.formulas, 12, 300)])]; old.example ||= txt(s.example, 1500);
+    } else { const sec = { h, about: txt(s.about), points, formulas: texts(s.formulas, 12, 300), example: txt(s.example, 1500) }; at.set(same(h), sec); out.push(sec); }
+  }
+  return out;
+}
+export function cleanPractice(p) {
+  return {
+    key_terms: (Array.isArray(p?.key_terms) ? p.key_terms : []).map((t) => ({ term: txt(t?.term, 90), meaning: txt(t?.meaning, 500) })).filter((t) => t.term && t.meaning),
+    questions: (Array.isArray(p?.questions) ? p.questions : []).map((q) => ({ q: txt(q?.q, 600), options: texts(q?.options, 6, 300), answer: Number(q?.answer), explain: txt(q?.explain, 600) }))
+      .filter((q) => q.q && q.options.length >= 2 && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.options.length),
+  };
+}
+
+const ask = async (ai, parts, prompt, schema, budgetMs) => {
+  const r = await generate(ai, {
+    stream: true,
+    contents: [{ role: "user", parts: [...parts, { text: prompt }] }],
+    config: { responseMimeType: "application/json", ...(schema ? { responseSchema: schema } : {}), temperature: 0.3, thinkingConfig: { thinkingLevel: "LOW" }, maxOutputTokens: 24_000 },
+  }, { budgetMs });
+  return parseJson(r.text);
+};
+
+/** Notes for each part and the practice questions, all at the same time. Whatever succeeds is returned. */
+export async function studyMaterial(ai, { files, text, lang }, budgetMs) {
+  const chunks = text ? splitText(text) : [""], doc = (t) => (t ? [{ text: `Material (Markdown text of the chapter):\n${t}` }] : []);
+  const jobs = chunks.map((t, i) => ask(ai, [...(i === 0 ? files : []), ...doc(t)], notesPrompt(lang, { part: i + 1, parts: chunks.length, heads: headings(t) }), NOTES, budgetMs));
+  jobs.push(ask(ai, [...files, ...doc(text.slice(0, 70_000))], practicePrompt(lang), PRACTICE, budgetMs));
+  const done = await Promise.allSettled(jobs), practice = done.pop();
+  const notes = done.filter((d) => d.status === "fulfilled").map((d) => d.value), sections = joinNotes(notes);
+  for (const d of [...done, practice]) if (d.status === "rejected") console.error("[arkmaester] study part:", d.reason?.status || "", d.reason?.message);
+  if (!sections.length) throw done.find((d) => d.status === "rejected")?.reason || Object.assign(new Error("No readable text was found. Upload a clearer PDF or photos."), { status: 422 });
+  return {
+    title: txt(notes[0]?.title, 140) || sections[0].h, subject: txt(notes[0]?.subject, 60), sections, ...cleanPractice(practice.value),
+    weak_pages: notes.flatMap((n) => (Array.isArray(n.weak_pages) ? n.weak_pages : [])).slice(0, 20),
+    missing: done.some((d) => d.status === "rejected"),
+  };
 }
 
 /** GET /api/study/status — does each AI model answer right now? Only a word or a status code per model, asked at most once in 5 minutes. */
@@ -92,6 +190,13 @@ router.get("/status", async (_req, res) => {
     seen = { at: Date.now(), models: Object.fromEntries(await Promise.all(MODELS.map(async (m) => [m, await one(m)]))) };
   }
   res.json(seen);
+});
+
+// TEMPORARY check of the real answers with a built-in chapter
+router.get("/demo", async (req, res) => {
+  const t = Date.now(), lang = ["hi", "hinglish"].includes(req.query.lang) ? req.query.lang : "en";
+  try { const r = await studyMaterial(new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }), { files: [], text: (await import("../sample.js")).default, lang }, 52_000); res.json({ ms: Date.now() - t, chars: JSON.stringify(r).length, r }); }
+  catch (e) { res.json({ ms: Date.now() - t, error: String(e?.message).slice(0, 300), status: e?.status }); }
 });
 
 /** POST /api/study — { kind, mode, lang, files:[{mime,data}], text } */
@@ -117,36 +222,12 @@ router.post("/", async (req, res, next) => {
     if (total > MAX_TOTAL_B64) return res.status(413).json({ error: "Files too large — keep the upload under about 3 MB." });
     const cleanText = String(text || "").slice(0, MAX_TEXT).trim();
     if (!parts.length && !cleanText) return res.status(400).json({ error: "Upload a file or paste some text." });
-    if (cleanText) parts.push({ text: `Material (Markdown text taken from the uploaded files and/or pasted by the user):\n${cleanText}` });
 
     const ai = new GoogleGenAI({ apiKey });
-    const prompt = buildPrompt(kind, mode, lang);
-    let result = null, lastErr = null;
-    const started = Date.now();
     const BUDGET = 52_000; // answer before even a 60 s platform limit (vercel.json asks for 120 s)
-    // Retry once if the model returns something that is not valid JSON
-    for (let attempt = 0; attempt < 2 && !result; attempt++) {
-      const remaining = BUDGET - (Date.now() - started);
-      if (attempt && remaining < 20_000) break; // no time for a second try
-      try {
-        const response = await generate(ai, {
-          contents: [{ role: "user", parts: [...parts, { text: prompt }] }],
-          config: {
-            responseMimeType: "application/json",
-            temperature: attempt ? 0.2 : 0.5,
-            // Gemini 3 thinks hard by default, which made big chapters take over a
-            // minute (Vercel then answered 504). Notes don't need deep reasoning.
-            thinkingConfig: { thinkingLevel: "LOW" },
-            maxOutputTokens: 8192,
-          },
-        }, { budgetMs: Math.max(5000, BUDGET - (Date.now() - started)) });
-        result = extractJson(response.text);
-      } catch (e) {
-        lastErr = e;
-        if ([503, 504, 429].includes(e.status)) break;
-      }
-    }
-    if (!result) throw lastErr || new Error("No result");
+    const result = kind === "material" && mode !== "office"
+      ? await studyMaterial(ai, { files: parts, text: cleanText, lang }, BUDGET)
+      : await ask(ai, [...parts, ...(cleanText ? [{ text: `Material (Markdown text taken from the uploaded files and/or pasted by the user):\n${cleanText}` }] : [])], buildPrompt(kind, mode, lang), null, BUDGET);
     res.json({ kind, mode, lang, result, createdAt: new Date().toISOString() });
   } catch (err) {
     next(err);
@@ -154,4 +235,4 @@ router.post("/", async (req, res, next) => {
 });
 
 export default router;
-export { buildPrompt, extractJson };
+export { buildPrompt };

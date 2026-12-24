@@ -2,7 +2,7 @@
 // "model is experiencing high demand" (or 429 rate limit). We wait a moment
 // and retry, then try backup models, before giving up with a friendly message.
 const PRIMARY = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-const BACKUPS = (process.env.GEMINI_FALLBACK_MODELS || "gemini-3.5-flash,gemini-3-flash,gemini-3-flash-lite")
+const BACKUPS = (process.env.GEMINI_FALLBACK_MODELS || "gemini-3.1-flash-lite,gemini-3.6-flash,gemini-3.5-flash")
   .split(",").map((s) => s.trim()).filter(Boolean);
 export const MODELS = [...new Set([PRIMARY, ...BACKUPS])];
 
@@ -13,6 +13,8 @@ const busy = (s) => s === 503 || s === 429 || s === 500 || s === 504;
 // budgetMs: total time we may spend, so we always answer before Vercel's
 // function limit cuts us off with a bare 504.
 export async function generate(ai, params, { waits = [1200, 2500], budgetMs = 50_000 } = {}) {
+  // stream: keep what has arrived, so a long answer that runs out of time is still useful
+  const { stream, ...ask } = params; params = ask;
   let lastErr;
   const end = Date.now() + budgetMs;
   const left = () => end - Date.now();
@@ -20,8 +22,13 @@ export async function generate(ai, params, { waits = [1200, 2500], budgetMs = 50
     for (let attempt = 0; attempt <= waits.length; attempt++) {
       if (left() < 4000) throw friendly(lastErr || Object.assign(new Error("timeout"), { status: 504 }));
       try {
+        let text = "";
         const config = { ...(params.config || {}), abortSignal: AbortSignal.timeout(left()) };
-        return await ai.models.generateContent({ ...params, config, model });
+        if (!stream) return await ai.models.generateContent({ ...params, config, model });
+        try {
+          for await (const chunk of await ai.models.generateContentStream({ ...params, config, model })) text += chunk.text || "";
+          return { text };
+        } catch (e) { if (text.length > 1200) return { text, cut: true }; throw e; }
       } catch (e) {
         lastErr = e;
         // A model that does not accept the thinking setting: same model again without it

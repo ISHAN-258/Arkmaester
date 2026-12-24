@@ -41,9 +41,9 @@ export default function EnginePage({ kind = "material" }) {
         kind={kind}
         mode={meeting ? "office" : mode}
         accept={meeting ? "audio/*,.m4a,.mp3,.wav" : "application/pdf,image/*"}
-        hint={meeting ? "Audio up to ~3 MB (about 3–5 minutes), or paste the notes below" : "PDF or photos of pages · up to 10 files · text PDFs of any size, scans and photos up to ~3 MB"}
-        allowText={meeting || mode === "office"}
-        textPlaceholder={meeting ? "Or paste meeting notes / WhatsApp discussion here…" : "Or paste the document text here…"}
+        hint={meeting ? "Audio up to ~3 MB (about 3–5 minutes), or paste the notes below" : "PDF or photos of the pages, up to 20 files"}
+        allowText
+        textPlaceholder={meeting ? "Or paste meeting notes / WhatsApp discussion here…" : mode === "student" ? "Or paste the chapter text here…" : "Or paste the document text here…"}
         buttonLabel={meeting ? "Get tasks" : mode === "office" ? "Read document" : "Make study material"}
         onResult={add}
       />
@@ -67,7 +67,7 @@ export default function EnginePage({ kind = "material" }) {
             </div>
             <button className="btn-ghost suite-mini" onClick={() => remove(open.id)} aria-label="Delete result">Delete</button>
           </div>
-          {meeting ? <MeetingResult r={open.result} /> : open.mode === "office" ? <OfficeResult r={open.result} /> : <StudentResult r={open.result} />}
+          {meeting ? <MeetingResult r={open.result} /> : open.mode === "office" ? <OfficeResult r={open.result} /> : <StudentResult key={open.id} r={open.result} />}
         </div>
       )}
 

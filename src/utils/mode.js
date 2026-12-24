@@ -10,7 +10,7 @@ export const MODES = {
     label: "Student",
     engineName: "Study AI",
     engineTitle: "Study AI",
-    engineSub: "Give it a chapter. Get notes, a mind map, key terms and 10 questions.",
+    engineSub: "Give it a chapter. Get detailed notes, a mind map, key terms and 10 questions.",
     reportName: "My week",
     reportTo: "parent",
     personWord: "student",

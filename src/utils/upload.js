@@ -2,6 +2,8 @@
 // Photos are resized to ~1600px JPEG so 8–10 pages fit under the server limit.
 
 const MAX_TOTAL = 3_000_000; // bytes before base64
+const MAX_PARTS = 24;        // the server takes no more files than this
+const inTime = (job, ms) => { let t; return Promise.race([job, new Promise((_, no) => { t = setTimeout(() => no(new Error("too slow")), ms); })]).finally(() => clearTimeout(t)); };
 const MAX_SIDE = 1600;
 
 function readAsBase64(blob) {
@@ -29,7 +31,7 @@ async function shrinkImage(file) {
   }
 }
 
-import { pdfToMarkdown } from "./pdfText.js";
+import { pdfToMarkdown, pdfToPhotos } from "./pdfText.js";
 
 const MAX_TEXT = 120_000; // characters of extracted text (~30k tokens)
 
@@ -44,19 +46,28 @@ export async function prepareFiles(fileList) {
     let blob = f, mime = f.type;
     if (mime === "application/pdf" || /\.pdf$/i.test(f.name)) {
       try {
-        const r = await pdfToMarkdown(f);
+        const r = await inTime(pdfToMarkdown(f), 45_000);
         if (!r.scanned) {
           texts.push(`# ${f.name}${r.truncated ? ` (first ${r.pages} pages)` : ""}\n\n${r.markdown}`);
           continue;
         }
       } catch (e) { console.warn("PDF text read failed, sending the file", e); }
       mime = "application/pdf";
+      if (total + f.size > MAX_TOTAL) {                       // a big scan: send its pages as small photos instead
+        let shots = null;
+        try { shots = await inTime(pdfToPhotos(f, { most: Math.max(1, Math.min(20, MAX_PARTS - parts.length)), room: Math.max(400_000, MAX_TOTAL - total) }), 90_000); } catch (e) { console.warn("PDF pages could not be drawn", e); }
+        if (!shots) throw new Error(`"${f.name}" is too large to read here. Split it, or take photos of the pages.`);
+        for (const [i, b] of shots.blobs.entries()) { total += b.size; parts.push({ name: `${f.name} page ${i + 1}`, mime: "image/jpeg", data: await readAsBase64(b) }); }
+        if (shots.total > shots.blobs.length) texts.push(`(Only the first ${shots.blobs.length} of ${shots.total} pages of ${f.name} are attached.)`);
+        continue;
+      }
     }
     if (/^image\//.test(mime)) { blob = await shrinkImage(f); mime = "image/jpeg"; }
     else if (mime === "audio/x-m4a") mime = "audio/mp4";
     if (!/^(application\/pdf|image\/jpeg|audio\/)/.test(mime)) throw new Error(`"${f.name}" is not a PDF, photo or audio file.`);
     total += blob.size;
     if (total > MAX_TOTAL) throw new Error("Too large. Scanned PDFs and photos must stay under 3 MB in total (fewer pages or photos).");
+    if (parts.length >= MAX_PARTS) throw new Error(`Up to ${MAX_PARTS} pages at once. Make the rest in a second go.`);
     parts.push({ name: f.name, mime, data: await readAsBase64(blob) });
   }
   let text = texts.join("\n\n");
@@ -65,7 +76,9 @@ export async function prepareFiles(fileList) {
 }
 
 export async function callEngine(body) {
-  const res = await fetch("/api/study", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  let res;
+  try { res = await fetch("/api/study", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
+  catch { throw new Error("The internet connection broke. Check it and try again."); }
   let j = {};
   try { j = await res.json(); } catch {}
   if (!res.ok) {
