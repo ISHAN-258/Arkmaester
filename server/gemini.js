@@ -22,13 +22,13 @@ export async function generate(ai, params, { waits = [1200, 2500], budgetMs = 50
     for (let attempt = 0; attempt <= waits.length; attempt++) {
       if (left() < 4000) throw friendly(lastErr || Object.assign(new Error("timeout"), { status: 504 }));
       try {
-        let text = "";
+        let text = "", reason = "";
         const config = { ...(params.config || {}), abortSignal: AbortSignal.timeout(left()) };
         if (!stream) return await ai.models.generateContent({ ...params, config, model });
         try {
-          for await (const chunk of await ai.models.generateContentStream({ ...params, config, model })) text += chunk.text || "";
-          return { text };
-        } catch (e) { if (text.length > 1200) return { text, cut: true }; throw e; }
+          for await (const chunk of await ai.models.generateContentStream({ ...params, config, model })) { text += chunk.text || ""; reason = chunk.candidates?.[0]?.finishReason || reason; }
+          return { text, reason };
+        } catch (e) { if (text.length > 1200) return { text, reason: e?.name || "error" }; throw e; }
       } catch (e) {
         lastErr = e;
         // A model that does not accept the thinking setting: same model again without it

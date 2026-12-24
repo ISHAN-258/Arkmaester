@@ -15,7 +15,10 @@ export default function EnginePanel({ kind, mode, accept, hint, allowText, textP
   const [drag, setDrag] = useState(false);
 
   const pickLang = (l) => { setLang(l); try { localStorage.setItem("ark:lang", l); } catch {} };
-  const addFiles = (list) => { setErr(""); setFiles((f) => [...f, ...[...list]].slice(0, 20)); };
+  const addFiles = (list) => {
+    const picked = [...list];                              // copy now: the file box is emptied right after this, and React may run the line below later
+    setErr(""); setFiles((f) => [...f, ...picked].slice(0, 20));
+  };
 
   async function run() {
     setErr("");

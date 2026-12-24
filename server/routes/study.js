@@ -151,14 +151,26 @@ export function cleanPractice(p) {
   };
 }
 
+/** One request. If the answer stops in the middle, it is asked once more and the longer one is used. */
 const ask = async (ai, parts, prompt, schema, budgetMs, thinking = "LOW") => {
-  const r = await generate(ai, {
+  const end = Date.now() + budgetMs; let best = null, failed = null;
+  for (let i = 0; i < 2 && (i === 0 || end - Date.now() > 15_000); i++) {
+    const info = {};
+    try {
+      const r = await once(ai, parts, prompt, schema, end - Date.now(), i ? "LOW" : thinking, i ? 0.6 : 0.3), data = parseJson(r.text, info);
+      if (!best || r.text.length > best.size) best = { data, size: r.text.length };
+      if (!info.cut) break;
+      console.warn("[arkmaester] study answer cut:", r.reason, r.text.length);
+    } catch (e) { failed = e; if (e.status !== 503 || /busy|many/.test(e.message)) break; }
+  }
+  if (!best) throw failed;
+  return best.data;
+};
+const once = (ai, parts, prompt, schema, budgetMs, thinking, temperature) => generate(ai, {
     stream: true,
     contents: [{ role: "user", parts: [...parts, { text: prompt }] }],
-    config: { responseMimeType: "application/json", ...(schema ? { responseSchema: schema } : {}), temperature: 0.3, thinkingConfig: { thinkingLevel: thinking }, maxOutputTokens: 32_000 },
+    config: { responseMimeType: "application/json", ...(schema ? { responseSchema: schema } : {}), temperature, thinkingConfig: { thinkingLevel: thinking }, maxOutputTokens: 32_000 },
   }, { budgetMs });
-  return parseJson(r.text);
-};
 
 /** Notes for each part and the practice questions, all at the same time. Whatever succeeds is returned. */
 export async function studyMaterial(ai, { files, text, lang }, budgetMs) {
