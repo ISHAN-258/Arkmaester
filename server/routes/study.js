@@ -204,13 +204,6 @@ router.get("/status", async (_req, res) => {
   res.json(seen);
 });
 
-// TEMPORARY check of the real answers with a built-in chapter
-router.get("/demo", async (req, res) => {
-  const t = Date.now(), lang = ["hi", "hinglish"].includes(req.query.lang) ? req.query.lang : "en";
-  try { const r = await studyMaterial(new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }), { files: [], text: (await import("../sample.js")).default, lang }, 52_000); res.json({ ms: Date.now() - t, chars: JSON.stringify(r).length, r }); }
-  catch (e) { res.json({ ms: Date.now() - t, error: String(e?.message).slice(0, 300), status: e?.status }); }
-});
-
 /** POST /api/study — { kind, mode, lang, files:[{mime,data}], text } */
 router.post("/", async (req, res, next) => {
   try {
