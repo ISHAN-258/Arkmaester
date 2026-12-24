@@ -204,11 +204,13 @@ router.get("/status", async (_req, res) => {
   res.json(seen);
 });
 
-router.get("/demo2", async (_req, res) => {                // TEMPORARY
-  const text = (await import("../sample.js")).default, ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }), t = Date.now(), warn = console.warn, log = [];
-  console.warn = (...a) => { log.push(a.join(" ").slice(0, 120)); warn(...a); };
-  const runs = await Promise.allSettled(["hi", "hi", "hinglish"].map(async (lang) => { const a = Date.now(), r = await studyMaterial(ai, { files: [], text, lang }, 40_000); return `${lang}: ${Date.now() - a} ms, sections ${r.sections.map((s) => s.points.length).join("+")}, terms ${r.key_terms.length}, questions ${r.questions.length}, chars ${JSON.stringify(r.sections).length}`; }));
-  console.warn = warn; res.json({ ms: Date.now() - t, runs: runs.map((r) => r.value || String(r.reason?.message)), log });
+const jobs = {}, wait = (ms) => new Promise((r) => setTimeout(r, ms));          // TEMPORARY
+router.get("/demo3/:lang", async (req, res) => {
+  const lang = req.params.lang, ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  if (!jobs[lang]) { const a = Date.now(); jobs[lang] = { state: "running" }; const text = (await import("../sample.js")).default;
+    studyMaterial(ai, { files: [], text, lang }, 45_000).then((r) => { jobs[lang] = { ms: Date.now() - a, points: r.sections.map((s) => s.points.length).join("+"), terms: r.key_terms.length, questions: r.questions.length, chars: JSON.stringify(r.sections).length, sample: r.sections[3] }; }, (e) => { jobs[lang] = { ms: Date.now() - a, error: e.message }; }); }
+  for (let i = 0; i < 28 && jobs[lang].state; i++) await wait(250);
+  res.json(jobs[lang]);
 });
 
 /** POST /api/study — { kind, mode, lang, files:[{mime,data}], text } */
