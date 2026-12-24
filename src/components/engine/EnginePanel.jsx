@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { prepareFiles, callEngine } from "../../utils/upload.js";
 
-const STEPS = ["Reading pages…", "Checking unclear pages…", "Writing notes…", "Building the mind map…", "Making questions…"];
+const STEPS = ["Reading pages…", "Checking unclear pages…", "Writing notes…", "Making questions…", "Putting it together…"];
 
 // Upload / paste box shared by the Study Engine, Doc Reader and Meeting to Tasks.
 export default function EnginePanel({ kind, mode, accept, hint, allowText, textPlaceholder, buttonLabel, onResult }) {
@@ -15,7 +15,7 @@ export default function EnginePanel({ kind, mode, accept, hint, allowText, textP
   const [drag, setDrag] = useState(false);
 
   const pickLang = (l) => { setLang(l); try { localStorage.setItem("ark:lang", l); } catch {} };
-  const addFiles = (list) => { setErr(""); setFiles((f) => [...f, ...[...list]].slice(0, 10)); };
+  const addFiles = (list) => { setErr(""); setFiles((f) => [...f, ...[...list]].slice(0, 20)); };
 
   async function run() {
     setErr("");

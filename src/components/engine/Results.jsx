@@ -41,6 +41,27 @@ function TaskList({ items, render, addLabel = "Add all to Planner" }) {
   );
 }
 
+/** Detailed notes, topic by topic. Results saved by older versions are a plain list. */
+function Notes({ r }) {
+  if (!Array.isArray(r.sections)) return <ul className="suite-list">{(r.notes || []).map((n, i) => <li key={i}>{n}</li>)}</ul>;
+  const go = (i) => document.getElementById(`note-${i}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  return (
+    <div className="notes">
+      {r.missing && <div className="nb weak">One part of this chapter could not be read by the AI. Make the material again to get it.</div>}
+      {r.sections.length > 2 && <nav className="notes-toc" aria-label="Topics">{r.sections.map((s, i) => <button key={i} onClick={() => go(i)}>{s.h}</button>)}</nav>}
+      {r.sections.map((s, i) => (
+        <section key={i} id={`note-${i}`}>
+          <h4>{s.h}</h4>
+          {s.about && <p>{s.about}</p>}
+          <dl>{s.points.map((p, j) => <div key={j}><dt>{p.k}</dt><dd>{p.t}{p.sub?.length > 0 && <ul>{p.sub.map((x, n) => <li key={n}>{x}</li>)}</ul>}</dd></div>)}</dl>
+          {s.formulas?.length > 0 && <div className="notes-box"><b>Formulas</b>{s.formulas.map((f, n) => <p key={n}>{f}</p>)}</div>}
+          {s.example && <div className="notes-box"><b>Example</b><p>{s.example}</p></div>}
+        </section>
+      ))}
+    </div>
+  );
+}
+
 export function StudentResult({ r }) {
   const [tab, setTab] = useState("notes");
   const { addTask } = useApp();
@@ -51,8 +72,8 @@ export function StudentResult({ r }) {
     <>
       <Weak pages={r.weak_pages} />
       <Tabs active={tab} onChange={setTab} tabs={[["notes", "Notes"], ["map", "Mind map"], ["terms", "Key terms"], ["quiz", `Practice (${r.questions?.length || 0})`]]} />
-      {tab === "notes" && <ul className="suite-list">{(r.notes || []).map((n, i) => <li key={i}>{n}</li>)}</ul>}
-      {tab === "map" && <MindMap data={r.mindmap} />}
+      {tab === "notes" && <Notes r={r} />}
+      {tab === "map" && <MindMap data={r} />}
       {tab === "terms" && (
         <dl className="terms">{(r.key_terms || []).map((t, i) => <div key={i}><dt>{t.term}</dt><dd>{t.meaning}</dd></div>)}</dl>
       )}
