@@ -9,6 +9,7 @@ import "./styles/suite.css";
 import "./styles/themes.css";
 import "./styles/responsive.css";
 
+import "./utils/install.js";
 import App from "./App.jsx";
 import { registerSW } from "virtual:pwa-register";
 

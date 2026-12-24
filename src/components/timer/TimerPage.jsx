@@ -44,7 +44,6 @@ export default function TimerPage({ timerState }) {
   return (
     <div className="page">
       <div className="page-header">
-        <div className="sl">// ARKMAESTER — TIMER</div>
         <h2 className="page-title">Focus Timer</h2>
         <p className="page-sub">Work in focused sprints. Rest intentionally.</p>
       </div>

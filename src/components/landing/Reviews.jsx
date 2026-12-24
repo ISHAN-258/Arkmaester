@@ -71,7 +71,6 @@ export default function Reviews() {
   return (
     <section className="rv-section">
       <div className="rv-head">
-        <div className="sl" style={{ justifyContent: "center", display: "flex" }}>// REVIEWS</div>
         <h2>What users say.</h2>
         {reviews.length > 0 && (
           <div className="rv-summary"><Stars n={Math.round(avg)} size="1rem" /> <b>{avg.toFixed(1)}</b> · {reviews.length} review{reviews.length > 1 ? "s" : ""}</div>

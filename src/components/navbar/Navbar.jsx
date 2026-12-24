@@ -5,17 +5,19 @@ import { useTheme, THEMES } from "../../hooks/useTheme.js";
 import { fmtTime } from "../../utils/helpers.js";
 import Icon from "../common/Icon.jsx";
 import { useMode, MODES } from "../../utils/mode.js";
-import { getAuthUser, logOut, refreshMe } from "../../utils/auth.js";
+import { getAuthUser, isOrgAdmin, logOut, refreshMe } from "../../utils/auth.js";
 import AuthModal from "../auth/AuthModal.jsx";
 import SecurityModal from "../auth/SecurityModal.jsx";
+import OrgModal from "../org/OrgModal.jsx";
 import ReviewAdmin from "../auth/ReviewAdmin.jsx";
 
-function AccountButton({ block, onAfter }) {
+function AccountButton({ block, org, onOrgChange }) {
   const [user, setUser] = useState(getAuthUser);
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [admin, setAdmin] = useState(false);
   const [security, setSecurity] = useState(false);
+  const [orgOpen, setOrgOpen] = useState(false);
   useEffect(() => { if (user) refreshMe().then(setUser); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!user) {
     return (
@@ -37,10 +39,12 @@ function AccountButton({ block, onAfter }) {
         <div className={`account-menu${block ? " block" : ""}`} role="menu" ref={(el) => { if (block) el?.scrollIntoView({ block: "end" }); }}>
           <div className="who"><b>{user.name}</b>{user.email}</div>
           {user.isAdmin && <button className="btn-p" onClick={() => { setAdmin(true); setMenu(false); }}>Review requests</button>}
+          {!org?.admin && <button className="btn-o" style={{ marginBottom: ".45rem" }} onClick={() => { setOrgOpen(true); setMenu(false); }}>{org ? org.name : "Join an organisation"}</button>}
           <button className="btn-o" style={{ marginBottom: ".45rem" }} onClick={() => { setSecurity(true); setMenu(false); }}>Security and data</button>
           <button className="btn-o" onClick={() => logOut().then(() => window.location.reload(), () => window.alert("Could not log out. Check your internet and try again."))}>Log out</button>
         </div>
       )}
+      {orgOpen && createPortal(<OrgModal org={org} onChange={onOrgChange} onClose={() => setOrgOpen(false)} />, document.body)}
       {security && createPortal(<SecurityModal onClose={() => setSecurity(false)} />, document.body)}
       {admin && createPortal(<ReviewAdmin onClose={() => setAdmin(false)} />, document.body)}
     </span>
@@ -48,41 +52,34 @@ function AccountButton({ block, onAfter }) {
 }
 
 const NAV_ALL = [
-  { id:"home",     label:"Home",     icon:"home" },
+  { id:"home",     label:"Home",     icon:"home", admin:false },
+  { id:"team",     label:"People",   icon:"meeting", admin:true },
+  { id:"reports",  label:"Reports",  icon:"report", admin:true },
+  { id:"notices",  label:"Notices",  icon:"notice", admin:true },
   { id:"study",    label:"Timer",    icon:"timer" },
   { id:"engine",   label:"Study AI", icon:"engine" },
-  { id:"revise",   label:"Revise",   icon:"revise" },
-  { id:"meeting",  label:"Meetings", icon:"meeting", office:true },
   { id:"planner",  label:"Planner",  icon:"planner" },
   { id:"tracker",  label:"Tracker",  icon:"tracker" },
-  { id:"report",   label:"Report",   icon:"report" },
-  { id:"insights", label:"Insights", icon:"insights" },
-  { id:"history",  label:"History",  icon:"history" },
+  { id:"report",   label:"Report",   icon:"report", admin:false },
+  { id:"meeting",  label:"Meetings", icon:"mic", mode:"office" },
+  { id:"revise",   label:"Revise",   icon:"revise", mode:"student" },
+  { id:"insights", label:"Insights", icon:"insights", admin:false },
+  { id:"history",  label:"History",  icon:"history", admin:false },
   { id:"chat",     label:"AI Chat",  icon:"chat" },
 ];
+const BOTTOM = { true: ["team", "reports", "notices", "engine", "planner", "chat"], false: ["home", "study", "engine", "planner", "tracker", "report"] };
 
-function navFor(mode) {
-  return NAV_ALL
-    .filter((n) => !n.office || mode === "office")
-    .map((n) => (n.id === "engine" ? { ...n, label: MODES[mode].engineName } : n));
-}
+/** Everyone sees only their own version: student or office, member or admin. */
+const navFor = (mode, admin) => NAV_ALL
+  .filter((n) => (n.admin === undefined || n.admin === admin) && (!n.mode || n.mode === mode))
+  .map((n) => (n.id === "engine" ? { ...n, label: MODES[mode].engineName } : n));
 
-function ModeSwitch({ mode, setMode, block }) {
-  return (
-    <div className={`mode-switch${block ? " block" : ""}`} role="group" aria-label="Mode">
-      {["student", "office"].map((m) => (
-        <button key={m} className={mode === m ? "on" : ""} onClick={() => setMode(m)}>{m === "student" ? "Student" : "Office"}</button>
-      ))}
-    </div>
-  );
-}
-
-export default function Navbar({ timerState, onOpenHelp }) {
+export default function Navbar({ timerState, onOpenHelp, org, onOrgChange }) {
   const { page, setPage } = useApp();
   const { theme, setTheme } = useTheme();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [mode, setMode] = useMode();
-  const NAV = navFor(mode);
+  const [mode] = useMode(), admin = isOrgAdmin();
+  const NAV = navFor(mode, admin);
   const { tl, running } = timerState;
 
   const goTo = useCallback((id) => { setPage(id); setDrawerOpen(false); }, [setPage]);
@@ -92,9 +89,9 @@ export default function Navbar({ timerState, onOpenHelp }) {
     <>
     <nav className="nav">
       {/* Logo */}
-      <div className="nav-logo" onClick={() => goTo("home")}>
+      <div className="nav-logo" onClick={() => goTo(NAV[0].id)}>
         <div className="nav-logo-mark">A</div>
-        ARK<span>MAESTER</span>
+        <b>ARK<span>MAESTER</span></b>
       </div>
 
       {/* Desktop links */}
@@ -107,9 +104,8 @@ export default function Navbar({ timerState, onOpenHelp }) {
         <button className={`timer-pill${running?" running":""}`} onClick={() => goTo("study")} title="Timer">
           {running ? "▶ " : ""}{fmtTime(tl)}
         </button>
-        <ModeSwitch mode={mode} setMode={(m) => { setMode(m); if (m === "student" && page === "meeting") setPage("engine"); }} />
         <button className="nav-help-btn" onClick={onOpenHelp} title="How Arkmaester Works" aria-label="How Arkmaester Works">?</button>
-        <AccountButton />
+        <AccountButton org={org} onOrgChange={onOrgChange} />
         <select className="theme-select" value={theme} onChange={(e) => setTheme(e.target.value)} title="Theme">
           {THEMES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
         </select>
@@ -122,7 +118,6 @@ export default function Navbar({ timerState, onOpenHelp }) {
 
       {/* Mobile drawer */}
       <div className={`nav-drawer${drawerOpen?" open":""}`}>
-        <ModeSwitch mode={mode} setMode={setMode} block />
         {NAV.map((item) => (
           <button key={item.id} className={`nav-btn${page===item.id?" active":""}`} onClick={() => goTo(item.id)}><span className="nav-icon" aria-hidden="true"><Icon name={item.icon} /></span><span>{item.label}</span></button>
         ))}
@@ -130,14 +125,14 @@ export default function Navbar({ timerState, onOpenHelp }) {
         <button className="nav-help-btn" onClick={() => { onOpenHelp?.(); setDrawerOpen(false); }} style={{ width:"100%", borderRadius:8, marginTop:".4rem" }}>
           ? How It Works
         </button>
-        <AccountButton block />
+        <AccountButton block org={org} onOrgChange={onOrgChange} />
         <select className="theme-select" value={theme} onChange={(e) => setTheme(e.target.value)} style={{ marginTop:".4rem", width:"100%", padding:".4rem" }}>
           {THEMES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
         </select>
       </div>
     </nav>
       <div className={`mobile-nav${drawerOpen ? " away" : ""}`} role="navigation" aria-label="Primary navigation">
-        {NAV.filter((item) => ["home", "study", "engine", "planner", "report"].includes(item.id)).map((item) => (
+        {NAV.filter((item) => BOTTOM[admin].includes(item.id)).map((item) => (
           <button key={item.id} className={"mobile-nav-item" + (page===item.id ? " active" : "")} onClick={() => goTo(item.id)}>
             <span className="nav-icon" aria-hidden="true"><Icon name={item.icon} /></span><span>{item.label}</span>
           </button>

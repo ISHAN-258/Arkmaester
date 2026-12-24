@@ -4,7 +4,6 @@ import { useAnalytics } from "../../hooks/useAnalytics.js";
 import { buildDistractionTimeline } from "../../utils/analytics.js";
 import { healthScoreLabel } from "../../utils/analytics.js";
 import { hourLabel } from "../../utils/helpers.js";
-import { exportWeeklyReportTxt, generateShareCard } from "../../utils/export.js";
 import { detectBurnout, calcOptimalSessionMins, calcLongestStreak, calcBestWorstWeeks } from "../../utils/burnout.js";
 
 export default function InsightsPage() {
@@ -32,7 +31,6 @@ export default function InsightsPage() {
   return (
     <div className="page">
       <div className="page-header">
-        <div className="sl">// ARKMAESTER — INTELLIGENCE</div>
         <h2 className="page-title">AI Insights</h2>
         <p className="page-sub">Personalised productivity intelligence from your study patterns.</p>
       </div>
@@ -60,7 +58,7 @@ export default function InsightsPage() {
       </div>
 
       {/* Top row: health score + weekly chart */}
-      <div style={{ display:"grid", gridTemplateColumns:"auto 1fr", gap:"1.1rem", marginBottom:"1.1rem" }}>
+      <div className="stack-sm" style={{ display:"grid", gridTemplateColumns:"auto 1fr", gap:"1.1rem", marginBottom:"1.1rem" }}>
         {/* Health score ring */}
         <div className="sc" style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:".65rem", padding:"1.25rem 1.5rem" }}>
           <div style={{ fontSize:".63rem", color:"var(--muted)", fontFamily:"var(--mono)", letterSpacing:"2px", textTransform:"uppercase" }}>Health Score</div>
@@ -102,7 +100,6 @@ export default function InsightsPage() {
 
       {/* AI Insights */}
       <div style={{ marginBottom:"1.1rem" }}>
-        <div className="sl" style={{ marginBottom:".65rem" }}>// ARKMAESTER INSIGHT ENGINE</div>
         <div className="insights-grid">
           {insights.map((ins, i) => (
             <div key={i} className={`insight-card ${ins.type}`} style={{ animationDelay:`${i*.07}s` }}>
@@ -114,7 +111,7 @@ export default function InsightsPage() {
       </div>
 
       {/* Two-col: heatmap + peak hours */}
-      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"1.1rem", marginBottom:"1.1rem" }}>
+      <div className="stack-sm" style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"1.1rem", marginBottom:"1.1rem" }}>
         <FocusHeatmap heatmap={heatmap} />
         <PeakHoursChart peakHours={peakHours} />
       </div>
@@ -161,7 +158,7 @@ export default function InsightsPage() {
       )}
 
       {/* Monthly report + Pie chart */}
-      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"1.1rem", marginBottom:"1.1rem" }}>
+      <div className="stack-sm" style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"1.1rem", marginBottom:"1.1rem" }}>
         <MonthlyReport sessionLog={sessionLog} />
         <SubjectPie subjects={subjectsWithHours} />
       </div>
@@ -256,26 +253,12 @@ function PeakHoursChart({ peakHours }) {
 
 // ── Weekly summary card ───────────────────────────────────────────────────
 function WeeklySummaryCard({ summary, sessionLog, subjects, totalSessions }) {
-  const handleShare = () => {
-    generateShareCard({
-      totalSessions,
-      streak: summary.streak,
-      weeklyHrs: summary.totalHrs,
-      topSubject: summary.topSubject,
-    });
-  };
-
   return (
     <div className="summary-card">
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:".85rem" }}>
         <div>
-          <div className="sl">// ARKMAESTER — WEEKLY REPORT</div>
           <div style={{ fontSize:".62rem", color:"var(--muted)", fontFamily:"var(--mono)", marginTop:".15rem" }}>Arkmaester has analysed your patterns.</div>
           <h4 style={{ fontWeight:800, fontSize:"1rem", marginTop:".2rem" }}>{summary.rating}</h4>
-        </div>
-        <div style={{ display:"flex", gap:".4rem" }}>
-          <button className="share-card-btn" onClick={handleShare}>🖼 Share Card</button>
-          <button className="export-btn" onClick={() => exportWeeklyReportTxt(summary)}>↓ TXT</button>
         </div>
       </div>
 

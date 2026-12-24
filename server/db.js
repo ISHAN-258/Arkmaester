@@ -83,6 +83,9 @@ async function openDb() {
   await coll.dropIndex("key_1").catch(() => {});
   await coll.createIndex({ userId: 1, key: 1 }, { unique: true });
   await database.collection("users").createIndex({ email: 1 }, { unique: true });
+  await database.collection("users").createIndex({ orgId: 1 });
+  await database.collection("orgs").createIndex({ code: 1 }, { unique: true });
+  await database.collection("resets").createIndex({ expireAt: 1 }, { expireAfterSeconds: 0 }).catch((e) => console.error("[arkmaester] resets index:", e.message));
   await database.collection("ratelimits").createIndex({ expireAt: 1 }, { expireAfterSeconds: 0 }).catch((e) => console.error("[arkmaester] ratelimits index:", e.message));
   db = database;
   console.log(`MongoDB connected (database: ${db.databaseName})`);

@@ -2,10 +2,11 @@
 import env from "../config/env.js";
 
 const PREFIX = "ark:";
-const USE_API = env.USE_API;
+// Only accounts are saved online. Without one, everything stays in this browser.
+const useApi = () => { try { return env.USE_API && !!localStorage.getItem(PREFIX + "auth_user"); } catch { return false; } };
 
 // A random id per browser, so each student's data is kept separate in Atlas.
-// Used for guests. Once signed in, the account token decides whose data it is.
+// Sent at sign-up, so work saved online by older versions moves into the new account.
 const USER_ID_KEY = PREFIX + "uid";
 let cachedUserId = null;
 
@@ -83,11 +84,31 @@ function localSet(key, value) {
   }
 }
 
+/** Lists from two places as one: same id once, days without repeats. */
+export function mergeLists(remote, local) {
+  if (!Array.isArray(remote) || !Array.isArray(local)) return remote;
+  const id = (x) => (x && typeof x === "object" ? x.id : x);
+  const seen = new Set(remote.map(id));
+  return [...remote, ...local.filter((x) => id(x) !== undefined && !seen.has(id(x)))];
+}
+
+/** After logging in or signing up: move what was done in this browser into the account. */
+export async function moveLocalToAccount() {
+  for (const key of Object.values(KEYS)) {
+    if (!hasLocal(key)) continue;
+    try {
+      const local = localGet(key, null), remote = await apiGet(key), next = remote === null ? local : mergeLists(remote, local);
+      if (JSON.stringify(next) !== JSON.stringify(remote)) await apiSet(key, next);
+      localStorage.removeItem(PREFIX + key);
+    } catch (e) { console.warn(`[arkmaester] "${key}" could not be moved yet:`, e.message); }
+  }
+}
+
 /**
  * Get a value from Atlas (or localStorage fallback / one-time migration).
  */
 export async function storageGet(key, fallback) {
-  if (USE_API) {
+  if (useApi()) {
     try {
       const value = await apiGet(key);
       if (value !== null) return value;
@@ -117,7 +138,7 @@ export async function storageGet(key, fallback) {
 export async function storageSet(key, value) {
   localSet(key, value);
 
-  if (USE_API) {
+  if (useApi()) {
     try {
       await apiSet(key, value);
       return true;
@@ -134,7 +155,7 @@ export async function storageDelete(key) {
     localStorage.removeItem(PREFIX + key);
   } catch {}
 
-  if (USE_API) {
+  if (useApi()) {
     try {
       await apiSet(key, null);
     } catch (e) {

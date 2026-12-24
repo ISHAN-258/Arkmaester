@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { changePassword, deleteAccount, downloadMyData, logOut } from "../../utils/auth.js";
+import TwoStep from "./TwoStep.jsx";
 
 export default function SecurityModal({ onClose }) {
   const [now, setNow] = useState("");
@@ -32,6 +33,7 @@ export default function SecurityModal({ onClose }) {
           <button className="btn-p auth-submit" disabled={busy}>Change password</button>
         </form>
 
+        <TwoStep />
         <div className="sec-row">
           <div><b>Log out everywhere</b><small>Lost a phone or used a shared computer? This ends every login, including this one.</small></div>
           <button className="btn-o" disabled={busy} onClick={() => run(() => logOut({ everywhere: true }))}>Log out all</button>

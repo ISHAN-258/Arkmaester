@@ -24,7 +24,7 @@
 }
 
 @media (max-width: 480px) {
-  .ag             { grid-template-columns: 1fr !important; }
+
   .page-title     { font-size: 1.5rem !important; }
   .feat-grid      { grid-template-columns: 1fr !important; }
 }

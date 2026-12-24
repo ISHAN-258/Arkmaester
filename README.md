@@ -72,11 +72,24 @@ To use **localStorage only** (offline, no Atlas): set `VITE_USE_API=false` in `.
 
 ### Voice planner
 
-Planner → **Tap to speak**: the browser turns speech into text and `POST /api/plan` sends it to Gemini (`GEMINI_API_KEY`), which separates the tasks, sets priority for a student (or office worker in Office Mode), due date, time and subject. They go straight to the Task Board, with Undo. If the AI cannot be reached, simple word rules are used and the card says so.
+Planner → **Tap to speak**: the browser turns speech into text and `POST /api/plan` sends it to Gemini (`GEMINI_API_KEY`), which separates the tasks, sets priority for a student or office worker, due date, time and subject. They go straight to the Task Board, with Undo. If the AI cannot be reached, simple word rules are used and the card says so.
+
+### Who it is for
+
+The first screen shows a short tour, then asks who the account is for. The answer is fixed for that account:
+
+- **Individual:** student or office worker. They can log in, sign up or skip. Without an account everything stays in the browser and a strip at the top says so.
+- **Organisation:** education or office team. The person who makes it is its admin and gets a join code and an invite link (`/?join=CODE`).
+
+Members see what will be shared and agree before they join. The admin then sees weekly totals only (focus time, sessions, subjects, number of tasks and distractions), from the day the person joined. Task text, notes, chats, files and camera are never sent. Only the admin can send a report on WhatsApp, export the list, set batches and post notices.
+
+### Password reset by email
+
+Add `RESEND_API_KEY` and `MAIL_FROM` (for example `ARKMaester <no-reply@yourdomain.in>`, on a domain verified in Resend) and optionally `SITE_URL`. Until then “Forgot password?” says that reset by email is off.
 
 ### Accounts and reviews
 
-- **Login:** email + password accounts are stored in the `users` collection. Signed-in users' data is saved under their account, so it follows them across devices.
+- **Login:** email + password accounts are stored in the `users` collection, with optional two-step login (authenticator app and backup codes). New passwords are checked against known leaks. Signed-in users' data is saved under their account, so it follows them across devices.
 - **Reviews:** stored in the `reviews` collection. New reviews are `pending` until an admin approves them from the account menu → **Review requests**. Admins are set with `ADMIN_EMAILS` (comma-separated; default `ishan2004tripathi@gmail.com`). The old Google Sheet / Apps Script setup (`apps-script/`, `VITE_REVIEWS_URL`) is no longer used.
 
 ## Security

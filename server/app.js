@@ -5,6 +5,7 @@ import chatRoutes from "./routes/chat.js";
 import planRoutes from "./routes/plan.js";
 import studyRoutes from "./routes/study.js";
 import authRoutes from "./routes/auth.js";
+import orgRoutes from "./routes/org.js";
 import reviewRoutes from "./routes/reviews.js";
 import { apiHeaders, limit, sameSiteOnly } from "./security.js";
 
@@ -60,6 +61,11 @@ export function createApp() {
       res.status(503).json({ error: "Login is unavailable right now. Please try again." });
     }
   }, authRoutes);
+
+  app.use("/api/org", async (_req, res, next) => {
+    try { await connectDb(); next(); }
+    catch (e) { console.error("[arkmaester] MongoDB connection failed:", e.message); res.status(503).json({ error: "Your organisation cannot be reached right now." }); }
+  }, orgRoutes);
 
   app.use("/api/reviews", async (_req, res, next) => {
     try {

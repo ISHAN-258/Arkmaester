@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useApp } from "../../context/AppContext.jsx";
 import { usePoseDetection } from "../../hooks/usePoseDetection.js";
 import { fmtTime } from "../../utils/helpers.js";
@@ -15,15 +16,25 @@ export default function TrackerPage() {
   const postureScore = met.found ? met.p : 0;
   const focusScore   = met.found ? met.f : 0;
   const phoneScore   = met.phoneScore ?? 0;
+  const ok = (v) => (!met.found ? "" : v >= 70 ? "good" : v >= 50 ? "mid" : "bad");
+
+  // On a phone the camera takes the whole screen while it runs, and the screen stays awake
+  useEffect(() => {
+    if (!active) return;
+    let lock, over = false;
+    const wake = () => navigator.wakeLock?.request("screen").then((l) => { if (over) l.release(); else lock = l; }, () => {});
+    const back = () => { if (document.visibilityState === "visible") wake(); };
+    wake(); document.addEventListener("visibilitychange", back);
+    document.documentElement.classList.add("cam-live");
+    return () => { over = true; lock?.release?.(); document.removeEventListener("visibilitychange", back); document.documentElement.classList.remove("cam-live"); };
+  }, [active]);
 
   return (
     <div className="page">
       <div className="page-header">
-        <div className="sl">// ARKMAESTER — FOCUS AI</div>
         <h2 className="page-title">Focus Tracker</h2>
         <p className="page-sub">
-          Real-time posture, focus and phone detection (MediaPipe BlazePose + EfficientDet).
-          Sit upright during calibration.
+          Notices slouching, looking away and picking up the phone. Video stays on this device.
         </p>
       </div>
 
@@ -31,7 +42,7 @@ export default function TrackerPage() {
 
       {/* Calibration banner */}
       {active && isCalibrating && (
-        <div className="nb" style={{ marginBottom:"1rem", background:"rgba(255,183,0,.08)", borderColor:"rgba(255,183,0,.3)", color:"var(--amber)", flexDirection:"column", alignItems:"flex-start" }}>
+        <div className="nb cam-note" style={{ marginBottom:"1rem", background:"rgba(255,183,0,.08)", borderColor:"rgba(255,183,0,.3)", color:"var(--amber)", flexDirection:"column", alignItems:"flex-start" }}>
           <span>🔄 Calibrating baseline — sit in your best upright posture ({met.calibProgress ?? 0}%)</span>
           <div style={{ width:"100%", height:4, background:"rgba(255,183,0,.2)", borderRadius:2, marginTop:".45rem" }}>
             <div style={{ width:`${met.calibProgress ?? 0}%`, height:"100%", background:"var(--amber)", borderRadius:2, transition:"width .4s var(--ease)" }} />
@@ -40,13 +51,13 @@ export default function TrackerPage() {
       )}
 
       {active && met.calibrated && !isCalibrating && (
-        <div className="nb" style={{ marginBottom:"1rem" }}>
+        <div className="nb cam-note" style={{ marginBottom:"1rem" }}>
           <span>✅ Baseline calibrated — Arkmaester is monitoring your posture</span>
           <button onClick={recalibrate}>🔄 Recalibrate</button>
         </div>
       )}
 
-      <div className="tracker-layout">
+      <div className={`tracker-layout${active ? " on" : ""}`}>
         {/* Camera feed */}
         <div className="cam-card">
           <div className="cam-feed">
@@ -98,13 +109,35 @@ export default function TrackerPage() {
             {!active && (
               <div className="cam-ph">
                 <div className="icon">📷</div>
-                <span>Camera inactive</span>
+                <span>Keep the phone or laptop in front of you, at face height.</span>
                 <span style={{ fontSize:".7rem", textAlign:"center", maxWidth:200 }}>
-                  Sit upright before starting — Arkmaester will learn your baseline posture
+                  Sit straight for the first few seconds so it learns your posture.
                 </span>
+                <button className="btn-p cam-start" onClick={start}>Start camera</button>
               </div>
             )}
           </div>
+
+          {active && (
+            <div className="hud">
+              <div className="hud-top">
+                <strong>{fmtTime(elapsed)}</strong>
+                <span>{isCalibrating ? `Sit straight, learning your posture ${met.calibProgress ?? 0}%` : met.found ? "Watching your focus" : "Come into the frame"}</span>
+              </div>
+              <div className="hud-end">
+                {(met.phoneDetected || alert) && <div className={`hud-alert ${met.phoneDetected ? "bad" : alert.type}`} role="status">{met.phoneDetected ? "Put the phone down" : alert.msg}</div>}
+                <div className="hud-stats">
+                  <div className={ok(postureScore)}><b>{met.found ? postureScore : "–"}</b><small>Posture</small></div>
+                  <div className={ok(focusScore)}><b>{met.found ? focusScore : "–"}</b><small>Focus</small></div>
+                  <div className={met.phoneDetected ? "bad" : "good"}><b>{met.phoneDetected ? "Yes" : "No"}</b><small>Phone in hand</small></div>
+                </div>
+                <div className="hud-acts">
+                  {met.calibrated && !isCalibrating && <button onClick={recalibrate}>Learn posture again</button>}
+                  <button className="stop" onClick={stop}>Stop</button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Status bar */}
           <div className="cam-bar">

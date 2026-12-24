@@ -33,7 +33,6 @@ export default function EnginePage({ kind = "material" }) {
   return (
     <div className="page suite-page">
       <div className="page-header">
-        <div className="sl">// ARKMAESTER — {meeting ? "OFFICE MODE" : M.label.toUpperCase()}</div>
         <h2 className="page-title">{title}</h2>
         <p className="page-sub">{sub}</p>
       </div>

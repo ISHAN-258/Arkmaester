@@ -5,6 +5,7 @@ import { enrichSubjectsWithHours } from "../utils/analytics.js";
 import { todayStr } from "../utils/helpers.js";
 import { fireConfetti } from "../utils/export.js";
 import { setSelectedSound as audioSetSound } from "../utils/audio.js";
+import { isOrgAdmin } from "../utils/auth.js";
 import { rescheduleOverdueTasks } from "../utils/planner.js";
 
 // ── Context ────────────────────────────────────────────────────────────────
@@ -61,7 +62,7 @@ export function AppProvider({ children }) {
   const [activeSubjId, setActiveSubjId] = useState(null);
 
   // ── Active page ────────────────────────────────────────────────────────────
-  const [page, setPage] = useState("home");
+  const [page, setPage] = useState(() => (isOrgAdmin() ? "team" : "home"));
 
   // ── Load persisted data ───────────────────────────────────────────────────
   const [loaded, setLoaded] = useState(false);
