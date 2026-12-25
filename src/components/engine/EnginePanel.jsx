@@ -1,3 +1,4 @@
+import Icon from "../common/Icon.jsx";
 import { useRef, useState } from "react";
 import { prepareFiles, callEngine } from "../../utils/upload.js";
 
@@ -49,7 +50,7 @@ export default function EnginePanel({ kind, mode, accept, hint, allowText, textP
         role="button" tabIndex={0}
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") inputRef.current?.click(); }}
       >
-        <div className="drop-icon" aria-hidden="true">⬆</div>
+        <div className="drop-icon" aria-hidden="true"><Icon name="upload" size={22} /></div>
         <div className="drop-title">Tap to upload, or drop files here</div>
         <div className="suite-muted">{hint}</div>
         <input ref={inputRef} type="file" multiple accept={accept} hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
@@ -79,7 +80,7 @@ export default function EnginePanel({ kind, mode, accept, hint, allowText, textP
         <button className="btn-p" onClick={run} disabled={busy}>{busy ? STEPS[step] : buttonLabel}</button>
       </div>
       {busy && <div className="engine-progress"><span style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} /></div>}
-      {err && <div className="ab bad" style={{ marginTop: ".8rem" }}>⚠ {err}</div>}
+      {err && <div className="ab bad" style={{ marginTop: ".8rem" }}>{err}</div>}
     </div>
   );
 }

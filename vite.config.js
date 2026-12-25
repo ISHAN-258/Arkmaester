@@ -17,11 +17,11 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'Arkmaester — Conquer the Chaos',
+        name: 'ARKMaester',
         short_name: 'Arkmaester',
-        description: 'AI-powered study productivity platform',
-        theme_color: '#04060f',
-        background_color: '#04060f',
+        description: 'Say your plan, work in focused rounds and turn chapters into notes.',
+        theme_color: '#14213b',
+        background_color: '#14213b',
         display: 'standalone',
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
@@ -34,7 +34,7 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
-        globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         // Never serve API calls from the offline cache
         navigateFallbackDenylist: [/^\/api\//, /\.html$/],
         runtimeCaching: [

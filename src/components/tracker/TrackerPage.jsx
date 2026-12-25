@@ -1,3 +1,4 @@
+import Icon from "../common/Icon.jsx";
 import { useEffect } from "react";
 import { useApp } from "../../context/AppContext.jsx";
 import { usePoseDetection } from "../../hooks/usePoseDetection.js";
@@ -38,12 +39,12 @@ export default function TrackerPage() {
         </p>
       </div>
 
-      {err && <div className="ab bad" style={{ marginBottom:"1rem" }}>⚠ {err}</div>}
+      {err && <div className="ab bad" style={{ marginBottom:"1rem" }}>{err}</div>}
 
       {/* Calibration banner */}
       {active && isCalibrating && (
         <div className="nb cam-note" style={{ marginBottom:"1rem", background:"rgba(255,183,0,.08)", borderColor:"rgba(255,183,0,.3)", color:"var(--amber)", flexDirection:"column", alignItems:"flex-start" }}>
-          <span>🔄 Calibrating baseline — sit in your best upright posture ({met.calibProgress ?? 0}%)</span>
+          <span>Calibrating baseline — sit in your best upright posture ({met.calibProgress ?? 0}%)</span>
           <div style={{ width:"100%", height:4, background:"rgba(255,183,0,.2)", borderRadius:2, marginTop:".45rem" }}>
             <div style={{ width:`${met.calibProgress ?? 0}%`, height:"100%", background:"var(--amber)", borderRadius:2, transition:"width .4s var(--ease)" }} />
           </div>
@@ -52,8 +53,8 @@ export default function TrackerPage() {
 
       {active && met.calibrated && !isCalibrating && (
         <div className="nb cam-note" style={{ marginBottom:"1rem" }}>
-          <span>✅ Baseline calibrated — Arkmaester is monitoring your posture</span>
-          <button onClick={recalibrate}>🔄 Recalibrate</button>
+          <span>Baseline calibrated — Arkmaester is monitoring your posture</span>
+          <button onClick={recalibrate}>Recalibrate</button>
         </div>
       )}
 
@@ -89,8 +90,8 @@ export default function TrackerPage() {
 
             {/* Phone detected overlay */}
             {active && met.phoneDetected && (
-              <div style={{ position:"absolute", top:10, left:"50%", transform:"translateX(-50%)", background:"rgba(255,69,96,.85)", color:"#fff", fontFamily:"var(--mono)", fontSize:".68rem", padding:".3rem .75rem", borderRadius:4, whiteSpace:"nowrap", animation:"pulse 1s infinite" }}>
-                📵 PHONE DETECTED ({phoneScore}%)
+              <div style={{ position:"absolute", top:10, left:"50%", transform:"translateX(-50%)", background:"rgba(255,69,96,.85)", color:"#fff", fontFamily:"var(--mono)", fontSize:".78rem", padding:".3rem .75rem", borderRadius:4, whiteSpace:"nowrap", animation:"pulse 1s infinite" }}>
+                PHONE DETECTED ({phoneScore}%)
               </div>
             )}
 
@@ -99,7 +100,7 @@ export default function TrackerPage() {
                 <div className="cc tl" /><div className="cc tr" />
                 <div className="cc bl" /><div className="cc br" />
                 {isCalibrating && (
-                  <div style={{ position:"absolute", bottom:10, left:"50%", transform:"translateX(-50%)", fontFamily:"var(--mono)", fontSize:".65rem", color:"var(--amber)", background:"rgba(0,0,0,.75)", padding:".28rem .65rem", borderRadius:4, whiteSpace:"nowrap" }}>
+                  <div style={{ position:"absolute", bottom:10, left:"50%", transform:"translateX(-50%)", fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--amber)", background:"rgba(0,0,0,.75)", padding:".28rem .65rem", borderRadius:4, whiteSpace:"nowrap" }}>
                     CALIBRATING {met.calibProgress ?? 0}%
                   </div>
                 )}
@@ -108,9 +109,9 @@ export default function TrackerPage() {
 
             {!active && (
               <div className="cam-ph">
-                <div className="icon">📷</div>
+                <div className="icon"><Icon name="camera" size={44} /></div>
                 <span>Keep the phone or laptop in front of you, at face height.</span>
-                <span style={{ fontSize:".7rem", textAlign:"center", maxWidth:200 }}>
+                <span style={{ fontSize:".78rem", textAlign:"center", maxWidth:200 }}>
                   Sit straight for the first few seconds so it learns your posture.
                 </span>
                 <button className="btn-p cam-start" onClick={start}>Start camera</button>
@@ -141,7 +142,7 @@ export default function TrackerPage() {
 
           {/* Status bar */}
           <div className="cam-bar">
-            <div style={{ display:"flex", alignItems:"center", gap:".4rem", fontSize:".72rem", flexWrap:"wrap" }}>
+            <div style={{ display:"flex", alignItems:"center", gap:".4rem", fontSize:".78rem", flexWrap:"wrap" }}>
               <span className={`sdot${active ? (met.found ? " live" : " warn") : ""}`} />
               <span>
                 {!active ? "Camera off"
@@ -150,20 +151,20 @@ export default function TrackerPage() {
                   : "No pose found"}
               </span>
               {/* Model status badges */}
-              {modelStatus === "loading"   && <span style={{ fontFamily:"var(--mono)", fontSize:".58rem", color:"var(--amber)" }}>BlazePose loading…</span>}
-              {modelStatus === "ready"     && <span style={{ fontFamily:"var(--mono)", fontSize:".58rem", color:"var(--green)" }}>BlazePose ✓</span>}
-              {modelStatus === "fallback"  && <span style={{ fontFamily:"var(--mono)", fontSize:".58rem", color:"var(--amber)" }}>Fallback mode</span>}
-              {phoneStatus === "loading"  && <span style={{ fontFamily:"var(--mono)", fontSize:".58rem", color:"var(--amber)" }}>Phone detector loading…</span>}
-              {phoneStatus === "ready"    && <span style={{ fontFamily:"var(--mono)", fontSize:".58rem", color:"var(--green)" }}>Phone detector ✓</span>}
-              {phoneStatus === "fallback" && <span style={{ fontFamily:"var(--mono)", fontSize:".58rem", color:"var(--muted)" }}>Pose-only fallback</span>}
+              {modelStatus === "loading"   && <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--amber)" }}>BlazePose loading…</span>}
+              {modelStatus === "ready"     && <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--green)" }}>BlazePose ✓</span>}
+              {modelStatus === "fallback"  && <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--amber)" }}>Fallback mode</span>}
+              {phoneStatus === "loading"  && <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--amber)" }}>Phone detector loading…</span>}
+              {phoneStatus === "ready"    && <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--green)" }}>Phone detector ✓</span>}
+              {phoneStatus === "fallback" && <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--muted)" }}>Pose-only fallback</span>}
             </div>
             <div style={{ display:"flex", gap:".4rem" }}>
               {active && met.calibrated && !isCalibrating && (
-                <button className="bsm" onClick={recalibrate}>🔄 Recal</button>
+                <button className="bsm" onClick={recalibrate}>Recal</button>
               )}
               {active
                 ? <button className="cb stop" onClick={stop}>■ Stop</button>
-                : <button className="cb" onClick={start}>▶ Start</button>
+                : <button className="cb" onClick={start}>Start</button>
               }
             </div>
           </div>
@@ -173,7 +174,7 @@ export default function TrackerPage() {
         <div className="met-card">
           {/* Elapsed */}
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-            <span style={{ fontSize:".62rem", color:"var(--muted)", fontFamily:"var(--mono)", letterSpacing:"1.5px", textTransform:"uppercase" }}>Session Elapsed</span>
+            <span style={{ fontSize:".78rem", color:"var(--muted)", fontFamily:"var(--mono)" }}>Session Elapsed</span>
             <span style={{ fontFamily:"var(--mono)", fontSize:".9rem", color:"var(--cyan)" }}>{fmtTime(elapsed)}</span>
           </div>
 
@@ -191,7 +192,7 @@ export default function TrackerPage() {
             <div className="mbar">
               <div className="mbf" style={{ width:`${active ? phoneScore : 0}%`, background: phoneScore >= 50 ? "var(--red)" : phoneScore >= 30 ? "var(--amber)" : "var(--green)" }} />
             </div>
-            <div style={{ fontSize:".62rem", color:"var(--muted)", fontFamily:"var(--mono)", marginTop:".22rem" }}>
+            <div style={{ fontSize:".78rem", color:"var(--muted)", fontFamily:"var(--mono)", marginTop:".22rem" }}>
               {phoneStatus === "ready"
                 ? (met.phoneBox
                     ? (met.phoneInHand === false ? "Phone visible, but away from your hands" : "Phone seen near your hands")
@@ -212,7 +213,7 @@ export default function TrackerPage() {
               <div className="mbar">
                 <div className="mbf" style={{ width:`${met.earSymmetry * 100}%`, background: met.earSymmetry > 0.7 ? "var(--green)" : "var(--amber)" }} />
               </div>
-              <div style={{ fontSize:".62rem", color:"var(--muted)", fontFamily:"var(--mono)", marginTop:".22rem" }}>
+              <div style={{ fontSize:".78rem", color:"var(--muted)", fontFamily:"var(--mono)", marginTop:".22rem" }}>
                 100% = facing screen · low = head turned away
               </div>
             </div>
@@ -220,9 +221,9 @@ export default function TrackerPage() {
 
           {/* Status badges */}
           <div style={{ display:"flex", gap:".5rem", flexWrap:"wrap" }}>
-            <Badge active={met.phoneDetected}            icon="📵" onLabel={`Phone (${phoneScore}%)`} offLabel="No phone" danger />
-            <Badge active={met.found && met.p < 55}     icon="🧍" onLabel="Slouching"              offLabel="Upright"   danger />
-            <Badge active={met.calibrated}               icon="✅" onLabel="Calibrated"             offLabel="Not calibrated" />
+            <Badge active={met.phoneDetected}            onLabel={`Phone (${phoneScore}%)`} offLabel="No phone" danger />
+            <Badge active={met.found && met.p < 55}     onLabel="Slouching"              offLabel="Upright"   danger />
+            <Badge active={met.calibrated}               onLabel="Calibrated"             offLabel="Not calibrated" />
           </div>
 
           {/* Alert box */}
@@ -234,7 +235,7 @@ export default function TrackerPage() {
 
           {/* Activity log */}
           <div>
-            <div style={{ fontSize:".62rem", color:"var(--muted)", fontFamily:"var(--mono)", letterSpacing:"1.5px", textTransform:"uppercase", marginBottom:".38rem" }}>
+            <div style={{ fontSize:".78rem", color:"var(--muted)", fontFamily:"var(--mono)", marginBottom:".38rem" }}>
               Activity Log
             </div>
             {log.length === 0
@@ -243,7 +244,7 @@ export default function TrackerPage() {
                 <div className="alog">
                   {log.map((e, i) => (
                     <div key={i} className={`ali ${e.type}`}>
-                      <span style={{ fontFamily:"var(--mono)", fontSize:".6rem", marginRight:".45rem", opacity:.7 }}>{e.ts}</span>
+                      <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", marginRight:".45rem", opacity:.7 }}>{e.ts}</span>
                       {e.msg}
                     </div>
                   ))}
@@ -275,7 +276,7 @@ function Metric({ label, value, found }) {
 function Badge({ active, icon, onLabel, offLabel, danger }) {
   return (
     <div style={{
-      padding:".3rem .65rem", borderRadius:4, fontSize:".7rem",
+      padding:".3rem .65rem", borderRadius:4, fontSize:".78rem",
       border:`1px solid ${active && danger ? "rgba(255,69,96,.4)" : active ? "rgba(0,232,150,.3)" : "var(--border)"}`,
       color: active && danger ? "var(--red)" : active ? "var(--green)" : "var(--muted)",
       background: active && danger ? "rgba(255,69,96,.06)" : "transparent",

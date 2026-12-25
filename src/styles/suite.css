@@ -104,11 +104,6 @@
 body.light .wa-preview{background:#dcf8c6;color:#111}
 .wa-btn{text-decoration:none;display:inline-flex;align-items:center}
 
-/* 10 nav items: show icons only (label on the active one) until the screen is wide */
-@media (min-width:1025px) and (max-width:1560px){
-  .nav-links .nav-btn:not(.active) > span:not(.nav-icon){display:none}
-  .nav-links .nav-btn{padding-inline:.5rem}
-}
 @media (max-width:760px){
   .report-grid{grid-template-columns:1fr}
   .stat-row{grid-template-columns:repeat(2,1fr)}

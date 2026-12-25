@@ -147,11 +147,11 @@ export function usePoseDetection({ onDistraction } = {}) {
       if (phoneDetected) {
         consecutive.current.phone++;
         if (consecutive.current.phone >= 1)
-          triggerAlert("bad", `📵 Phone detected (${smoothPhone}%) — put it away and focus!`, "phone");
+          triggerAlert("bad", `Phone detected (${smoothPhone}%) — put it away and focus!`, "phone");
       } else {
         consecutive.current.phone = 0;
         if (consecutive.current.noface >= NOFACE_CONSEC)
-          triggerAlert("bad", "👁 Arkmaester can't detect you — are you still there?", null);
+          triggerAlert("bad", "Arkmaester can't detect you — are you still there?", null);
       }
       return;
     }
@@ -169,8 +169,8 @@ export function usePoseDetection({ onDistraction } = {}) {
         baseline.current = calibFrames.current.reduce((a,b)=>a+b,0) / calibFrames.current.length;
         calibrating.current = false;
         setIsCalibrating(false);
-        addLog("good", `✅ Baseline set (ratio: ${baseline.current.toFixed(3)})`);
-        setAlert({ type:"good", msg:"✅ Baseline calibrated! Arkmaester now knows your posture." });
+        addLog("good", `Baseline set (ratio: ${baseline.current.toFixed(3)})`);
+        setAlert({ type:"good", msg:"Baseline calibrated! Arkmaester now knows your posture." });
       }
       return;
     }
@@ -210,19 +210,19 @@ export function usePoseDetection({ onDistraction } = {}) {
       consecutive.current.phone++;
       consecutive.current.slouch = 0;
       consecutive.current.focus  = 0;
-      triggerAlert("bad", `📵 Phone detected (${smoothPhone}%) — put it away and focus!`, "phone");
+      triggerAlert("bad", `Phone detected (${smoothPhone}%) — put it away and focus!`, "phone");
     } else if (smoothPost < (baseline.current ? 65 : 50)) {
       consecutive.current.slouch++;
       consecutive.current.phone = 0;
       consecutive.current.focus = 0;
       if (consecutive.current.slouch >= POSTURE_CONSEC)
-        triggerAlert("warn", `🧍 Posture drop (${smoothPost}%) — sit upright!`, "posture");
+        triggerAlert("warn", `Posture drop (${smoothPost}%) — sit upright!`, "posture");
     } else if (smoothFoc < 50) {
       consecutive.current.focus++;
       consecutive.current.slouch = 0;
       consecutive.current.phone  = 0;
       if (consecutive.current.focus >= FOCUS_CONSEC)
-        triggerAlert("warn", "👁 Focus drift detected — face the screen again.", "focus");
+        triggerAlert("warn", "Focus drift detected — face the screen again.", "focus");
     } else {
       consecutive.current.slouch = 0;
       consecutive.current.focus  = 0;
@@ -230,7 +230,7 @@ export function usePoseDetection({ onDistraction } = {}) {
       const now = Date.now();
       if (smoothPost >= 80 && smoothFoc >= 75 && now - lastAlertTs.current > 20000) {
         lastAlertTs.current = now;
-        setAlert({ type:"good", msg:`✅ Great posture (${smoothPost}%) & focus (${smoothFoc}%) — Arkmaester approves!` });
+        setAlert({ type:"good", msg:`Great posture (${smoothPost}%) & focus (${smoothFoc}%) — Arkmaester approves!` });
       }
     }
   }, [triggerAlert, addLog]);
@@ -259,7 +259,7 @@ export function usePoseDetection({ onDistraction } = {}) {
       setActive(true);
       setLog([]);
       setElapsed(0);
-      setAlert({ type:"good", msg:"📷 Camera active — sit upright for baseline calibration…" });
+      setAlert({ type:"good", msg:"Camera active — sit upright for baseline calibration…" });
       consecutive.current = { slouch:0, focus:0, phone:0, noface:0 };
       postureAvg.current.reset();
       focusAvg.current.reset();
@@ -346,7 +346,7 @@ export function usePoseDetection({ onDistraction } = {}) {
     focusAvg.current.reset();
     setIsCalibrating(true);
     addLog("good", "Recalibrating — hold your best posture for a few seconds…");
-    setAlert({ type:"good", msg:"🔄 Recalibrating baseline — sit perfectly upright." });
+    setAlert({ type:"good", msg:"Recalibrating baseline — sit perfectly upright." });
   }, [addLog]);
 
   // ── Cleanup on unmount ─────────────────────────────────────────────────

@@ -1,3 +1,4 @@
+import Icon from "../common/Icon.jsx";
 import { useState, useCallback, useMemo } from "react";
 import { useApp } from "../../context/AppContext.jsx";
 import TimerRing from "./TimerRing.jsx";
@@ -45,13 +46,13 @@ export default function TimerPage({ timerState }) {
     <div className="page">
       <div className="page-header">
         <h2 className="page-title">Focus Timer</h2>
-        <p className="page-sub">Work in focused sprints. Rest intentionally.</p>
+        <p className="page-sub">One thing at a time. The break is part of the work.</p>
       </div>
 
       {/* Break suggestion banner */}
       {breakHint && (
         <div className="nb" style={{ marginBottom:"1rem" }}>
-          <span>{breakHint.type === "long" ? "🏆" : breakHint.type === "posture" ? "🧍" : "⏰"} {breakHint.msg}</span>
+          <span>{breakHint.msg}</span>
         </div>
       )}
 
@@ -63,12 +64,12 @@ export default function TimerPage({ timerState }) {
             {["focus","short","long"].map((m) => (
               <button key={m} className={`mb${mode===m?" active":""}`} onClick={() => setMode(m)}>
                 {m === "focus" ? "Focus" : m === "short" ? "Short" : "Long"}
-                <span style={{ fontFamily:"var(--mono)", fontSize:".6rem", color:"var(--muted)", marginLeft:".3rem" }}>
+                <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--muted)", marginLeft:".3rem" }}>
                   {pomoMins[m]}m
                 </span>
               </button>
             ))}
-            <button className="pomo-settings" onClick={() => setShowSettings((s) => !s)} title="Settings">⚙</button>
+            <button className="pomo-settings" onClick={() => setShowSettings((s) => !s)} title="Settings" aria-label="Timer settings"><Icon name="settings" /></button>
           </div>
 
           {showSettings && (
@@ -82,9 +83,9 @@ export default function TimerPage({ timerState }) {
 
           {/* Controls */}
           <div className="timer-ctrls">
-            <button className="bti" onClick={resetTimer} title="Reset">↺</button>
-            <button className="bti prim" onClick={toggleTimer}>{running ? "⏸" : "▶"}</button>
-            <button className="bti" onClick={skipMode} title="Skip">⏭</button>
+            <button className="bti" onClick={resetTimer} title="Reset" aria-label="Reset"><Icon name="reset" size={19} /></button>
+            <button className="bti prim" onClick={toggleTimer} aria-label={running ? "Pause" : "Start"}><Icon name={running ? "pause" : "play"} size={24} /></button>
+            <button className="bti" onClick={skipMode} title="Skip" aria-label="Skip"><Icon name="skip" size={19} /></button>
           </div>
 
           {/* Subject picker */}
@@ -93,7 +94,7 @@ export default function TimerPage({ timerState }) {
             value={activeSubjId ?? ""}
             onChange={(e) => setActiveSubjId(e.target.value ? +e.target.value : null)}
           >
-            <option value="">— No Subject —</option>
+            <option value="">No subject</option>
             {subjects.map((s) => (
               <option key={s.id} value={s.id}>{s.name}</option>
             ))}
@@ -107,7 +108,7 @@ export default function TimerPage({ timerState }) {
               ["Mode",     mode === "focus" ? "Focus" : "Break"],
             ].map(([l, v]) => (
               <div key={l} style={{ textAlign:"center" }}>
-                <div style={{ fontFamily:"var(--mono)", fontSize:".65rem", color:"var(--muted)", letterSpacing:"1px", textTransform:"uppercase" }}>{l}</div>
+                <div style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--muted)" }}>{l}</div>
                 <div style={{ fontFamily:"var(--mono)", fontSize:".88rem", fontWeight:600, color:"var(--cyan)", marginTop:".18rem" }}>{v}</div>
               </div>
             ))}
@@ -120,7 +121,7 @@ export default function TimerPage({ timerState }) {
 
           {/* Task list */}
           <div className="sc">
-            <h4>Today's Tasks</h4>
+            <h4>Today's tasks</h4>
             <form className="ti-row" onSubmit={handleAdd}>
               <input
                 className="ti"
@@ -155,7 +156,7 @@ export default function TimerPage({ timerState }) {
             {doneTasks.length > 0 && (
               <>
                 <div className="divider" />
-                <div style={{ fontSize:".65rem", color:"var(--muted)", fontFamily:"var(--mono)", letterSpacing:"1px", textTransform:"uppercase", marginBottom:".38rem" }}>
+                <div style={{ fontSize:".78rem", color:"var(--muted)", fontFamily:"var(--mono)", marginBottom:".38rem" }}>
                   Completed ({doneTasks.length})
                 </div>
                 {doneTasks.slice(0, 4).map((t) => (
@@ -175,7 +176,7 @@ export default function TimerPage({ timerState }) {
           {/* Recent sessions */}
           {sessionLog.length > 0 && (
             <div className="sc">
-              <h4>Recent Sessions</h4>
+              <h4>Recent sessions</h4>
               {sessionLog.slice(-4).reverse().map((e, i) => {
                 const subj = subjects.find((s) => s.id === e.subjId);
                 return (

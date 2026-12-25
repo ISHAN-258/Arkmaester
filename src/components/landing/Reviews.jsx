@@ -1,3 +1,4 @@
+import Icon from "../common/Icon.jsx";
 import { useEffect, useState } from "react";
 import env from "../../config/env.js";
 import { createPortal } from "react-dom";
@@ -71,7 +72,7 @@ export default function Reviews() {
   return (
     <section className="rv-section">
       <div className="rv-head">
-        <h2>What users say.</h2>
+        <h2>What people say</h2>
         {reviews.length > 0 && (
           <div className="rv-summary"><Stars n={Math.round(avg)} size="1rem" /> <b>{avg.toFixed(1)}</b> · {reviews.length} review{reviews.length > 1 ? "s" : ""}</div>
         )}
@@ -86,7 +87,7 @@ export default function Reviews() {
           {state === "loading" && [0, 1, 2].map((i) => <div key={i} className="rv-card rv-skel" />)}
           {(state === "ready" || state === "error" || state === "off") && reviews.length === 0 && (
             <div className="rv-empty">
-              <div className="rv-empty-ic" aria-hidden="true">✦</div>
+              <div className="rv-empty-ic" aria-hidden="true"><Icon name="chat" size={24} /></div>
               <h3>{state === "error" ? "Reviews couldn't load right now" : "No reviews yet"}</h3>
               <p>{state === "error" ? "Please refresh in a moment." : "ARKMaester is new. Used it for a study or work session? Be the first to share how it went."}</p>
             </div>

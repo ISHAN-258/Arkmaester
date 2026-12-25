@@ -40,10 +40,10 @@ export default function GoalCard() {
         </div>
         <div className="goal-info">
           <div className="goal-pct" style={{ color }}>
-            {todayStudiedHrs.toFixed(1)}h <span style={{ color:"var(--muted)", fontSize:".7rem" }}>/ {dailyGoalHrs}h</span>
+            {todayStudiedHrs.toFixed(1)}h <span style={{ color:"var(--muted)", fontSize:".78rem" }}>/ {dailyGoalHrs}h</span>
           </div>
           <div className="goal-sub">{todaySessions} session{todaySessions !== 1 ? "s" : ""} today</div>
-          <div className="goal-sub" style={{ marginTop:".18rem" }}>🔥 {streak}-day streak</div>
+          <div className="goal-sub" style={{ marginTop:".18rem" }}>{streak}-day streak</div>
           {editing ? (
             <div className="goal-input-row">
               <input
@@ -54,7 +54,7 @@ export default function GoalCard() {
                 onKeyDown={(e) => { if (e.key==="Enter") save(); if (e.key==="Escape") setEditing(false); }}
                 autoFocus
               />
-              <span style={{ fontSize:".7rem", color:"var(--muted)" }}>hrs</span>
+              <span style={{ fontSize:".78rem", color:"var(--muted)" }}>hrs</span>
               <button className="goal-set-btn" onClick={save}>Set</button>
             </div>
           ) : (
@@ -63,7 +63,7 @@ export default function GoalCard() {
               style={{ marginTop:".35rem" }}
               onClick={() => { setInput(String(dailyGoalHrs)); setEditing(true); }}
             >
-              ✏ Edit goal
+              Edit goal
             </button>
           )}
         </div>

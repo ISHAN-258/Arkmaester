@@ -7,7 +7,7 @@ export default function ShortcutsCard() {
   ];
   return (
     <div className="sc">
-      <h4>⌨ Keyboard Shortcuts</h4>
+      <h4>Keyboard Shortcuts</h4>
       {SHORTCUTS.map(([k, v]) => (
         <div className="shortcut-row" key={k}>
           <span>{v}</span>

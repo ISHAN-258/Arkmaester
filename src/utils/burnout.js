@@ -28,14 +28,14 @@ export function detectBurnout(sessionLog) {
   if (heavyDays >= 5) {
     return {
       level:   "high",
-      message: `🚨 Burnout risk: ${heavyDays} heavy study days in a row (avg ${avgHrs.toFixed(1)}h/day). Take a lighter day.`,
+      message: `Burnout risk: ${heavyDays} heavy study days in a row (avg ${avgHrs.toFixed(1)}h/day). Take a lighter day.`,
       color:   "var(--red)",
     };
   }
   if (heavyDays >= 3 && avgHrs >= 4) {
     return {
       level:   "medium",
-      message: `⚠ High intensity week — ${avgHrs.toFixed(1)}h/day average. Schedule some recovery time.`,
+      message: `High intensity week — ${avgHrs.toFixed(1)}h/day average. Schedule some recovery time.`,
       color:   "var(--amber)",
     };
   }

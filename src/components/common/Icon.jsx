@@ -15,6 +15,12 @@ const PATHS = {
   chat: "M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM8 9h8M8 13h5",
 };
 
+Object.assign(PATHS, {
+  play: "M7 4.5v15l12-7.5z", pause: "M8 5v14M16 5v14", reset: "M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5", skip: "M5 5v14l10-7zM19 5v14",
+  settings: "M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5", edit: "M4 20h4L19 9l-4-4L4 16z", upload: "M12 16V4M7 9l5-5 5 5M4 16v4h16v-4",
+  camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z", phone: "M8 2.5h8v19H8zM11 18.5h2", person: "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.5 3-7 8-7s8 2.5 8 7",
+});
+
 export default function Icon({ name, size = 16, className = "" }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.9"

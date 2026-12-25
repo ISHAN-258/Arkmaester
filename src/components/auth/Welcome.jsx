@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import Mark from "../common/Mark.jsx";
+import Scene from "./Scenes.jsx";
 import { logOut, pendingJoin, saveProfile, skipWelcome, toured } from "../../utils/auth.js";
 import { getAuthUser } from "../../utils/auth.js";
 import { setMode } from "../../utils/mode.js";
@@ -7,9 +9,22 @@ import { useInstall } from "../../utils/install.js";
 import { TOUR_STEPS } from "../onboarding/tour.js";
 import { AuthForm } from "./AuthModal.jsx";
 
-function Choice({ title, text, onClick, disabled }) {
-  return <button className="choice" onClick={onClick} disabled={disabled}><b>{title}</b><span>{text}</span></button>;
+const still = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+/** Two drawn cards. The chosen one is marked like a highlighter pen, the other steps back, then the next page comes. */
+function Choices({ items, disabled }) {
+  const [pick, setPick] = useState(-1), busy = useRef(false);
+  const choose = (i) => {
+    if (busy.current) return;
+    busy.current = true; setPick(i);
+    setTimeout(() => { items[i].go(); busy.current = false; setPick(-1); }, still() ? 0 : 480);
+  };
+  return (
+    <div className={`choices${pick >= 0 ? " chosen" : ""}`}>
+      {items.map((c, i) => <button key={c.title} type="button" className={`choice${pick === i ? " on" : ""}`} style={{ "--i": i }} disabled={disabled} onClick={() => choose(i)}><Scene name={c.scene} /><span><b>{c.title}</b>{c.text}</span></button>)}
+    </div>
+  );
 }
+const ORDER = ["tour", "who", "code", "me", "org", "orgname", "auth", "form"];
 
 /** First screen on a new device: short tour, who it is for, then log in, sign up or skip.
     Accounts made before this question existed only answer who it is for. */
@@ -45,7 +60,7 @@ export default function Welcome({ onSkip }) {
     const t = TOUR_STEPS[slide], last = slide === TOUR_STEPS.length - 1;
     body = (
       <div className="tour" key={slide}>
-        <div className="tour-icon" aria-hidden="true">{t.icon}</div>
+        <Scene name={t.scene} />
         <h1>{t.title}</h1>
         <p>{t.desc}</p>
         <div className="tour-dots" aria-label={`Step ${slide + 1} of ${TOUR_STEPS.length}`}>{TOUR_STEPS.map((_, i) => <i key={i} className={i <= slide ? "on" : ""} />)}</div>
@@ -61,8 +76,10 @@ export default function Welcome({ onSkip }) {
         <h1>Who is this for?</h1>
         <p>{user ? "One quick question, so you see only what you need." : "You will see only the tools you need. This is asked once."}</p>
         <div className="welcome-acts">
-          <Choice title="Just me" text="I study or work, and want to plan and focus better." onClick={() => setStep("me")} />
-          <Choice title="An organisation" text="I run a school, college, coaching or office and want everyone's reports." onClick={() => setStep("org")} />
+          <Choices items={[
+            { scene: "me", title: "Just me", text: "I study or work, and want to plan and focus better.", go: () => setStep("me") },
+            { scene: "org", title: "An organisation", text: "I run a school, coaching or office and want everyone's reports.", go: () => setStep("org") },
+          ]} />
           <button className="welcome-skip" onClick={() => setStep("code")}>I have a code from my organisation</button>
           {user && <button className="welcome-back" onClick={() => logOut().then(() => window.location.reload(), () => setError("Could not log out. Check your internet."))}>Log out</button>}
         </div>
@@ -71,10 +88,13 @@ export default function Welcome({ onSkip }) {
   } else if (step === "me") {
     body = (
       <>
-        <h1>What do you do?</h1>
+        <h1>What fills your day?</h1>
+        <p>The words and tools change to fit you.</p>
         <div className="welcome-acts">
-          <Choice title="I am a student" text="Study notes from chapters, flashcards, timer and planner." disabled={busy} onClick={() => choose({ accountType: "individual", role: "student" })} />
-          <Choice title="I work in an office" text="Read documents, turn meetings into tasks, plan the day." disabled={busy} onClick={() => choose({ accountType: "individual", role: "office" })} />
+          <Choices disabled={busy} items={[
+            { scene: "student", title: "I am a student", text: "Notes from chapters, flashcards, timer and planner.", go: () => choose({ accountType: "individual", role: "student" }) },
+            { scene: "office", title: "I work in an office", text: "Read documents, turn meetings into tasks, plan the day.", go: () => choose({ accountType: "individual", role: "office" }) },
+          ]} />
           {back("who")}
         </div>
       </>
@@ -85,8 +105,10 @@ export default function Welcome({ onSkip }) {
         <h1>What kind of organisation?</h1>
         <p>You become its admin. Others join with your code, and their weekly reports come to you.</p>
         <div className="welcome-acts">
-          <Choice title="Education" text="School, college, coaching or tuition. Members are students." onClick={() => choose({ accountType: "org", orgKind: "education" })} />
-          <Choice title="Office team" text="Company, shop, agency or firm. Members are employees." onClick={() => choose({ accountType: "org", orgKind: "office" })} />
+          <Choices disabled={busy} items={[
+            { scene: "education", title: "Education", text: "School, college, coaching or tuition. Members are students.", go: () => choose({ accountType: "org", orgKind: "education" }) },
+            { scene: "team", title: "Office team", text: "Company, shop, agency or firm. Members are employees.", go: () => choose({ accountType: "org", orgKind: "office" }) },
+          ]} />
           {back("who")}
         </div>
       </>
@@ -139,15 +161,20 @@ export default function Welcome({ onSkip }) {
     );
   }
 
+  // pages slide on from the right, and back from the left
+  const now = ORDER.indexOf(step === "auth" && form ? "form" : step), last = useRef(now), dir = useRef("on");
+  if (now !== last.current) { dir.current = now < last.current ? "back" : "on"; last.current = now; }
+  const wide = ["who", "me", "org"].includes(step);
+
   return (
     <div className="welcome">
-      <div className="welcome-in">
+      <div className={`welcome-in${wide ? " wide" : ""}`}>
         <div className="welcome-brand">
-          <span aria-hidden="true">A</span>ARKMaester
+          <Mark size={34} />ARKMaester
           {app.how === "button" && <button className="btn-o welcome-install" onClick={app.install}>Install app</button>}
         </div>
         {app.how === "ios" && step === "who" && <div className="ios-hint">To install: tap Share in Safari, then “Add to Home Screen”.</div>}
-        {body}
+        <div className={`turn ${dir.current}`} key={`${step}${form}`}>{body}</div>
         {error && <div className="auth-error" role="alert" style={{ marginTop: "1rem" }}>{error}</div>}
       </div>
     </div>

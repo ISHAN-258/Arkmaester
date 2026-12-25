@@ -34,7 +34,7 @@ export function useTimer({ pomoMins = DEF_POMO_MINS, activeSubjId = null, onSess
         const m = modeRef.current;
         if (m === "focus") {
           sfxSessionEnd();
-          sendNotif("🎉 Session Done!", "Take a break — great work.");
+          sendNotif("Session Done!", "Take a break — great work.");
           const focusSecs = pomoRef.current.focus * 60;
           const entry = {
             id:      Date.now(),
@@ -48,7 +48,7 @@ export function useTimer({ pomoMins = DEF_POMO_MINS, activeSubjId = null, onSess
           if (typeof onSessionComplete === "function") onSessionComplete(entry);
         } else {
           sfxBreakEnd();
-          sendNotif("⏱ Break Over", "Back to work!");
+          sendNotif("Break Over", "Back to work!");
         }
         return pomoRef.current[m] * 60;
       });
