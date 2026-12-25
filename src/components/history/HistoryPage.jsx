@@ -45,7 +45,7 @@ export default function HistoryPage() {
     <div className="page">
       <div className="page-header">
         <h2 className="page-title">History</h2>
-        <p className="page-sub">Complete record of every study session.</p>
+        <p className="page-sub">Every session you have finished.</p>
       </div>
 
       {/* Summary row */}
@@ -86,7 +86,7 @@ export default function HistoryPage() {
             style={{ color: "var(--red)", borderColor: "var(--red)" }}
             onClick={() => { if (confirm("Clear ALL session history?")) clearSessionLog(); }}
           >
-            🗑 Clear
+            Clear
           </button>
         )}
       </div>
@@ -108,9 +108,9 @@ export default function HistoryPage() {
                 onMouseEnter={(el) => el.currentTarget.style.borderColor = "rgba(var(--accent-rgb),.35)"}
                 onMouseLeave={(el) => el.currentTarget.style.borderColor = "var(--border)"}
               >
-                <div style={{ fontFamily: "var(--mono)", fontSize: ".7rem", color: "var(--muted)", minWidth: 90, flexShrink: 0 }}>
+                <div style={{ fontFamily: "var(--mono)", fontSize:".78rem", color: "var(--muted)", minWidth: 90, flexShrink: 0 }}>
                   {d.toLocaleDateString([], { month: "short", day: "numeric" })}<br />
-                  <span style={{ fontSize: ".62rem" }}>{d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                  <span style={{ fontSize:".78rem" }}>{d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: ".4rem" }}>
@@ -120,7 +120,7 @@ export default function HistoryPage() {
                     </span>
                   </div>
                   {e.notes && (
-                    <div style={{ fontSize: ".7rem", color: "var(--muted)", marginTop: ".15rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <div style={{ fontSize:".78rem", color: "var(--muted)", marginTop: ".15rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {e.notes}
                     </div>
                   )}

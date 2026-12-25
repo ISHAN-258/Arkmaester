@@ -9,7 +9,7 @@ function Weak({ pages }) {
   if (!pages?.length) return null;
   return (
     <div className="nb weak">
-      ⚠ Some pages were unclear, so they were not guessed:{" "}
+      Some pages were unclear, so they were not guessed:{" "}
       {pages.map((p, i) => <span key={i}><b>page {p.page}</b>{p.reason ? ` (${p.reason})` : ""}{i < pages.length - 1 ? ", " : ""}</span>)}.
       Re-upload a clearer photo of {pages.length > 1 ? "those pages" : "that page"}.
     </div>

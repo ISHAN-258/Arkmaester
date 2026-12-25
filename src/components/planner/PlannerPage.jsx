@@ -1,3 +1,4 @@
+import Icon from "../common/Icon.jsx";
 import { useState, useMemo, useCallback, useRef } from "react";
 import { useApp } from "../../context/AppContext.jsx";
 import { useVoicePlanner } from "../../hooks/useVoicePlanner.js";
@@ -61,7 +62,7 @@ function AnalyticsOverview() {
         {[
           { l:"Total Studied",    v: fmtHours(totalSecs),    s:`${sessionLog.length} sessions`,     c:"var(--cyan)"   },
           { l:"This Week",        v: `${weekHrs}h`,          s:`${weekGoalPct}% of goal`,            c:"var(--green)"  },
-          { l:"Day Streak",       v: `${streak} 🔥`,         s:"consecutive days",                   c:"var(--amber)"  },
+          { l:"Day Streak",       v: `${streak} `,         s:"consecutive days",                   c:"var(--amber)"  },
           { l:"Task Completion",  v: `${completionPct}%`,    s:`${doneTasks}/${totalTasks} done`,    c:"var(--purple)" },
         ].map(({ l,v,s,c }) => (
           <div className="as-card" key={l} style={{ "--accent": c }}>
@@ -76,7 +77,7 @@ function AnalyticsOverview() {
       {/* Weekly goal bar */}
       <div className="sc" style={{ padding:".85rem 1rem" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:".45rem" }}>
-          <span style={{ fontSize:".7rem", color:"var(--muted)", fontFamily:"var(--mono)", letterSpacing:"1px", textTransform:"uppercase" }}>Weekly Goal</span>
+          <span style={{ fontSize:".78rem", color:"var(--muted)", fontFamily:"var(--mono)" }}>Weekly Goal</span>
           <div style={{ display:"flex", alignItems:"center", gap:".45rem" }}>
             <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--cyan)" }}>{weekHrs}h / {weeklyGoalHrs}h</span>
             <WeeklyGoalEdit weeklyGoalHrs={weeklyGoalHrs} setWeeklyGoalHrs={setWeeklyGoalHrs} />
@@ -104,11 +105,11 @@ function WeeklyGoalEdit({ weeklyGoalHrs, setWeeklyGoalHrs }) {
         onKeyDown={(e) => { if (e.key==="Enter") { setWeeklyGoalHrs(val); setEditing(false); } if(e.key==="Escape") setEditing(false); }}
         autoFocus style={{ width:50 }}
       />
-      <span style={{ fontSize:".68rem", color:"var(--muted)" }}>h</span>
+      <span style={{ fontSize:".78rem", color:"var(--muted)" }}>h</span>
       <button className="goal-set-btn" onClick={() => { setWeeklyGoalHrs(val); setEditing(false); }}>Set</button>
     </span>
   );
-  return <button className="notes-expand" onClick={() => { setVal(weeklyGoalHrs); setEditing(true); }}>✏</button>;
+  return <button className="notes-expand" onClick={() => { setVal(weeklyGoalHrs); setEditing(true); }} aria-label="Change weekly goal"><Icon name="edit" size={14} /></button>;
 }
 
 // ── Subject tracker ───────────────────────────────────────────────────────
@@ -202,7 +203,7 @@ function StreakCalendar() {
     <div className="cc2">
       <h3>
         {today.toLocaleString("default",{month:"long"})} {today.getFullYear()}
-        <span style={{ fontFamily:"var(--mono)", fontSize:".65rem", color:"var(--cyan)", marginLeft:".6rem" }}>
+        <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--cyan)", marginLeft:".6rem" }}>
           {studiedDays.size} day{studiedDays.size!==1?"s":""} studied
         </span>
       </h3>
@@ -302,7 +303,7 @@ function TaskBoard() {
       {/* Filter */}
       <div style={{ display:"flex", gap:".25rem", flexWrap:"wrap", marginBottom:".75rem" }}>
         {["all","pending","done","high","medium","low"].map((f) => (
-          <button key={f} className={`mb${filter===f?" active":""}`} onClick={() => setFilter(f)} style={{ fontSize:".65rem", padding:".2rem .5rem" }}>{f}</button>
+          <button key={f} className={`mb${filter===f?" active":""}`} onClick={() => setFilter(f)} style={{ fontSize:".78rem", padding:".2rem .5rem" }}>{f}</button>
         ))}
       </div>
 
@@ -322,12 +323,12 @@ function TaskBoard() {
       {/* Auto-detect hint */}
       <div style={{ display:"flex", alignItems:"center", gap:".5rem", marginBottom:".65rem" }}>
         {detected && !subjTag && (
-          <div style={{ fontSize:".68rem", color: detected.color, fontFamily:"var(--mono)", display:"flex", alignItems:"center", gap:".35rem" }}>
+          <div style={{ fontSize:".78rem", color: detected.color, fontFamily:"var(--mono)", display:"flex", alignItems:"center", gap:".35rem" }}>
             <span style={{ width:8, height:8, borderRadius:2, background:detected.color, display:"inline-block" }} />
             Auto-detected: {detected.name}
           </div>
         )}
-        <label style={{ fontSize:".68rem", color:"var(--muted)", cursor:"pointer", marginLeft:"auto", display:"flex", alignItems:"center", gap:".3rem" }}>
+        <label style={{ fontSize:".78rem", color:"var(--muted)", cursor:"pointer", marginLeft:"auto", display:"flex", alignItems:"center", gap:".3rem" }}>
           <input type="checkbox" checked={autoDetect} onChange={(e) => setAutoDetect(e.target.checked)} style={{ accentColor:"var(--cyan)" }} />
           Auto-detect subject
         </label>
@@ -351,11 +352,11 @@ function TaskBoard() {
             <span className="priority-dot" style={{ background: PRIORITY_COLORS[t.priority] ?? "var(--muted)" }} />
             <span className={`ttx${t.done?" done":""}`} style={{ flex:1 }}>
               {t.text}
-              {subj && <span style={{ fontFamily:"var(--mono)", fontSize:".6rem", color:subj.color, marginLeft:".4rem" }}>#{subj.name}</span>}
-              {t.dueDate && !t.done && <span style={{ fontFamily:"var(--mono)", fontSize:".6rem", color:"var(--muted)", marginLeft:".4rem" }}>{dueLabel(t.dueDate)}</span>}
-              {t.rescheduled && <span style={{ fontFamily:"var(--mono)", fontSize:".58rem", color:"var(--amber)", marginLeft:".35rem" }}>↻ rescheduled</span>}
+              {subj && <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:subj.color, marginLeft:".4rem" }}>#{subj.name}</span>}
+              {t.dueDate && !t.done && <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--muted)", marginLeft:".4rem" }}>{dueLabel(t.dueDate)}</span>}
+              {t.rescheduled && <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--amber)", marginLeft:".35rem" }}>↻ rescheduled</span>}
             </span>
-            <select className="ei" style={{ width:68, fontSize:".62rem" }} value={t.priority} onChange={(e) => updateTask(t.id, { priority:e.target.value })}>
+            <select className="ei" style={{ width:68, fontSize:".78rem" }} value={t.priority} onChange={(e) => updateTask(t.id, { priority:e.target.value })}>
               {TASK_PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
             <button className="tdl" onClick={() => delTask(t.id)}>✕</button>
@@ -387,7 +388,7 @@ function VoicePlannerCard() {
 
   return (
     <div className="sc voice-card">
-      <h4>🎙 AI Voice Planner</h4>
+      <h4>AI Voice Planner</h4>
       {!supported ? (
         <p className="voice-hint">Voice does not work in this browser. Try Chrome.</p>
       ) : (
@@ -399,7 +400,7 @@ function VoicePlannerCard() {
               disabled={thinking}
               aria-label={listening ? "Stop and make tasks" : "Speak your tasks"}
             >
-              {listening ? "🔴" : "🎙"}
+              <Icon name={listening ? "pause" : "mic"} size={24} />
             </button>
             <div>
               <div className="voice-state" aria-live="polite">
@@ -426,7 +427,7 @@ function VoicePlannerCard() {
 
           {result && (
             <div className="voice-result">
-              <div className="voice-state">✅ {result.tasks.length} task{result.tasks.length > 1 ? "s" : ""} added, most important first</div>
+              <div className="voice-state">{result.tasks.length} task{result.tasks.length > 1 ? "s" : ""} added, most important first</div>
               {!result.ai && <div className="ab warn">AI could not be reached, so these were split by simple rules. Check them or try the AI again.</div>}
               <ol>
                 {result.tasks.map((t, i) => {
@@ -462,15 +463,15 @@ function TomorrowPlanCard() {
   const plan = useMemo(() => buildTomorrowPlan(tasks, subjects), [tasks, subjects]);
 
   const SECTIONS = [
-    { key:"high",   label:"🔴 High Priority",   cls:"pri-high"   },
-    { key:"medium", label:"🟡 Medium Priority",  cls:"pri-medium" },
-    { key:"low",    label:"🟢 Low Priority",     cls:"pri-low"    },
+    { key:"high",   label:"High Priority",   cls:"pri-high"   },
+    { key:"medium", label:"Medium Priority",  cls:"pri-medium" },
+    { key:"low",    label:"Low Priority",     cls:"pri-low"    },
   ];
 
   return (
     <div className="tomorrow-section">
-      <h4>📅 Tomorrow's Plan</h4>
-      <div style={{ fontSize:".7rem", color:"var(--muted)", marginBottom:".75rem" }}>
+      <h4>Tomorrow's Plan</h4>
+      <div style={{ fontSize:".78rem", color:"var(--muted)", marginBottom:".75rem" }}>
         {plan.total} pending task{plan.total!==1?"s":""} — auto-organised by priority
       </div>
       {SECTIONS.map(({ key, label, cls }) =>
@@ -509,8 +510,8 @@ function RoutineCard() {
   return (
     <div className="sc">
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:".85rem" }}>
-        <h4 style={{ margin:0 }}>🗓 Smart Routine</h4>
-        <div style={{ display:"flex", alignItems:"center", gap:".4rem", fontSize:".72rem", color:"var(--muted)" }}>
+        <h4 style={{ margin:0 }}>Smart Routine</h4>
+        <div style={{ display:"flex", alignItems:"center", gap:".4rem", fontSize:".78rem", color:"var(--muted)" }}>
           Free time:
           <input
             className="goal-input" type="number" min="1" max="16" value={freeHours}
@@ -528,13 +529,13 @@ function RoutineCard() {
           <div key={i} className={`routine-row${r.isPeak?" routine-peak":""}`}>
             <span className="routine-time">{r.label}</span>
             <span className="routine-task">{r.task.text}</span>
-            {r.isPeak && <span style={{ fontFamily:"var(--mono)", fontSize:".6rem", color:"var(--cyan)", whiteSpace:"nowrap" }}>⚡ peak</span>}
+            {r.isPeak && <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--cyan)", whiteSpace:"nowrap" }}>peak</span>}
             <span className="routine-dur">{r.durationMins}m</span>
           </div>
         ))
       )}
 
-      <div style={{ fontSize:".68rem", color:"var(--muted)", marginTop:".55rem", fontFamily:"var(--mono)" }}>
+      <div style={{ fontSize:".78rem", color:"var(--muted)", marginTop:".55rem", fontFamily:"var(--mono)" }}>
         Peak study hour detected: {peakHour}:00
       </div>
     </div>

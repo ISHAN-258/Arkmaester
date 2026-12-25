@@ -1,3 +1,4 @@
+import Mark from "../common/Mark.jsx";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { useApp } from "../../context/AppContext.jsx";
 import env from "../../config/env.js";
@@ -21,7 +22,7 @@ export default function AIChatPage() {
   const [messages, setMessages] = useState([
     {
       role: "assistant",
-      content: "Hi! I'm Arkmaester AI - your personal study intelligence. Ask me anything about your progress, patterns, or planning.",
+      content: "Hi! I can see your sessions and tasks. Ask me what to do next, or how your week went.",
     },
   ]);
   const [input,   setInput]   = useState("");
@@ -80,7 +81,7 @@ ${contextSummary}`,
         : `Arkmaester encountered an issue: ${data.error || `server returned ${res.status}`}`;
       setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
     } catch {
-      setMessages((prev) => [...prev, { role: "assistant", content: "⚠ Arkmaester lost connection. Check your network and try again." }]);
+      setMessages((prev) => [...prev, { role: "assistant", content: "Arkmaester lost connection. Check your network and try again." }]);
     } finally {
       setLoading(false);
     }
@@ -89,16 +90,16 @@ ${contextSummary}`,
   return (
     <div className="page chat-page">
       <div className="page-header">
-        <h2 className="page-title">AI Study Chat</h2>
-        <p className="page-sub">Ask Arkmaester anything about your progress, planning, or productivity.</p>
+        <h2 className="page-title">Ask</h2>
+        <p className="page-sub">It knows your sessions, tasks and streak. Ask what to do next.</p>
       </div>
 
       {/* Identity banner */}
-      <div className="chat-id" style={{ background:"linear-gradient(135deg, rgba(var(--accent-rgb),.07), rgba(var(--accent2-rgb),.07))", border:"1px solid rgba(var(--accent-rgb),.18)", borderRadius:"var(--r-md)", padding:".85rem 1.15rem", marginBottom:"1.1rem", display:"flex", alignItems:"center", gap:".75rem" }}>
-        <div style={{ width:38, height:38, borderRadius:10, background:"var(--grad-brand)", display:"flex", alignItems:"center", justifyContent:"center", fontWeight:900, color:"#000", flexShrink:0 }}>A</div>
+      <div className="chat-id" style={{ background:"var(--card)", border:"1px solid rgba(var(--accent-rgb),.18)", borderRadius:"var(--r-md)", padding:".85rem 1.15rem", marginBottom:"1.1rem", display:"flex", alignItems:"center", gap:".75rem" }}>
+        <span className="ai-mark"><Mark size={24} /></span>
         <div>
-          <div style={{ fontSize:".75rem", fontWeight:700, marginBottom:".1rem" }}>Arkmaester Intelligence</div>
-          <div style={{ fontSize:".7rem", color:"var(--text2)" }}>Analysing {sessionLog.length} sessions · {tasks.filter(t=>!t.done).length} pending tasks · {streak}-day streak</div>
+          <div style={{ fontSize:".78rem", fontWeight:700, marginBottom:".1rem" }}>What it can see</div>
+          <div style={{ fontSize:".78rem", color:"var(--text2)" }}>{sessionLog.length} sessions · {tasks.filter(t=>!t.done).length} pending tasks · {streak}-day streak</div>
         </div>
       </div>
 
@@ -108,7 +109,7 @@ ${contextSummary}`,
           {messages.map((m, i) => (
             <div key={i} style={{ display:"flex", justifyContent: m.role==="user" ? "flex-end" : "flex-start" }}>
               {m.role === "assistant" && (
-                <div style={{ width:28, height:28, borderRadius:8, background:"var(--grad-brand)", display:"flex", alignItems:"center", justifyContent:"center", fontWeight:900, color:"#000", fontSize:".7rem", flexShrink:0, marginRight:".5rem", alignSelf:"flex-end" }}>A</div>
+                <span className="ai-mark"><Mark size={18} /></span>
               )}
               <div style={{
                 maxWidth:"76%",
@@ -129,7 +130,7 @@ ${contextSummary}`,
 
           {loading && (
             <div style={{ display:"flex", justifyContent:"flex-start", alignItems:"center", gap:".5rem" }}>
-              <div style={{ width:28, height:28, borderRadius:8, background:"var(--grad-brand)", display:"flex", alignItems:"center", justifyContent:"center", fontWeight:900, color:"#000", fontSize:".7rem", flexShrink:0 }}>A</div>
+              <span className="ai-mark"><Mark size={18} /></span>
               <div style={{ background:"var(--bg2)", border:"1px solid var(--border)", borderRadius:"4px 14px 14px 14px", padding:".65rem .95rem", display:"flex", gap:".32rem", alignItems:"center" }}>
                 {[0,1,2].map((i) => (
                   <div key={i} style={{ width:7, height:7, borderRadius:"50%", background:"var(--cyan)", animation:`pulse 1s ${i*.2}s infinite` }} />
@@ -158,10 +159,10 @@ ${contextSummary}`,
 
       {/* Quick prompts */}
       <div className="chat-quick">
-        <div style={{ fontSize:".62rem", color:"var(--muted)", fontFamily:"var(--mono)", letterSpacing:"2px", marginBottom:".52rem" }}>QUICK QUESTIONS</div>
+        <div style={{ fontSize:".78rem", color:"var(--muted)", fontFamily:"var(--mono)", marginBottom:".52rem" }}>QUICK QUESTIONS</div>
         <div style={{ display:"flex", gap:".4rem", flexWrap:"wrap" }}>
           {SUGGESTIONS.map((s) => (
-            <button key={s} className="mb" style={{ fontSize:".72rem", padding:".3rem .7rem" }} onClick={() => send(s)} disabled={loading}>{s}</button>
+            <button key={s} className="mb" style={{ fontSize:".78rem", padding:".3rem .7rem" }} onClick={() => send(s)} disabled={loading}>{s}</button>
           ))}
         </div>
       </div>

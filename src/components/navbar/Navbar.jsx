@@ -3,6 +3,7 @@ import { useState, useCallback, useEffect } from "react";
 import { useApp } from "../../context/AppContext.jsx";
 import { useTheme, THEMES } from "../../hooks/useTheme.js";
 import { fmtTime } from "../../utils/helpers.js";
+import Mark from "../common/Mark.jsx";
 import Icon from "../common/Icon.jsx";
 import { useMode, MODES } from "../../utils/mode.js";
 import { getAuthUser, isOrgAdmin, logOut, refreshMe } from "../../utils/auth.js";
@@ -65,7 +66,7 @@ const NAV_ALL = [
   { id:"revise",   label:"Revise",   icon:"revise", mode:"student" },
   { id:"insights", label:"Insights", icon:"insights", admin:false },
   { id:"history",  label:"History",  icon:"history", admin:false },
-  { id:"chat",     label:"AI Chat",  icon:"chat" },
+  { id:"chat",     label:"Ask",  icon:"chat" },
 ];
 const BOTTOM = { true: ["team", "reports", "notices", "engine", "planner", "chat"], false: ["home", "study", "engine", "planner", "tracker", "report"] };
 
@@ -90,8 +91,8 @@ export default function Navbar({ timerState, onOpenHelp, org, onOrgChange }) {
     <nav className="nav">
       {/* Logo */}
       <div className="nav-logo" onClick={() => goTo(NAV[0].id)}>
-        <div className="nav-logo-mark">A</div>
-        <b>ARK<span>MAESTER</span></b>
+        <Mark size={30} />
+        <b>ARKMaester</b>
       </div>
 
       {/* Desktop links */}
@@ -102,7 +103,7 @@ export default function Navbar({ timerState, onOpenHelp, org, onOrgChange }) {
           </button>
         ))}
         <button className={`timer-pill${running?" running":""}`} onClick={() => goTo("study")} title="Timer">
-          {running ? "▶ " : ""}{fmtTime(tl)}
+          {fmtTime(tl)}
         </button>
         <button className="nav-help-btn" onClick={onOpenHelp} title="How Arkmaester Works" aria-label="How Arkmaester Works">?</button>
         <AccountButton org={org} onOrgChange={onOrgChange} />
@@ -121,7 +122,7 @@ export default function Navbar({ timerState, onOpenHelp, org, onOrgChange }) {
         {NAV.map((item) => (
           <button key={item.id} className={`nav-btn${page===item.id?" active":""}`} onClick={() => goTo(item.id)}><span className="nav-icon" aria-hidden="true"><Icon name={item.icon} /></span><span>{item.label}</span></button>
         ))}
-        <button className={`timer-pill${running?" running":""}`} onClick={() => goTo("study")}>{running ? "▶ " : ""}{fmtTime(tl)}</button>
+        <button className={`timer-pill${running?" running":""}`} onClick={() => goTo("study")}>{fmtTime(tl)}</button>
         <button className="nav-help-btn" onClick={() => { onOpenHelp?.(); setDrawerOpen(false); }} style={{ width:"100%", borderRadius:8, marginTop:".4rem" }}>
           ? How It Works
         </button>

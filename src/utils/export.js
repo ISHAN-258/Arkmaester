@@ -54,7 +54,7 @@ export function fireConfetti(opts = {}) {
   const ctx = canvas.getContext("2d");
   canvas.width = window.innerWidth; canvas.height = window.innerHeight;
   const count  = opts.count || 55;
-  const colors = ["#00e5ff","#00ff88","#ffb300","#a78bfa","#ff6b9d","#fff"];
+  const colors = ["#f4b12e","#e4674f","#74b78a","#8fb4d9","#f4f0e4"];
   const particles = Array.from({ length:count }, () => ({
     x: Math.random()*canvas.width, y: -10,
     w: 6+Math.random()*8, h: 8+Math.random()*12,

@@ -11,7 +11,7 @@ export function SessionToast() {
   const subj = subjects.find((s) => s.id === toast.subjId);
   return (
     <div className="session-toast" onClick={() => setToast(null)}>
-      <h5>🎉 Session Complete!</h5>
+      <h5>Session Complete!</h5>
       <p>
         {subj ? <><span style={{ color:subj.color }}>● </span>{subj.name} · </> : ""}
         {fmtDuration(toast.secs)}
@@ -19,10 +19,10 @@ export function SessionToast() {
       {toast.entry && (
         <button
           className="report-btn"
-          style={{ marginTop:".5rem", fontSize:".68rem", padding:".28rem .65rem" }}
+          style={{ marginTop:".5rem", fontSize:".78rem", padding:".28rem .65rem" }}
           onClick={(e) => { e.stopPropagation(); setReportEntry(toast.entry); setToast(null); }}
         >
-          📊 View Report
+          View Report
         </button>
       )}
     </div>
@@ -42,7 +42,7 @@ export function ReportModal() {
     <div className="modal-bg" onClick={() => setReportEntry(null)}>
       <div className="modal" onClick={(ev) => ev.stopPropagation()}>
         <button className="modal-close" onClick={() => setReportEntry(null)}>✕</button>
-        <h4>📊 Arkmaester Session Report</h4>
+        <h4>Arkmaester Session Report</h4>
 
         {[
           ["Subject",   subj ? subj.name : "Untagged"],
@@ -59,7 +59,7 @@ export function ReportModal() {
 
         {e.notes && (
           <div style={{ marginTop:".75rem" }}>
-            <div style={{ fontSize:".68rem", color:"var(--muted)", fontFamily:"var(--mono)", letterSpacing:"1px", marginBottom:".3rem" }}>NOTES</div>
+            <div style={{ fontSize:".78rem", color:"var(--muted)", fontFamily:"var(--mono)", marginBottom:".3rem" }}>NOTES</div>
             <div className="notes-entry">{e.notes}</div>
           </div>
         )}
@@ -105,7 +105,7 @@ export function NotesModal() {
     <div className="modal-bg" onClick={handleSkip}>
       <div className="modal notes-modal" onClick={(ev) => ev.stopPropagation()}>
         <button className="modal-close" onClick={handleSkip}>✕</button>
-        <h4>📝 Arkmaester — Session Reflection</h4>
+        <h4>Arkmaester — Session Reflection</h4>
         <p style={{ fontSize:".78rem", color:"var(--muted)", marginBottom:".85rem", lineHeight:1.6 }}>
           Arkmaester commends your effort!{subj ? ` Subject: ${subj.name}.` : ""} Take a moment to reflect on this session.
         </p>

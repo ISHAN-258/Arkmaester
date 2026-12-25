@@ -1,3 +1,4 @@
+import Icon from "../common/Icon.jsx";
 import { useMemo } from "react";
 import { useApp } from "../../context/AppContext.jsx";
 import { useAnalytics } from "../../hooks/useAnalytics.js";
@@ -31,8 +32,8 @@ export default function InsightsPage() {
   return (
     <div className="page">
       <div className="page-header">
-        <h2 className="page-title">AI Insights</h2>
-        <p className="page-sub">Personalised productivity intelligence from your study patterns.</p>
+        <h2 className="page-title">Insights</h2>
+        <p className="page-sub">What your own sessions say about how you study.</p>
       </div>
 
       {/* Burnout warning */}
@@ -61,7 +62,7 @@ export default function InsightsPage() {
       <div className="stack-sm" style={{ display:"grid", gridTemplateColumns:"auto 1fr", gap:"1.1rem", marginBottom:"1.1rem" }}>
         {/* Health score ring */}
         <div className="sc" style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:".65rem", padding:"1.25rem 1.5rem" }}>
-          <div style={{ fontSize:".63rem", color:"var(--muted)", fontFamily:"var(--mono)", letterSpacing:"2px", textTransform:"uppercase" }}>Health Score</div>
+          <div style={{ fontSize:".78rem", color:"var(--muted)", fontFamily:"var(--mono)" }}>Health Score</div>
           <div className="health-ring">
             <svg viewBox="0 0 96 96" width="100" height="100">
               <circle cx="48" cy="48" r="42" fill="none" stroke="var(--border)" strokeWidth="7" />
@@ -79,7 +80,7 @@ export default function InsightsPage() {
             </div>
           </div>
           <div style={{ fontWeight:700, fontSize:".82rem", color: healthColor }}>{healthLabel}</div>
-          <div style={{ fontSize:".68rem", color:"var(--muted)", textAlign:"center", lineHeight:1.5 }}>
+          <div style={{ fontSize:".78rem", color:"var(--muted)", textAlign:"center", lineHeight:1.5 }}>
             Streak: {streak} days<br />
             Today: {todayStudiedHrs.toFixed(1)}h<br />
             Distractions: {todayDistractions.length}
@@ -90,7 +91,7 @@ export default function InsightsPage() {
         <div className="cc2">
           <h3>
             Weekly Study Hours
-            <span style={{ fontFamily:"var(--mono)", fontSize:".65rem", color:"var(--cyan)", marginLeft:".6rem" }}>
+            <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--cyan)", marginLeft:".6rem" }}>
               {weeklyStudiedHrs.toFixed(1)}h / {weeklyGoalHrs}h goal
             </span>
           </h3>
@@ -103,7 +104,7 @@ export default function InsightsPage() {
         <div className="insights-grid">
           {insights.map((ins, i) => (
             <div key={i} className={`insight-card ${ins.type}`} style={{ animationDelay:`${i*.07}s` }}>
-              <span className="insight-icon">{ins.icon}</span>
+              <span className="insight-icon"><Icon name={ins.icon} size={18} /></span>
               <span className="insight-text">{ins.text}</span>
             </div>
           ))}
@@ -147,7 +148,7 @@ export default function InsightsPage() {
             {distrTimeline.map((d, i) => (
               <div key={i} className={`distraction-item ${d.type}`}>
                 <span style={{ fontSize:"1rem" }}>
-                  {d.type==="phone" ? "📵" : d.type==="posture" ? "🧍" : "👁"}
+                  <Icon name={d.type==="phone" ? "phone" : d.type==="posture" ? "person" : "tracker"} />
                 </span>
                 <span style={{ flex:1, fontWeight:600, textTransform:"capitalize" }}>{d.type}</span>
                 <span className="distraction-ts">{d.timeStr} · {d.dateStr}</span>
@@ -207,7 +208,7 @@ function FocusHeatmap({ heatmap }) {
           />
         ))}
       </div>
-      <div style={{ display:"flex", gap:".35rem", alignItems:"center", marginTop:".65rem", fontSize:".65rem", color:"var(--muted)" }}>
+      <div style={{ display:"flex", gap:".35rem", alignItems:"center", marginTop:".65rem", fontSize:".78rem", color:"var(--muted)" }}>
         Less
         {[0,1,2,3,4].map((n) => (
           <div key={n} className={`hm-cell hm-${n}`} style={{ width:12, height:12, flexShrink:0 }} />
@@ -240,7 +241,7 @@ function PeakHoursChart({ peakHours }) {
                 }}
                 title={`${hourLabel(h)}: ${Math.round(val/60)}m`}
               />
-              <span style={{ fontFamily:"var(--mono)", fontSize:".48rem", color: isPeak ? "var(--cyan)" : "var(--muted)" }}>
+              <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color: isPeak ? "var(--cyan)" : "var(--muted)" }}>
                 {h % 3 === 0 ? hourLabel(h) : ""}
               </span>
             </div>
@@ -257,7 +258,7 @@ function WeeklySummaryCard({ summary, sessionLog, subjects, totalSessions }) {
     <div className="summary-card">
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:".85rem" }}>
         <div>
-          <div style={{ fontSize:".62rem", color:"var(--muted)", fontFamily:"var(--mono)", marginTop:".15rem" }}>Arkmaester has analysed your patterns.</div>
+          <div style={{ fontSize:".78rem", color:"var(--muted)", fontFamily:"var(--mono)", marginTop:".15rem" }}>Arkmaester has analysed your patterns.</div>
           <h4 style={{ fontWeight:800, fontSize:"1rem", marginTop:".2rem" }}>{summary.rating}</h4>
         </div>
       </div>
@@ -267,7 +268,7 @@ function WeeklySummaryCard({ summary, sessionLog, subjects, totalSessions }) {
         ["Sessions",         summary.sessions],
         ["Best Day",         summary.bestDay],
         ["Top Subject",      summary.topSubject],
-        ["Streak",           `${summary.streak} days 🔥`],
+        ["Streak",           `${summary.streak} days `],
         ["Distractions",     summary.distractions],
       ].map(([l, v]) => (
         <div className="summary-stat" key={l}>
@@ -277,7 +278,7 @@ function WeeklySummaryCard({ summary, sessionLog, subjects, totalSessions }) {
       ))}
 
       <div className="summary-ai-comment">
-        💡 Arkmaester recommends: {summary.aiComment}
+        Arkmaester recommends: {summary.aiComment}
       </div>
     </div>
   );
@@ -311,13 +312,13 @@ export function MonthlyReport({ sessionLog }) {
         <h4 style={{ margin:0 }}>
           {today.toLocaleString("default",{month:"long"})} Report
         </h4>
-        <span style={{ fontFamily:"var(--mono)", fontSize:".72rem", color:"var(--cyan)" }}>
+        <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--cyan)" }}>
           {totalHrs.toFixed(1)}h · {studiedSet.size} days
         </span>
       </div>
       <div style={{ display:"grid", gridTemplateColumns:"repeat(7,1fr)", gap:3, marginBottom:".5rem" }}>
         {["S","M","T","W","T","F","S"].map((d,i) => (
-          <div key={i} style={{ textAlign:"center", fontSize:".52rem", color:"var(--muted)", fontFamily:"var(--mono)", paddingBottom:3 }}>{d}</div>
+          <div key={i} style={{ textAlign:"center", fontSize:".78rem", color:"var(--muted)", fontFamily:"var(--mono)", paddingBottom:3 }}>{d}</div>
         ))}
         {cells.map((c,i) => {
           if (c.pad) return <div key={`p${i}`} className="month-cell pad" />;
@@ -389,7 +390,7 @@ export function SubjectPie({ subjects }) {
               <div className="pie-item" key={s.id}>
                 <span className="pie-dot" style={{ background:s.color }} />
                 <span style={{ flex:1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{s.name}</span>
-                <span style={{ fontFamily:"var(--mono)", fontSize:".7rem", color:"var(--muted)", flexShrink:0 }}>
+                <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--muted)", flexShrink:0 }}>
                   {(s.pct*100).toFixed(0)}%
                 </span>
               </div>

@@ -67,10 +67,10 @@ function createLofi(ac) {
 }
 
 const SOUNDS = {
-  rain:  { label: "🌧 Rain",       desc: "Soft rainfall noise"        },
-  white: { label: "🌀 White Noise", desc: "Flat broadband noise"       },
-  lofi:  { label: "🎵 Lo-Fi Drone", desc: "Ambient chord atmosphere"   },
-  off:   { label: "🔇 Off",         desc: "No ambient sound"           },
+  rain:  { label: "Rain",       desc: "Soft rainfall noise"        },
+  white: { label: "White Noise", desc: "Flat broadband noise"       },
+  lofi:  { label: "Lo-Fi Drone", desc: "Ambient chord atmosphere"   },
+  off:   { label: "Off",         desc: "No ambient sound"           },
 };
 
 export { SOUNDS };

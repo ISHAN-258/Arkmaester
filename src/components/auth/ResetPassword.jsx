@@ -1,3 +1,4 @@
+import Mark from "../common/Mark.jsx";
 import { useState } from "react";
 import { resetPassword } from "../../utils/auth.js";
 
@@ -10,7 +11,7 @@ export default function ResetPassword({ token, onDone }) {
   }
   return (
     <div className="welcome"><div className="welcome-in">
-      <div className="welcome-brand"><span aria-hidden="true">A</span>ARKMaester</div>
+      <div className="welcome-brand"><Mark size={34} />ARKMaester</div>
       {state.ok ? <><h1>Password changed</h1><p>Every device has been logged out. Log in with the new password.</p><button className="btn-p auth-submit" onClick={onDone}>Continue</button></> : (
         <form className="auth-form" onSubmit={submit}>
           <h1>Choose a new password</h1>

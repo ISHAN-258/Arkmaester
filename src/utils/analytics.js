@@ -85,7 +85,7 @@ export function generateInsights({ peakHours, weeklyData, sessionLog, streak, di
     const peakHour = peakHours.indexOf(maxHourSecs);
     const period   = peakHour < 12 ? "morning" : peakHour < 17 ? "afternoon" : "night";
     insights.push({
-      icon: "🕐",
+      icon: "timer",
       text: `Arkmaester has observed: you focus best during the ${period} - peak hour is ${peakHour}:00-${peakHour+1}:00.`,
       type: "positive",
     });
@@ -99,34 +99,34 @@ export function generateInsights({ peakHours, weeklyData, sessionLog, streak, di
   const bestDayIdx = dayTotals.indexOf(Math.max(...dayTotals));
   const dayNames   = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
   if (dayTotals[bestDayIdx] > 0)
-    insights.push({ icon: "📅", text: `Arkmaester notes: your best study day is ${dayNames[bestDayIdx]}.`, type: "positive" });
+    insights.push({ icon: "planner", text: `Arkmaester notes: your best study day is ${dayNames[bestDayIdx]}.`, type: "positive" });
 
   if (streak >= 7)
-    insights.push({ icon: "🔥", text: `Arkmaester notes: ${streak}-day streak! Consistency is your superpower.`, type: "positive" });
+    insights.push({ icon: "revise", text: `Arkmaester notes: ${streak}-day streak! Consistency is your superpower.`, type: "positive" });
   else if (streak === 0)
-    insights.push({ icon: "⚠️", text: "Arkmaester recommends: no study activity today. Start a session to keep your streak alive.", type: "warning" });
+    insights.push({ icon: "notice", text: "Arkmaester recommends: no study activity today. Start a session to keep your streak alive.", type: "warning" });
 
   if (distractionLog.length >= 3) {
     const phoneEvents   = distractionLog.filter((d) => d.type === "phone").length;
     const postureEvents = distractionLog.filter((d) => d.type === "posture").length;
     if (phoneEvents > postureEvents)
-      insights.push({ icon: "📵", text: `Arkmaester recommends: phone distractions are your #1 issue (${phoneEvents} events). Try placing phone face-down.`, type: "warning" });
+      insights.push({ icon: "phone", text: `Arkmaester recommends: phone distractions are your #1 issue (${phoneEvents} events). Try placing phone face-down.`, type: "warning" });
     else if (postureEvents > 0)
-      insights.push({ icon: "🧍", text: "Arkmaester observes: your posture tends to drop after long sessions. Set a 30-min posture reminder.", type: "warning" });
+      insights.push({ icon: "person", text: "Arkmaester observes: your posture tends to drop after long sessions. Set a 30-min posture reminder.", type: "warning" });
   }
 
   const thisWeek = weeklyData.reduce((a, d) => a + d.hours, 0);
   if (thisWeek >= 10)
-    insights.push({ icon: "💪", text: `Arkmaester observes: strong week - ${thisWeek.toFixed(1)}h logged. Keep the momentum.`, type: "positive" });
+    insights.push({ icon: "insights", text: `Arkmaester observes: strong week - ${thisWeek.toFixed(1)}h logged. Keep the momentum.`, type: "positive" });
   else if (thisWeek < 2 && sessionLog.length > 0)
-    insights.push({ icon: "📉", text: `Arkmaester recommends: only ${thisWeek.toFixed(1)}h this week. Try adding one more 25-min session daily.`, type: "warning" });
+    insights.push({ icon: "insights", text: `Arkmaester recommends: only ${thisWeek.toFixed(1)}h this week. Try adding one more 25-min session daily.`, type: "warning" });
 
   const longSessions = sessionLog.filter((e) => e.secs >= 45 * 60);
   if (longSessions.length >= 3)
-    insights.push({ icon: "🧘", text: "Arkmaester notes you often study 45+ min without break. Posture tends to drop - consider shorter pomodoros.", type: "info" });
+    insights.push({ icon: "person", text: "Arkmaester notes you often study 45+ min without break. Posture tends to drop - consider shorter pomodoros.", type: "info" });
 
   if (insights.length === 0)
-    insights.push({ icon: "✨", text: "Arkmaester needs more session data - complete more sessions to unlock personalised AI insights.", type: "info" });
+    insights.push({ icon: "engine", text: "Arkmaester needs more session data - complete more sessions to unlock personalised AI insights.", type: "info" });
 
   return insights;
 }
@@ -195,7 +195,7 @@ export function generateWeeklySummary({ weeklyData, sessionLog, subjects, streak
     topSubject:  topSubj?.name ?? "—",
     streak,
     distractions: distracts,
-    rating:      totalHrs >= 15 ? "🏆 Excellent" : totalHrs >= 8 ? "✅ Good" : totalHrs >= 3 ? "⚠️ Fair" : "📉 Low",
+    rating:      totalHrs >= 15 ? "Excellent" : totalHrs >= 8 ? "Good" : totalHrs >= 3 ? "Fair" : "Low",
     aiComment: totalHrs >= 15
       ? "Arkmaester says: Outstanding consistency! Maintain this rhythm."
       : totalHrs >= 8

@@ -2,10 +2,10 @@ import { useState, useEffect } from "react";
 import { storageGet, storageSet, KEYS } from "../utils/storage.js";
 
 export const THEMES = [
-  { id:"system", label:"🖥 System", cls:null   },
-  { id:"dark",  label:"🌙 Dark",  cls:""      },
-  { id:"oled",  label:"⚫ OLED",  cls:"oled"  },
-  { id:"light", label:"☀ Light", cls:"light" },
+  { id:"system", label:"System", cls:null   },
+  { id:"dark",  label:"Ink",  cls:""      },
+  { id:"oled",  label:"Black",  cls:"oled"  },
+  { id:"light", label:"Paper", cls:"light" },
 ];
 
 const darkQuery = () => (typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null);

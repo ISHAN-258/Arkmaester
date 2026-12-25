@@ -29,7 +29,7 @@ export function schedulePlanningReminder(targetHour = 21, onFire) {
   if (target <= now) target.setDate(target.getDate() + 1); // tomorrow
   const ms = target - now;
   _planningTimer = setTimeout(() => {
-    sendNotif("📋 Plan Tomorrow", "Take 2 minutes to set tomorrow's tasks in Arkmaester.");
+    sendNotif("Plan Tomorrow", "Take 2 minutes to set tomorrow's tasks in Arkmaester.");
     if (typeof onFire === "function") onFire();
     _planningTimer = null;
   }, ms);
@@ -53,7 +53,7 @@ export function scheduleMorningReminder(targetHour = 8, tasks = [], onFire) {
   _morningTimer = setTimeout(() => {
     const count = tasks.length;
     sendNotif(
-      "☀️ Today's Plan Ready",
+      "Today's Plan Ready",
       count > 0 ? `You have ${count} task${count > 1 ? "s" : ""} planned for today.` : "Start your study session!"
     );
     if (typeof onFire === "function") onFire();
