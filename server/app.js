@@ -7,6 +7,8 @@ import studyRoutes from "./routes/study.js";
 import authRoutes from "./routes/auth.js";
 import orgRoutes from "./routes/org.js";
 import reviewRoutes from "./routes/reviews.js";
+import { requestLog } from "./requestLog.js";
+import { dailyBackup } from "./backup.js";
 import { apiHeaders, limit, sameSiteOnly } from "./security.js";
 
 /**
@@ -18,6 +20,7 @@ import { apiHeaders, limit, sameSiteOnly } from "./security.js";
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
+  if (process.env.VERCEL) app.use(requestLog);
   app.use(apiHeaders, sameSiteOnly);
 
   // AI calls cost money: limited per visitor, before the body is even read
@@ -31,11 +34,14 @@ export function createApp() {
   app.use("/api/study", express.json({ limit: "4.5mb" }));
   app.use(express.json({ limit: "1mb" }));
 
-  app.get("/api/health", async (_req, res) => {
+  // The daily cron (vercel.json) adds ?daily=1, which saves a copy of the data. It runs once a day at most.
+  app.get("/api/health", async (req, res) => {
     try {
       const database = await connectDb();
       const ping = await database.command({ ping: 1 });
-      res.json({ ok: true, mongodb: ping.ok === 1 });
+      let backup;
+      if (req.query.daily) backup = await dailyBackup(database, ["users", "appdata", "orgs", "reviews"]).catch((e) => { console.error("[arkmaester] backup:", e.message); return "failed"; });
+      res.json({ ok: true, mongodb: ping.ok === 1, backup });
     } catch (e) {
       console.error("[arkmaester] health:", e.message);      // details stay in the server log
       res.status(503).json({ ok: false, mongodb: false });
