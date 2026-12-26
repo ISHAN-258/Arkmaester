@@ -2,7 +2,11 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// Shown at the bottom of the home page and sent with feedback, so we know which version someone has
+const BUILD = new Date(Date.now() + 5.5 * 36e5).toISOString().slice(2, 16).replace('T', ' ').replaceAll('-', '.')
+
 export default defineConfig({
+  define: { __BUILD__: JSON.stringify(BUILD) },
   server: {
     host: true,
     proxy: {
@@ -17,16 +21,20 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
+        id: '/',
+        start_url: '/',
+        lang: 'en-IN',
+        categories: ['education', 'productivity'],
         name: 'ARKMaester',
-        short_name: 'Arkmaester',
+        short_name: 'ARKMaester',
         description: 'Say your plan, work in focused rounds and turn chapters into notes.',
         theme_color: '#14213b',
         background_color: '#14213b',
         display: 'standalone',
         icons: [
-          { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/am-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/am-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/am-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {

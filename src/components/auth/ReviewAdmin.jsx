@@ -31,19 +31,19 @@ export default function ReviewAdmin({ onClose }) {
     <div className="modal-bg" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="ra-title" style={{ maxWidth: 560 }}>
         <button className="modal-close" onClick={onClose} aria-label="Close">✕</button>
-        <h4 id="ra-title">Review requests</h4>
-        <p className="auth-sub">New reviews wait here. Approve to show them on the home page, or delete.</p>
+        <h4 id="ra-title">Reviews and feedback</h4>
+        <p className="auth-sub">Approve a review to show it on the home page. Problems and ideas are seen only by you.</p>
         {error && <div className="auth-error" role="alert">{error}</div>}
         {list === null && <p className="auth-sub">Loading…</p>}
-        {list && list.length === 0 && !error && <p className="auth-sub">No pending reviews. All clear.</p>}
+        {list && list.length === 0 && !error && <p className="auth-sub">Nothing waiting. All clear.</p>}
         <div style={{ display: "flex", flexDirection: "column", gap: ".7rem" }}>
           {list && list.map((r) => (
             <div key={r.id} className="ra-item">
-              <div className="ra-top"><b>{r.name}</b><span>{"★".repeat(r.rating)}<i>{"★".repeat(5 - r.rating)}</i></span></div>
-              {r.role && <div className="ra-role">{r.role}</div>}
+              <div className="ra-top"><b>{r.name}</b>{r.kind === "review" ? <span>{"★".repeat(r.rating)}<i>{"★".repeat(5 - r.rating)}</i></span> : <span>{r.kind === "idea" ? "Idea" : "Problem"}</span>}</div>
+              {(r.role || r.device) && <div className="ra-role">{r.role || [r.page, r.device, r.build].filter(Boolean).join(", ")}</div>}
               <p>{r.text}</p>
               <div className="ra-actions">
-                <button className="btn-p" onClick={() => act(r.id, "approve")}>Approve</button>
+                {r.kind === "review" && <button className="btn-p" onClick={() => act(r.id, "approve")}>Approve</button>}
                 <button className="btn-o" onClick={() => act(r.id, "delete")}>Delete</button>
                 <small>{r.date ? new Date(r.date).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : ""}</small>
               </div>

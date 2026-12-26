@@ -89,7 +89,7 @@ export default function TimerPage({ timerState }) {
           </div>
 
           {/* Subject picker */}
-          <select
+          <select aria-label="Subject"
             className="subj-picker"
             value={activeSubjId ?? ""}
             onChange={(e) => setActiveSubjId(e.target.value ? +e.target.value : null)}

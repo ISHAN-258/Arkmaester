@@ -63,7 +63,7 @@ export default function Welcome({ onSkip }) {
         <Scene name={t.scene} />
         <h1>{t.title}</h1>
         <p>{t.desc}</p>
-        <div className="tour-dots" aria-label={`Step ${slide + 1} of ${TOUR_STEPS.length}`}>{TOUR_STEPS.map((_, i) => <i key={i} className={i <= slide ? "on" : ""} />)}</div>
+        <div className="tour-dots" role="img" aria-label={`Step ${slide + 1} of ${TOUR_STEPS.length}`}>{TOUR_STEPS.map((_, i) => <i key={i} className={i <= slide ? "on" : ""} />)}</div>
         <div className="welcome-acts">
           <button className="btn-p" onClick={() => (last ? seen() : setSlide(slide + 1))}>{last ? "Get started" : "Next"}</button>
           {!last && <button className="welcome-skip" onClick={seen}>Skip the tour</button>}
@@ -167,7 +167,7 @@ export default function Welcome({ onSkip }) {
   const wide = ["who", "me", "org"].includes(step);
 
   return (
-    <div className="welcome">
+    <main className="welcome">
       <div className={`welcome-in${wide ? " wide" : ""}`}>
         <div className="welcome-brand">
           <Mark size={34} />ARKMaester
@@ -177,6 +177,6 @@ export default function Welcome({ onSkip }) {
         <div className={`turn ${dir.current}`} key={`${step}${form}`}>{body}</div>
         {error && <div className="auth-error" role="alert" style={{ marginTop: "1rem" }}>{error}</div>}
       </div>
-    </div>
+    </main>
   );
 }
