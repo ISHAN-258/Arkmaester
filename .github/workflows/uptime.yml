@@ -1,0 +1,35 @@
+# Opens every site twice an hour. If one is down three times in a row, this run fails and GitHub emails the owner.
+name: uptime
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Open every site
+        run: |
+          bad=0
+          for u in \
+            https://arkmaester.vercel.app/api/health \
+            https://www.ishantripathi.in \
+            https://campusdesk-one-delta.vercel.app \
+            https://orderbot-gamma.vercel.app \
+            https://adda-arcade.vercel.app \
+            https://winter-arc-phi-tawny.vercel.app \
+            https://3ddemo-liard.vercel.app \
+            https://ayush-portfolio-delta-six.vercel.app
+          do
+            ok=no
+            for wait in 0 20 60; do
+              sleep $wait
+              code=$(curl -sL -o /dev/null -m 30 -w '%{http_code}' "$u" || true)
+              case "$code" in 2*) ok=yes; break;; esac
+            done
+            echo "$ok $code $u"
+            [ $ok = yes ] || { echo "::error::$u is down ($code)"; bad=1; }
+          done
+          exit $bad

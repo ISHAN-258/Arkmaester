@@ -9,7 +9,7 @@ const can = () => env.USE_API && !!getAuthUser() && !isOrgAdmin();
 /** Send what this device knows (or nothing) and get what the other one said. null when offline or logged out. */
 export async function live(body = {}, opts = {}) {
   if (!can()) return null;
-  try { const r = await authFetch("/live", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), ...opts }); return r.ok ? await r.json() : null; }
+  try { const r = await authFetch("/live", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000), ...opts }); return r.ok ? await r.json() : null; }
   catch { return null; }
 }
 
