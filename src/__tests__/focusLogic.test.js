@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { FocusJudge } from "../utils/focusLogic.js";
 import { isHandheld } from "../utils/device.js";
 
-const fine = { found: true, posture: 95, focus: 95, phone: false };
+const fine = { found: true, posture: 95, focus: 95 };
 const run = (j, sign, from, secs) => { const said = []; let r; for (let s = from; s < from + secs; s++) { r = j.update({ ...fine, ...sign }, 1e6 + s * 1000); if (r.say) said.push(r.say); } return { said, issue: r.issue }; };
 
 describe("FocusJudge", () => {
@@ -20,9 +20,9 @@ describe("FocusJudge", () => {
     expect(j.update({ ...fine, posture: 30 }, 1e6 + 60000).say).toBe(null);
   });
   it("stays silent about what the person called wrong, but not about the rest", () => {
-    const j = new FocusJudge(); run(j, { phone: true }, 0, 2); j.mute("phone");
-    expect(run(j, { phone: true }, 2, 200)).toEqual({ said: [], issue: null });
-    expect(run(j, { found: false }, 202, 20).said).toEqual(["away"]);
+    const j = new FocusJudge(); run(j, { posture: 30 }, 0, 15); j.mute("posture");
+    expect(run(j, { posture: 30 }, 15, 200)).toEqual({ said: [], issue: null });
+    expect(run(j, { found: false }, 215, 20).said).toEqual(["away"]);
   });
 });
 

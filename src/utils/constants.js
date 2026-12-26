@@ -30,7 +30,7 @@ export const TASK_PRIORITIES = ["high","medium","low"];
 export const FEATURES = [
   { icon:"", title:"Voice Planner", desc:"Speak your tasks naturally. Arkmaester parses your voice into prioritised to-dos instantly." },
   { icon:"", title:"Focus Timer", desc:"Pomodoro system with global timer that persists across all pages. Audio alerts and browser notifications." },
-  { icon:"", title:"Posture Detection", desc:"On a laptop, the camera notices slouching, looking away and picking up the phone." },
+  { icon:"", title:"Posture Detection", desc:"The phone notices when you pick it up. On a laptop, the camera notices slouching and looking away." },
   { icon:"", title:"Smart Scheduling", desc:"AI-powered daily planner auto-organises tasks by priority, detects subjects, and builds your optimal routine." },
   { icon:"", title:"Analytics Dashboard", desc:"28-day heatmap, weekly charts, peak hour analysis, and subject breakdowns all powered by your real data." },
   { icon:"", title:"AI Insights", desc:"Arkmaester analyses your patterns and delivers personalised productivity intelligence and burnout warnings." },

@@ -1,30 +1,45 @@
 import { useEffect } from "react";
 import Icon from "../common/Icon.jsx";
 import { useApp } from "../../context/AppContext.jsx";
+import { usePhoneGuard } from "../../hooks/usePhoneGuard.js";
 import { usePoseDetection, SAY } from "../../hooks/usePoseDetection.js";
 import { isHandheld } from "../../utils/device.js";
 import { fmtTime } from "../../utils/helpers.js";
 
 const color = (v) => (v >= 75 ? "var(--green)" : v >= 50 ? "var(--amber)" : "var(--red)");
-const SHORT = { phone: "Phone in hand", away: "Out of the frame", posture: "Slouching", focus: "Looking away" };
+const SHORT = { away: "Out of the frame", posture: "Slouching", focus: "Looking away" };
 
-export default function TrackerPage() { return isHandheld() ? <LaptopOnly /> : <Tracker />; }
+export default function TrackerPage({ timerState }) { return isHandheld() ? <PhoneDown timer={timerState} /> : <Tracker />; }
 
-function LaptopOnly() {
-  const { setPage } = useApp();
+/** On the phone: it lies on the table, shows the time, and notices when it is picked up. */
+function PhoneDown({ timer }) {
+  const { addDistraction } = useApp();
+  const { tl, mode, running, toggleTimer } = timer;
+  const focusing = running && mode === "focus";
+  const { on, state, count, err, start, stop } = usePhoneGuard({ counting: focusing, onPickup: addDistraction });
+  const go = async () => { if ((await start()) && !running) toggleTimer(); };
+  const say = !running ? "The timer is paused" : mode !== "focus" ? "Break. Use the phone if you like" : state === "placing" ? "Lay the phone flat on the table" : state === "up" ? "Put me back down" : "Lying still. Keep going";
+
+  if (on) return (
+    <div className={`guard ${focusing ? state : "rest"}`}>
+      <p role="status">{say}</p>
+      <strong>{fmtTime(tl)}</strong>
+      <p>{count === 0 ? "Not picked up so far" : count === 1 ? "Picked up once" : `Picked up ${count} times`}</p>
+      <div className="cam-acts"><button onClick={toggleTimer}>{running ? "Pause" : "Go on"}</button><button onClick={stop}>Close</button></div>
+    </div>
+  );
   return (
     <div className="page">
-      <div className="page-header"><h2 className="page-title">Focus Tracker</h2></div>
+      <div className="page-header"><h2 className="page-title">Keep the phone down</h2><p className="page-sub">The phone lies on the table and notices when you pick it up.</p></div>
+      {err && <div className="ab bad" role="alert" style={{ marginBottom: "1rem" }}>{err}</div>}
       <div className="suite-card laptop-only">
-        <h3>This one works on a laptop</h3>
-        <p>It watches how you sit and whether you pick up your phone. It can't do that from the phone in your hand.</p>
         <ol>
-          <li>Open <b>{window.location.host}</b> on your laptop.</li>
-          <li>Sign in with the same account.</li>
-          <li>Open Tracker and start the camera.</li>
+          <li>Press start. Your focus timer runs along.</li>
+          <li>Lay the phone flat on the table, face up or face down.</li>
+          <li>Pick it up for more than 5 seconds and it is counted in your report. A quick look at the time is not.</li>
         </ol>
-        <p>On the phone, start the timer and keep the phone aside.</p>
-        <div className="cam-acts" style={{ marginTop: "1rem" }}><button className="btn-p" onClick={() => setPage("study")}>Open the timer</button></div>
+        <div className="cam-acts"><button className="btn-p" onClick={go}>Start</button></div>
+        <p className="suite-muted" style={{ marginTop: "1rem" }}>Keep this screen open. If you lock the phone, it can't notice anything. The camera tracker for posture works on a laptop, at {window.location.host}.</p>
       </div>
     </div>
   );
@@ -32,7 +47,7 @@ function LaptopOnly() {
 
 function Tracker() {
   const { addDistraction, removeDistraction } = useApp();
-  const { videoRef, active, start, stop, relearn, wrong, met, alert, log, elapsed, state, phoneCheck, err } = usePoseDetection({ onDistraction: addDistraction, onUndo: removeDistraction });
+  const { videoRef, active, start, stop, relearn, wrong, met, alert, log, elapsed, state, err } = usePoseDetection({ onDistraction: addDistraction, onUndo: removeDistraction });
 
   // The screen stays awake while the camera runs
   useEffect(() => {
@@ -55,7 +70,7 @@ function Tracker() {
     <div className="page">
       <div className="page-header">
         <h2 className="page-title">Focus Tracker</h2>
-        <p className="page-sub">Notices slouching, looking away and picking up the phone. Video stays on this laptop.</p>
+        <p className="page-sub">Notices slouching and looking away. Video stays on this laptop.</p>
       </div>
       {err && <div className="ab bad" role="alert" style={{ marginBottom: "1rem" }}>{err}</div>}
 
@@ -81,7 +96,7 @@ function Tracker() {
 
           <Metric label="Posture" value={met.posture} show={on} />
           <Metric label="Facing the screen" value={met.focus} show={on} />
-          <div className="tk-row"><span>Phone</span><b className={met.issue === "phone" ? "bad" : ""}>{!on ? "–" : !phoneCheck ? "Can't check right now" : met.issue === "phone" ? "In your hand" : "Not in your hand"}</b></div>
+          <div className="tk-row"><span>Phone pick-ups</span><b>Open Tracker on your phone and lay it on the table</b></div>
 
           <div>
             <div className="ml" style={{ marginBottom: ".4rem" }}>This session</div>

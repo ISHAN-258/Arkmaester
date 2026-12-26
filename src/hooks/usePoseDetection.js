@@ -1,7 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { loadMediaPipe, inferPose, readPose, isMpReady, isMpFailed } from "../utils/mediapipe.js";
-import { loadPhoneDetector, detectPhones, isPhoneDetectorReady } from "../utils/phoneDetector.js";
-import { PhoneTracker, focusRegion, mergeDetections } from "../utils/phoneLogic.js";
 import { FocusJudge } from "../utils/focusLogic.js";
 import { sfxWarn } from "../utils/audio.js";
 
@@ -10,28 +8,26 @@ const SMOOTH = 4;        // looks that are averaged
 const LEARN = 8;         // looks to learn how this person sits
 const EMPTY = { found: false, posture: null, focus: null, issue: null, learned: 0 };
 export const SAY = {
-  phone:   "Phone in your hand. Put it down for this round.",
   away:    "You are out of the frame.",
   posture: "You have been slouching for a while. Sit up.",
   focus:   "You have been looking away for a while.",
 };
-const COUNTED = new Set(["phone", "posture", "focus"]);   // leaving the desk is not a distraction by itself
+const COUNTED = new Set(["posture", "focus"]);   // leaving the desk is not a distraction by itself
 
 const push = (buf, v) => { buf.push(v); if (buf.length > SMOOTH) buf.shift(); return Math.round(buf.reduce((a, b) => a + b, 0) / buf.length); };
 
 /**
- * Laptop camera: posture, looking away, phone in the hand. Nothing is judged until the pose model has loaded
+ * Laptop camera: posture and looking away. Nothing is judged until the pose model has loaded
  * and the person's own posture is learned; there is no rough guess in between, because it gave false alerts.
  */
 export function usePoseDetection({ onDistraction, onUndo } = {}) {
   const videoRef = useRef(null), stream = useRef(null), canvas = useRef(null), timers = useRef([]), busy = useRef(false), run = useRef(0);
   const learn = useRef([]), base = useRef(null), postures = useRef([]), focuses = useRef([]);
-  const phones = useRef(new PhoneTracker()), judge = useRef(new FocusJudge());
+  const judge = useRef(new FocusJudge());
 
   const [active, setActive] = useState(false);
   const [err, setErr] = useState("");
   const [state, setState] = useState("idle");        // idle | loading | learning | on | failed
-  const [phoneCheck, setPhoneCheck] = useState(false);
   const [met, setMet] = useState(EMPTY);
   const [alert, setAlert] = useState(null);          // { kind, ts }
   const [log, setLog] = useState([]);
@@ -57,14 +53,6 @@ export function usePoseDetection({ onDistraction, onUndo } = {}) {
       return;
     }
 
-    let dets = null;
-    if (isPhoneDetectorReady()) {
-      const full = detectPhones(c, w, h), region = pose.found ? focusRegion(pose.landmarks) : null;
-      const zoom = region ? detectPhones(c, w, h, region) : null;
-      dets = full === null && zoom === null ? null : mergeDetections(full ?? [], zoom ?? []);
-    }
-    const phone = phones.current.update({ detectorAvailable: dets !== null, detections: dets ?? [], landmarks: pose.landmarks }).detected;
-
     // Measured against how this person sat while learning, so a camera at the side is fine too
     let posture = null, focus = null;
     if (pose.ratio !== null) posture = push(postures.current, Math.min(100, Math.max(0, (pose.ratio / base.current.ratio) * 100)));
@@ -72,7 +60,7 @@ export function usePoseDetection({ onDistraction, onUndo } = {}) {
     if (pose.found) focus = push(focuses.current, Math.max(0, 100 - Math.abs(pose.yaw - base.current.yaw) * 55));
     else focuses.current = [];
 
-    const { issue, say } = judge.current.update({ found: pose.found, posture, focus, phone });
+    const { issue, say } = judge.current.update({ found: pose.found, posture, focus });
     setMet({ found: pose.found, posture, focus, issue, learned: 100 });
     if (say) {
       const ts = Date.now();
@@ -92,7 +80,7 @@ export function usePoseDetection({ onDistraction, onUndo } = {}) {
     if (videoRef.current) videoRef.current.srcObject = null;
   }, []);
 
-  const relearn = useCallback(() => { learn.current = []; base.current = null; postures.current = []; focuses.current = []; phones.current.reset(); setAlert(null); setMet(EMPTY); setState("learning"); }, []);
+  const relearn = useCallback(() => { learn.current = []; base.current = null; postures.current = []; focuses.current = []; setAlert(null); setMet(EMPTY); setState("learning"); }, []);
 
   const start = useCallback(async () => {
     release(); setErr("");
@@ -115,9 +103,6 @@ export function usePoseDetection({ onDistraction, onUndo } = {}) {
       setInterval(async () => { if (busy.current) return; busy.current = true; try { await lookRef.current(); } catch (e) { console.warn("Tracker look failed:", e); } finally { busy.current = false; } }, EVERY_MS),
       setInterval(() => setElapsed((n) => n + 1), 1000),
     ];
-    // Order matters: both libraries use a global "Module", and the phone detector only works if it loads first.
-    const ok = await loadPhoneDetector().catch(() => false);
-    setPhoneCheck(ok);
     loadMediaPipe(() => {}, () => { if (id === run.current) setState("failed"); });
   }, [release, relearn]);
 
@@ -136,5 +121,5 @@ export function usePoseDetection({ onDistraction, onUndo } = {}) {
 
   // An alert is shown only while it is still true
   const shown = alert && met.issue === alert.kind ? alert : null;
-  return { videoRef, active, start, stop, relearn, wrong, met, alert: shown, log, elapsed, state, phoneCheck, err };
+  return { videoRef, active, start, stop, relearn, wrong, met, alert: shown, log, elapsed, state, err };
 }

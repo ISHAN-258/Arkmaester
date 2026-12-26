@@ -92,7 +92,7 @@ function InnerApp() {
         {org?.admin && page === "notices" && <NoticesPage org={org} reload={reloadOrg} />}
         {org === null && ["team", "reports", "notices"].includes(page) && <div className="page"><div className="suite-card empty"><h3>Your organisation could not be loaded</h3><p>Check your internet and try again.</p><button className="btn-p" onClick={reloadOrg}>Try again</button></div></div>}
         {page === "study"    && <TimerPage timerState={timerState} />}
-        {page === "tracker"  && <TrackerPage />}
+        {page === "tracker"  && <TrackerPage timerState={timerState} />}
         {page === "planner"  && <PlannerPage />}
         {page === "insights" && <InsightsPage />}
         {page === "history"  && <HistoryPage />}

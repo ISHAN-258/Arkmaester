@@ -1,5 +1,4 @@
 // ── MediaPipe — BlazePose (posture + focus) ───────────────────────────────
-// Phone detection now lives in phoneDetector.js / phoneLogic.js
 
 // ── Singleton state ───────────────────────────────────────────────────────
 let mpPose      = null;

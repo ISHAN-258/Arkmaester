@@ -163,21 +163,21 @@ export function AppProvider({ children }) {
   }, []);
 
   // ── Distraction log ───────────────────────────────────────────────────────
-  const addDistraction = useCallback((event) => {
-    setDistractionLog((prev) => {
-      const next = [...prev, { ...event, id: Date.now() }];
-      void storageSet(KEYS.DISTRACTION_LOG, next);
-      return next;
-    });
+  // Phone and laptop can both add to it at the same time, so each change is made on the newest saved list
+  const distractionSave = useRef(Promise.resolve());
+  const saveDistractions = useCallback((change) => {
+    distractionSave.current = distractionSave.current.then(async () => { const list = await storageGet(KEYS.DISTRACTION_LOG, []); await storageSet(KEYS.DISTRACTION_LOG, change(Array.isArray(list) ? list : [])); }).catch(() => {});
   }, []);
+  const addDistraction = useCallback((event) => {
+    const item = { ...event, id: Date.now() };
+    setDistractionLog((prev) => [...prev, item]);
+    saveDistractions((list) => [...list, item]);
+  }, [saveDistractions]);
   /** The person says an alert was wrong: it must not count in their report. */
   const removeDistraction = useCallback((ts) => {
-    setDistractionLog((prev) => {
-      const next = prev.filter((d) => d.ts !== ts);
-      void storageSet(KEYS.DISTRACTION_LOG, next);
-      return next;
-    });
-  }, []);
+    setDistractionLog((prev) => prev.filter((d) => d.ts !== ts));
+    saveDistractions((list) => list.filter((d) => d.ts !== ts));
+  }, [saveDistractions]);
 
   // ── Derived / computed ────────────────────────────────────────────────────
   const subjectsWithHours = useMemo(

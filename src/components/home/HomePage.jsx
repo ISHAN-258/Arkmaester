@@ -17,7 +17,7 @@ export default function HomePage({ org, onOpenHelp }) {
   const next = tasks.filter((t) => !t.done).sort((a, b) => (rank[a.priority] ?? 1) - (rank[b.priority] ?? 1)).slice(0, 5);
   const quick = [
     ["engine", office ? "Read a document" : "Notes from a chapter", "engine"], office ? ["meeting", "Meeting to tasks", "meeting"] : ["revise", "Revise flashcards", "revise"],
-    ["planner", "Plan by voice", "planner"], isHandheld() ? ["study", "Focus timer", "timer"] : ["tracker", "Focus tracker", "tracker"],
+    ["planner", "Plan by voice", "planner"], isHandheld() ? ["tracker", "Keep the phone down", "phone"] : ["tracker", "Focus tracker", "tracker"],
   ];
   return (
     <div className="page home">
