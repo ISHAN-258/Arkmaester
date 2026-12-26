@@ -32,7 +32,7 @@ import { useMode }    from "./utils/mode.js";
 import { SessionToast, ReportModal, NotesModal } from "./components/modals/SessionModals.jsx";
 
 function LoadingScreen() {
-  return <div className="loading" role="status" aria-label="Loading"><Mark size={64} /><i /></div>;
+  return <div className="loading" role="status" aria-label="Loading"><Mark size={72} /><i /></div>;
 }
 
 function InnerApp() {

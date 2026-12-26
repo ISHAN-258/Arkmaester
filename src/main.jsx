@@ -1,3 +1,4 @@
+import Splash from "./components/common/Splash.jsx";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -25,6 +26,6 @@ startUpdates();
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <App />
+    <><Splash /><App /></>
   </StrictMode>
 );
