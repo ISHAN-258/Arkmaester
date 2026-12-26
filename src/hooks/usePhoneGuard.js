@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { PhoneGuard } from "../utils/phoneGuard.js";
 import { sfxWarn } from "../utils/audio.js";
 
-/** @param counting true only while a focus round is running: a break is a break. */
+/** @param counting () => true only while a focus round is running: a break is a break. */
 export function usePhoneGuard({ counting, onPickup }) {
   const [on, setOn] = useState(false), [state, setState] = useState("placing"), [count, setCount] = useState(0), [err, setErr] = useState("");
   const guard = useRef(new PhoneGuard()), live = useRef({});
@@ -12,14 +12,14 @@ export function usePhoneGuard({ counting, onPickup }) {
     if (!on) return;
     const g = guard.current; g.reset();
     let lock, over = false, heard = false;
-    const pickup = () => { if (!live.current.counting) return; setCount((n) => n + 1); live.current.onPickup?.({ type: "phone", ts: Date.now() }); };
+    const pickup = () => { if (!live.current.counting()) return; setCount((n) => n + 1); live.current.onPickup?.({ type: "phone", ts: Date.now() }); };
     const move = (e) => {
       const a = e.accelerationIncludingGravity;
       if (a?.z == null) return;
       heard = true;
       const { state: s, event } = g.push(a);
       setState(s);
-      if (event === "lifted" && live.current.counting) { sfxWarn(); navigator.vibrate?.([120, 80, 120]); }
+      if (event === "lifted" && live.current.counting()) { sfxWarn(); navigator.vibrate?.([120, 80, 120]); }
       if (event === "counted") pickup();
     };
     const wake = () => navigator.wakeLock?.request("screen").then((l) => { if (over) l.release(); else lock = l; }, () => {});

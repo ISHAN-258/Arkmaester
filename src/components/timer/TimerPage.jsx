@@ -6,12 +6,14 @@ import GoalCard from "./GoalCard.jsx";
 import PomoSettings from "./PomoSettings.jsx";
 import AmbientPanel from "./AmbientPanel.jsx";
 import ShortcutsCard from "./ShortcutsCard.jsx";
+import { isHandheld } from "../../utils/device.js";
+import { getAuthUser } from "../../utils/auth.js";
 import { fmtTime, fmtDuration } from "../../utils/helpers.js";
 import { generateBreakSuggestion } from "../../utils/analytics.js";
 
 const PRIORITY_COLORS = { high:"var(--red)", medium:"var(--amber)", low:"var(--cyan)" };
 
-export default function TimerPage({ timerState }) {
+export default function TimerPage({ timerState, phone }) {
   const {
     tasks, addTask, togTask, delTask,
     subjects, activeSubjId, setActiveSubjId,
@@ -87,6 +89,10 @@ export default function TimerPage({ timerState }) {
             <button className="bti prim" onClick={toggleTimer} aria-label={running ? "Pause" : "Start"}><Icon name={running ? "pause" : "play"} size={24} /></button>
             <button className="bti" onClick={skipMode} title="Skip" aria-label="Skip"><Icon name="skip" size={19} /></button>
           </div>
+
+          {running && mode === "focus" && !isHandheld() && getAuthUser() && (
+            <p className="phone-line"><Icon name="phone" size={18} />{phone ? `Phone ${phone.state === "up" ? "is in your hand" : phone.state === "down" ? "is lying still" : "is joined"}. Picked up ${phone.count === 1 ? "once" : `${phone.count} times`}.` : "Open ArkMaester on your phone and lay it on the table. It joins this round by itself."}</p>
+          )}
 
           {/* Subject picker */}
           <select aria-label="Subject"

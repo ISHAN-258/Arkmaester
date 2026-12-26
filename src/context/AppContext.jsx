@@ -173,6 +173,8 @@ export function AppProvider({ children }) {
     setDistractionLog((prev) => [...prev, item]);
     saveDistractions((list) => [...list, item]);
   }, [saveDistractions]);
+  /** The phone may have added to it from the other side. */
+  const reloadDistractions = useCallback(() => { storageGet(KEYS.DISTRACTION_LOG, []).then((l) => Array.isArray(l) && setDistractionLog(l)); }, []);
   /** The person says an alert was wrong: it must not count in their report. */
   const removeDistraction = useCallback((ts) => {
     setDistractionLog((prev) => prev.filter((d) => d.ts !== ts));
@@ -229,7 +231,7 @@ export function AppProvider({ children }) {
     clearSessionLog, updateSessionNotes,
     handleSessionComplete,
     toggleDay,
-    addDistraction, removeDistraction,
+    addDistraction, removeDistraction, reloadDistractions,
     setActiveSubjId,
     showToast, setToast, setReportEntry, setNotesModal,
   }), [
@@ -244,7 +246,7 @@ export function AppProvider({ children }) {
     addTask, addTasks, togTask, delTask, updateTask, setTasks,
     saveSubjects, updateSubject, deleteSubject, addSubject,
     clearSessionLog, updateSessionNotes,
-    handleSessionComplete, toggleDay, addDistraction, removeDistraction,
+    handleSessionComplete, toggleDay, addDistraction, removeDistraction, reloadDistractions,
     setActiveSubjId, showToast, setToast, setReportEntry, setNotesModal,
   ]);
 

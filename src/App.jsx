@@ -2,6 +2,7 @@ import UpdateBar from "./components/common/UpdateBar.jsx";
 import { useEffect, useState } from "react";
 import { AppProvider, useApp } from "./context/AppContext.jsx";
 import { useTimer } from "./hooks/useTimer.js";
+import { useLaptopSide, usePhoneWait } from "./hooks/useLive.js";
 import { useNotifications } from "./hooks/useNotifications.js";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts.js";
 import { storageGet, storageSet, KEYS } from "./utils/storage.js";
@@ -36,7 +37,7 @@ function LoadingScreen() {
 }
 
 function InnerApp() {
-  const { page, setPage, pomoMins, activeSubjId, handleSessionComplete, tasks, loaded } = useApp();
+  const { page, setPage, pomoMins, activeSubjId, handleSessionComplete, tasks, loaded, reloadDistractions } = useApp();
   const { askPermission, startSchedulers } = useNotifications();
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
@@ -46,6 +47,9 @@ function InnerApp() {
   const [picked, setPicked] = useState("");
   const [joining, setJoining] = useState(() => (getAuthUser() && !isOrgAdmin() ? pendingJoin.get() : ""));
   const timerState = useTimer({ pomoMins, activeSubjId, onSessionComplete: handleSessionComplete });
+
+  const phone = useLaptopSide(timerState, reloadDistractions);
+  usePhoneWait({ page, setPage, ready: loaded });
 
   useKeyboardShortcuts({ timerState, setPage });
 
@@ -83,6 +87,7 @@ function InnerApp() {
 
       <Navbar timerState={timerState} onOpenHelp={() => setShowHelp(true)} org={org} onOrgChange={reloadOrg} />
       <UpdateBar />
+      {phone?.state === "up" && timerState.running && timerState.mode === "focus" && <div className="update-bar phone-up" role="alert"><span>Your phone is in your hand. Put it back on the table.</span></div>}
       <Notices />
 
       <main>
@@ -91,8 +96,8 @@ function InnerApp() {
         {org?.admin && page === "reports" && <MemberReports org={org} picked={picked} setPicked={setPicked} />}
         {org?.admin && page === "notices" && <NoticesPage org={org} reload={reloadOrg} />}
         {org === null && ["team", "reports", "notices"].includes(page) && <div className="page"><div className="suite-card empty"><h3>Your organisation could not be loaded</h3><p>Check your internet and try again.</p><button className="btn-p" onClick={reloadOrg}>Try again</button></div></div>}
-        {page === "study"    && <TimerPage timerState={timerState} />}
-        {page === "tracker"  && <TrackerPage timerState={timerState} />}
+        {page === "study"    && <TimerPage timerState={timerState} phone={phone} />}
+        {page === "tracker"  && <TrackerPage timerState={timerState} phone={phone} />}
         {page === "planner"  && <PlannerPage />}
         {page === "insights" && <InsightsPage />}
         {page === "history"  && <HistoryPage />}

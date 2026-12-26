@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Icon from "../common/Icon.jsx";
 import { useApp } from "../../context/AppContext.jsx";
 import { usePhoneGuard } from "../../hooks/usePhoneGuard.js";
+import { auto, live as askLaptop, usePhoneSide } from "../../hooks/useLive.js";
 import { usePoseDetection, SAY } from "../../hooks/usePoseDetection.js";
 import { isHandheld } from "../../utils/device.js";
 import { fmtTime } from "../../utils/helpers.js";
@@ -9,32 +10,49 @@ import { fmtTime } from "../../utils/helpers.js";
 const color = (v) => (v >= 75 ? "var(--green)" : v >= 50 ? "var(--amber)" : "var(--red)");
 const SHORT = { away: "Out of the frame", posture: "Slouching", focus: "Looking away" };
 
-export default function TrackerPage({ timerState }) { return isHandheld() ? <PhoneDown timer={timerState} /> : <Tracker />; }
+export default function TrackerPage({ timerState, phone }) { return isHandheld() ? <PhoneDown timer={timerState} /> : <Tracker phone={phone} />; }
 
 /** On the phone: it lies on the table, shows the time, and notices when it is picked up. */
 function PhoneDown({ timer }) {
   const { addDistraction } = useApp();
-  const { tl, mode, running, toggleTimer } = timer;
+  const live = useRef(false);
+  const guard = usePhoneGuard({ counting: () => live.current, onPickup: addDistraction });
+  const { on, state, count, err, start, stop } = guard;
+  const laptop = usePhoneSide({ on, state, count });
+  // The laptop's round comes first. Then this phone's own timer stands still, so a round is never saved twice.
+  const { tl, mode, running } = laptop ? { tl: laptop.left, mode: laptop.mode, running: laptop.running } : timer;
   const focusing = running && mode === "focus";
-  const { on, state, count, err, start, stop } = usePhoneGuard({ counting: focusing, onPickup: addDistraction });
-  const go = async () => { if ((await start()) && !running) toggleTimer(); };
-  const say = !running ? "The timer is paused" : mode !== "focus" ? "Break. Use the phone if you like" : state === "placing" ? "Lay the phone flat on the table" : state === "up" ? "Put me back down" : "Lying still. Keep going";
+  useEffect(() => { live.current = focusing; }, [focusing]);
+  const { running: ownRunning, resetTimer, toggleTimer } = timer;
+  useEffect(() => { if (laptop && ownRunning) resetTimer(); }, [laptop, ownRunning, resetTimer]);
+
+  const [joining, setJoining] = useState(false);
+  const go = useCallback(async () => {
+    if (!(await start())) return;
+    const t = (await askLaptop())?.timer;
+    if (!t?.running && !ownRunning) toggleTimer();
+  }, [start, ownRunning, toggleTimer]);
+  useEffect(() => { if (!auto.go) return; auto.go = false; setJoining(true); start(); }, [start]);
+  const close = () => { auto.closed(); setJoining(false); stop(); };
+  const say = !running ? (laptop ? "Waiting for the timer on your laptop" : "The timer is paused") : mode !== "focus" ? "Break. Use the phone if you like" : state === "placing" ? "Lay the phone flat on the table" : state === "up" ? "Put me back down" : "Lying still. Keep going";
 
   if (on) return (
     <div className={`guard ${focusing ? state : "rest"}`}>
       <p role="status">{say}</p>
       <strong>{fmtTime(tl)}</strong>
+      {laptop && <p>With your laptop</p>}
       <p>{count === 0 ? "Not picked up so far" : count === 1 ? "Picked up once" : `Picked up ${count} times`}</p>
-      <div className="cam-acts"><button onClick={toggleTimer}>{running ? "Pause" : "Go on"}</button><button onClick={stop}>Close</button></div>
+      <div className="cam-acts">{!laptop && <button onClick={toggleTimer}>{running ? "Pause" : "Go on"}</button>}<button onClick={close}>Close</button></div>
     </div>
   );
   return (
     <div className="page">
       <div className="page-header"><h2 className="page-title">Keep the phone down</h2><p className="page-sub">The phone lies on the table and notices when you pick it up.</p></div>
-      {err && <div className="ab bad" role="alert" style={{ marginBottom: "1rem" }}>{err}</div>}
+      {joining ? <div className="ab warn" role="status" style={{ marginBottom: "1rem" }}>A round is running on your laptop. Press Start to join it.</div>
+        : err && <div className="ab bad" role="alert" style={{ marginBottom: "1rem" }}>{err}</div>}
       <div className="suite-card laptop-only">
         <ol>
-          <li>Press start. Your focus timer runs along.</li>
+          <li>Press Start. Your focus timer runs along. If you started a round on your laptop, the phone joins that one.</li>
           <li>Lay the phone flat on the table, face up or face down.</li>
           <li>Pick it up for more than 5 seconds and it is counted in your report. A quick look at the time is not.</li>
         </ol>
@@ -45,7 +63,7 @@ function PhoneDown({ timer }) {
   );
 }
 
-function Tracker() {
+function Tracker({ phone }) {
   const { addDistraction, removeDistraction } = useApp();
   const { videoRef, active, start, stop, relearn, wrong, met, alert, log, elapsed, state, err } = usePoseDetection({ onDistraction: addDistraction, onUndo: removeDistraction });
 
@@ -96,7 +114,7 @@ function Tracker() {
 
           <Metric label="Posture" value={met.posture} show={on} />
           <Metric label="Facing the screen" value={met.focus} show={on} />
-          <div className="tk-row"><span>Phone pick-ups</span><b>Open Tracker on your phone and lay it on the table</b></div>
+          <div className="tk-row"><span>Phone pick-ups</span><b className={phone?.state === "up" ? "bad" : ""}>{phone ? `${phone.count}${phone.state === "up" ? ", in your hand now" : ""}` : "Start the timer here and open the app on your phone"}</b></div>
 
           <div>
             <div className="ml" style={{ marginBottom: ".4rem" }}>This session</div>

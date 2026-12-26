@@ -6,6 +6,7 @@ import planRoutes from "./routes/plan.js";
 import studyRoutes from "./routes/study.js";
 import authRoutes from "./routes/auth.js";
 import orgRoutes from "./routes/org.js";
+import liveRoutes from "./routes/live.js";
 import reviewRoutes from "./routes/reviews.js";
 import { requestLog } from "./requestLog.js";
 import { dailyBackup } from "./backup.js";
@@ -72,6 +73,11 @@ export function createApp() {
     try { await connectDb(); next(); }
     catch (e) { console.error("[arkmaester] MongoDB connection failed:", e.message); res.status(503).json({ error: "Your organisation cannot be reached right now." }); }
   }, orgRoutes);
+
+  app.use("/api/live", async (_req, res, next) => {
+    try { await connectDb(); next(); }
+    catch (e) { console.error("[arkmaester] MongoDB connection failed:", e.message); res.status(503).json({ error: "Not available right now." }); }
+  }, liveRoutes);
 
   app.use("/api/reviews", async (_req, res, next) => {
     try {
