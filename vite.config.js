@@ -32,9 +32,9 @@ export default defineConfig({
         background_color: '#14213b',
         display: 'standalone',
         icons: [
-          { src: '/am2-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/am2-512.png', sizes: '512x512', type: 'image/png' },
-          { src: '/am2-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/am3-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/am3-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/am3-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
