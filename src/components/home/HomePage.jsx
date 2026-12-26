@@ -1,6 +1,7 @@
 import { useApp } from "../../context/AppContext.jsx";
 import { getAuthUser } from "../../utils/auth.js";
 import { useMode } from "../../utils/mode.js";
+import { isHandheld } from "../../utils/device.js";
 import Icon from "../common/Icon.jsx";
 import Feedback from "./Feedback.jsx";
 import Reviews from "../landing/Reviews.jsx";
@@ -16,7 +17,7 @@ export default function HomePage({ org, onOpenHelp }) {
   const next = tasks.filter((t) => !t.done).sort((a, b) => (rank[a.priority] ?? 1) - (rank[b.priority] ?? 1)).slice(0, 5);
   const quick = [
     ["engine", office ? "Read a document" : "Notes from a chapter", "engine"], office ? ["meeting", "Meeting to tasks", "meeting"] : ["revise", "Revise flashcards", "revise"],
-    ["planner", "Plan by voice", "planner"], ["tracker", "Focus tracker", "tracker"],
+    ["planner", "Plan by voice", "planner"], isHandheld() ? ["study", "Focus timer", "timer"] : ["tracker", "Focus tracker", "tracker"],
   ];
   return (
     <div className="page home">

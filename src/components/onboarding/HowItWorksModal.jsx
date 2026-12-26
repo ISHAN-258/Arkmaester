@@ -3,7 +3,7 @@ const FLOW = [
   ["mic", "Say your day", "Open Planner and speak. The tasks are written down for you."],
   ["planner", "See what comes first", "The most important task is on top. Change it if you disagree."],
   ["timer", "Work in rounds", "25 minutes of work, 5 minutes of rest. Pick your subject before you start."],
-  ["tracker", "Keep the phone away", "The camera notices slouching and the phone. The video stays on your device."],
+  ["tracker", "Keep the phone away", "On a laptop, the camera notices slouching and the phone. The video stays on your device."],
   ["revise", "Revise before you forget", "Flashcards come back just when you are about to forget them."],
   ["report", "Look at your week", "Hours, subjects and distractions. Share it with a parent or your office."],
 ];

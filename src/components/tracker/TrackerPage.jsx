@@ -1,289 +1,106 @@
-import Icon from "../common/Icon.jsx";
 import { useEffect } from "react";
+import Icon from "../common/Icon.jsx";
 import { useApp } from "../../context/AppContext.jsx";
-import { usePoseDetection } from "../../hooks/usePoseDetection.js";
+import { usePoseDetection, SAY } from "../../hooks/usePoseDetection.js";
+import { isHandheld } from "../../utils/device.js";
 import { fmtTime } from "../../utils/helpers.js";
 
-const scoreColor = (v) => v >= 75 ? "var(--green)" : v >= 50 ? "var(--amber)" : "var(--red)";
+const color = (v) => (v >= 75 ? "var(--green)" : v >= 50 ? "var(--amber)" : "var(--red)");
+const SHORT = { phone: "Phone in hand", away: "Out of the frame", posture: "Slouching", focus: "Looking away" };
 
-export default function TrackerPage() {
-  const { addDistraction } = useApp();
-  const {
-    videoRef, active, start, stop, recalibrate,
-    met, alert, log, elapsed, fb,
-    modelStatus, phoneStatus, err, isCalibrating,
-  } = usePoseDetection({ onDistraction: addDistraction });
+export default function TrackerPage() { return isHandheld() ? <LaptopOnly /> : <Tracker />; }
 
-  const postureScore = met.found ? met.p : 0;
-  const focusScore   = met.found ? met.f : 0;
-  const phoneScore   = met.phoneScore ?? 0;
-  const ok = (v) => (!met.found ? "" : v >= 70 ? "good" : v >= 50 ? "mid" : "bad");
+function LaptopOnly() {
+  const { setPage } = useApp();
+  return (
+    <div className="page">
+      <div className="page-header"><h2 className="page-title">Focus Tracker</h2></div>
+      <div className="suite-card laptop-only">
+        <h3>This one works on a laptop</h3>
+        <p>It watches how you sit and whether you pick up your phone. It can't do that from the phone in your hand.</p>
+        <ol>
+          <li>Open <b>{window.location.host}</b> on your laptop.</li>
+          <li>Sign in with the same account.</li>
+          <li>Open Tracker and start the camera.</li>
+        </ol>
+        <p>On the phone, start the timer and keep the phone aside.</p>
+        <div className="cam-acts" style={{ marginTop: "1rem" }}><button className="btn-p" onClick={() => setPage("study")}>Open the timer</button></div>
+      </div>
+    </div>
+  );
+}
 
-  // On a phone the camera takes the whole screen while it runs, and the screen stays awake
+function Tracker() {
+  const { addDistraction, removeDistraction } = useApp();
+  const { videoRef, active, start, stop, relearn, wrong, met, alert, log, elapsed, state, phoneCheck, err } = usePoseDetection({ onDistraction: addDistraction, onUndo: removeDistraction });
+
+  // The screen stays awake while the camera runs
   useEffect(() => {
     if (!active) return;
     let lock, over = false;
     const wake = () => navigator.wakeLock?.request("screen").then((l) => { if (over) l.release(); else lock = l; }, () => {});
     const back = () => { if (document.visibilityState === "visible") wake(); };
     wake(); document.addEventListener("visibilitychange", back);
-    document.documentElement.classList.add("cam-live");
-    return () => { over = true; lock?.release?.(); document.removeEventListener("visibilitychange", back); document.documentElement.classList.remove("cam-live"); };
+    return () => { over = true; lock?.release?.(); document.removeEventListener("visibilitychange", back); };
   }, [active]);
+
+  const on = state === "on";
+  const status = !active ? "Camera is off"
+    : state === "loading" ? "Getting ready. The first time can take a minute."
+    : state === "failed" ? "The tracker could not load. Check your internet and reload the page."
+    : state === "learning" ? (met.found ? `Sit the way you want to sit. Learning ${met.learned}%` : "Sit so that your head and both shoulders show")
+    : !met.found ? "I can't see you" : met.issue ? SHORT[met.issue] : "All good";
 
   return (
     <div className="page">
       <div className="page-header">
         <h2 className="page-title">Focus Tracker</h2>
-        <p className="page-sub">
-          Notices slouching, looking away and picking up the phone. Video stays on this device.
-        </p>
+        <p className="page-sub">Notices slouching, looking away and picking up the phone. Video stays on this laptop.</p>
       </div>
+      {err && <div className="ab bad" role="alert" style={{ marginBottom: "1rem" }}>{err}</div>}
 
-      {err && <div className="ab bad" style={{ marginBottom:"1rem" }}>{err}</div>}
-
-      {/* Calibration banner */}
-      {active && isCalibrating && (
-        <div className="nb cam-note" style={{ marginBottom:"1rem", background:"rgba(255,183,0,.08)", borderColor:"rgba(255,183,0,.3)", color:"var(--amber)", flexDirection:"column", alignItems:"flex-start" }}>
-          <span>Calibrating baseline — sit in your best upright posture ({met.calibProgress ?? 0}%)</span>
-          <div style={{ width:"100%", height:4, background:"rgba(255,183,0,.2)", borderRadius:2, marginTop:".45rem" }}>
-            <div style={{ width:`${met.calibProgress ?? 0}%`, height:"100%", background:"var(--amber)", borderRadius:2, transition:"width .4s var(--ease)" }} />
-          </div>
-        </div>
-      )}
-
-      {active && met.calibrated && !isCalibrating && (
-        <div className="nb cam-note" style={{ marginBottom:"1rem" }}>
-          <span>Baseline calibrated — Arkmaester is monitoring your posture</span>
-          <button onClick={recalibrate}>Recalibrate</button>
-        </div>
-      )}
-
-      <div className={`tracker-layout${active ? " on" : ""}`}>
-        {/* Camera feed */}
+      <div className="tracker-layout">
         <div className="cam-card">
           <div className="cam-feed">
             <video ref={videoRef} playsInline muted style={{ display: active ? "block" : "none" }} />
-
-            {/* Face bounding box */}
-            {active && fb && (
-              <div className="fbox" style={{
-                left:`${(1 - fb.l - fb.w)*100}%`, top:`${fb.t*100}%`,
-                width:`${fb.w*100}%`, height:`${fb.h*100}%`,
-                borderColor: isCalibrating ? "var(--amber)"
-                  : met.phoneDetected ? "var(--red)"
-                  : postureScore >= 70 ? "var(--green)"
-                  : postureScore >= 50 ? "var(--amber)"
-                  : "var(--red)",
-                boxShadow: met.phoneDetected ? "0 0 16px rgba(255,69,96,.4)" : "none",
-              }} />
-            )}
-
-            {/* Phone bounding box (video is mirrored, so flip x) */}
-            {active && met.phoneBox && (
-              <div className="fbox" style={{
-                left:`${(1 - met.phoneBox.l - met.phoneBox.w)*100}%`, top:`${met.phoneBox.t*100}%`,
-                width:`${met.phoneBox.w*100}%`, height:`${met.phoneBox.h*100}%`,
-                borderColor: met.phoneDetected ? "var(--red)" : "var(--amber)",
-                borderStyle: met.phoneDetected ? "solid" : "dashed",
-              }} />
-            )}
-
-            {/* Phone detected overlay */}
-            {active && met.phoneDetected && (
-              <div style={{ position:"absolute", top:10, left:"50%", transform:"translateX(-50%)", background:"rgba(255,69,96,.85)", color:"#fff", fontFamily:"var(--mono)", fontSize:".78rem", padding:".3rem .75rem", borderRadius:4, whiteSpace:"nowrap", animation:"pulse 1s infinite" }}>
-                PHONE DETECTED ({phoneScore}%)
-              </div>
-            )}
-
-            {active && (
-              <div className="cam-overlay">
-                <div className="cc tl" /><div className="cc tr" />
-                <div className="cc bl" /><div className="cc br" />
-                {isCalibrating && (
-                  <div style={{ position:"absolute", bottom:10, left:"50%", transform:"translateX(-50%)", fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--amber)", background:"rgba(0,0,0,.75)", padding:".28rem .65rem", borderRadius:4, whiteSpace:"nowrap" }}>
-                    CALIBRATING {met.calibProgress ?? 0}%
-                  </div>
-                )}
-              </div>
-            )}
-
             {!active && (
               <div className="cam-ph">
                 <div className="icon"><Icon name="camera" size={44} /></div>
-                <span>Keep the phone or laptop in front of you, at face height.</span>
-                <span style={{ fontSize:".78rem", textAlign:"center", maxWidth:200 }}>
-                  Sit straight for the first few seconds so it learns your posture.
-                </span>
+                <span>Sit where the camera sees your head and shoulders. It takes a few seconds to learn how you sit.</span>
                 <button className="btn-p cam-start" onClick={start}>Start camera</button>
               </div>
             )}
           </div>
-
-          {active && (
-            <div className="hud">
-              <div className="hud-top">
-                <strong>{fmtTime(elapsed)}</strong>
-                <span>{isCalibrating ? `Sit straight, learning your posture ${met.calibProgress ?? 0}%` : met.found ? "Watching your focus" : "Come into the frame"}</span>
-              </div>
-              <div className="hud-end">
-                {(met.phoneDetected || alert) && <div className={`hud-alert ${met.phoneDetected ? "bad" : alert.type}`} role="status">{met.phoneDetected ? "Put the phone down" : alert.msg}</div>}
-                <div className="hud-stats">
-                  <div className={ok(postureScore)}><b>{met.found ? postureScore : "–"}</b><small>Posture</small></div>
-                  <div className={ok(focusScore)}><b>{met.found ? focusScore : "–"}</b><small>Focus</small></div>
-                  <div className={met.phoneDetected ? "bad" : "good"}><b>{met.phoneDetected ? "Yes" : "No"}</b><small>Phone in hand</small></div>
-                </div>
-                <div className="hud-acts">
-                  {met.calibrated && !isCalibrating && <button onClick={recalibrate}>Learn posture again</button>}
-                  <button className="stop" onClick={stop}>Stop</button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Status bar */}
-          <div className="cam-bar">
-            <div style={{ display:"flex", alignItems:"center", gap:".4rem", fontSize:".78rem", flexWrap:"wrap" }}>
-              <span className={`sdot${active ? (met.found ? " live" : " warn") : ""}`} />
-              <span>
-                {!active ? "Camera off"
-                  : isCalibrating ? "Calibrating baseline…"
-                  : met.found ? "Pose detected"
-                  : "No pose found"}
-              </span>
-              {/* Model status badges */}
-              {modelStatus === "loading"   && <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--amber)" }}>BlazePose loading…</span>}
-              {modelStatus === "ready"     && <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--green)" }}>BlazePose ✓</span>}
-              {modelStatus === "fallback"  && <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--amber)" }}>Fallback mode</span>}
-              {phoneStatus === "loading"  && <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--amber)" }}>Phone detector loading…</span>}
-              {phoneStatus === "ready"    && <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--green)" }}>Phone detector ✓</span>}
-              {phoneStatus === "fallback" && <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--muted)" }}>Pose-only fallback</span>}
-            </div>
-            <div style={{ display:"flex", gap:".4rem" }}>
-              {active && met.calibrated && !isCalibrating && (
-                <button className="bsm" onClick={recalibrate}>Recal</button>
-              )}
-              {active
-                ? <button className="cb stop" onClick={stop}>■ Stop</button>
-                : <button className="cb" onClick={start}>Start</button>
-              }
-            </div>
-          </div>
+          {active && <div className="cam-acts"><button className="btn-o" onClick={relearn} disabled={!on}>Learn posture again</button><button className="btn-p" onClick={stop}>Stop</button></div>}
         </div>
 
-        {/* Metrics panel */}
         <div className="met-card">
-          {/* Elapsed */}
-          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-            <span style={{ fontSize:".78rem", color:"var(--muted)", fontFamily:"var(--mono)" }}>Session Elapsed</span>
-            <span style={{ fontFamily:"var(--mono)", fontSize:".9rem", color:"var(--cyan)" }}>{fmtTime(elapsed)}</span>
-          </div>
+          <div><div className="tk-time">{fmtTime(elapsed)}</div><div className="tk-state" role="status">{status}</div></div>
 
-          <Metric label="Posture Score"  value={postureScore} found={met.found} />
-          <Metric label="Focus Score"    value={focusScore}   found={met.found} />
+          {alert && <div className="tk-alert" role="alert"><b>{SAY[alert.kind]}</b><button className="btn-o" onClick={wrong}>That's wrong</button></div>}
 
-          {/* Phone confidence bar */}
+          <Metric label="Posture" value={met.posture} show={on} />
+          <Metric label="Facing the screen" value={met.focus} show={on} />
+          <div className="tk-row"><span>Phone</span><b className={met.issue === "phone" ? "bad" : ""}>{!on ? "–" : !phoneCheck ? "Can't check right now" : met.issue === "phone" ? "In your hand" : "Not in your hand"}</b></div>
+
           <div>
-            <div className="mh">
-              <span className="ml">Phone Detection</span>
-              <span className="mv" style={{ color: phoneScore >= 50 ? "var(--red)" : "var(--green)", fontSize:"1.1rem" }}>
-                {active ? `${phoneScore}%` : "—"}
-              </span>
-            </div>
-            <div className="mbar">
-              <div className="mbf" style={{ width:`${active ? phoneScore : 0}%`, background: phoneScore >= 50 ? "var(--red)" : phoneScore >= 30 ? "var(--amber)" : "var(--green)" }} />
-            </div>
-            <div style={{ fontSize:".78rem", color:"var(--muted)", fontFamily:"var(--mono)", marginTop:".22rem" }}>
-              {phoneStatus === "ready"
-                ? (met.phoneBox
-                    ? (met.phoneInHand === false ? "Phone visible, but away from your hands" : "Phone seen near your hands")
-                    : "Object detector: no phone in view")
-                : "Fallback: raised-hand-near-face estimate (less accurate)"}
-            </div>
+            <div className="ml" style={{ marginBottom: ".4rem" }}>This session</div>
+            {log.length === 0 ? <p className="log-empty">Nothing to report.</p>
+              : <div className="alog">{log.map((e) => <div key={e.ts} className="tk-row"><span>{SHORT[e.kind]}</span><b>{new Date(e.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</b></div>)}</div>}
           </div>
-
-          {/* Ear symmetry indicator */}
-          {met.found && met.earSymmetry !== null && (
-            <div>
-              <div className="mh">
-                <span className="ml">Ear Symmetry (Focus signal)</span>
-                <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color: met.earSymmetry > 0.7 ? "var(--green)" : "var(--amber)" }}>
-                  {(met.earSymmetry * 100).toFixed(0)}%
-                </span>
-              </div>
-              <div className="mbar">
-                <div className="mbf" style={{ width:`${met.earSymmetry * 100}%`, background: met.earSymmetry > 0.7 ? "var(--green)" : "var(--amber)" }} />
-              </div>
-              <div style={{ fontSize:".78rem", color:"var(--muted)", fontFamily:"var(--mono)", marginTop:".22rem" }}>
-                100% = facing screen · low = head turned away
-              </div>
-            </div>
-          )}
-
-          {/* Status badges */}
-          <div style={{ display:"flex", gap:".5rem", flexWrap:"wrap" }}>
-            <Badge active={met.phoneDetected}            onLabel={`Phone (${phoneScore}%)`} offLabel="No phone" danger />
-            <Badge active={met.found && met.p < 55}     onLabel="Slouching"              offLabel="Upright"   danger />
-            <Badge active={met.calibrated}               onLabel="Calibrated"             offLabel="Not calibrated" />
-          </div>
-
-          {/* Alert box */}
-          {alert && (
-            <div className={`ab ${alert.type}`}>
-              <span>{alert.msg}</span>
-            </div>
-          )}
-
-          {/* Activity log */}
-          <div>
-            <div style={{ fontSize:".78rem", color:"var(--muted)", fontFamily:"var(--mono)", marginBottom:".38rem" }}>
-              Activity Log
-            </div>
-            {log.length === 0
-              ? <p className="log-empty">No events yet.</p>
-              : (
-                <div className="alog">
-                  {log.map((e, i) => (
-                    <div key={i} className={`ali ${e.type}`}>
-                      <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", marginRight:".45rem", opacity:.7 }}>{e.ts}</span>
-                      {e.msg}
-                    </div>
-                  ))}
-                </div>
-              )
-            }
-          </div>
+          <p className="suite-muted">The camera can be mistaken. Press “That's wrong” and it stops saying it for this session, and it won't count in your report.</p>
         </div>
       </div>
     </div>
   );
 }
 
-function Metric({ label, value, found }) {
-  const col = found ? scoreColor(value) : "var(--muted)";
+function Metric({ label, value, show: on }) {
+  const show = on && value !== null;
   return (
     <div>
-      <div className="mh">
-        <span className="ml">{label}</span>
-        <span className="mv" style={{ color:col, fontSize:"1.1rem" }}>{found ? `${value}%` : "—"}</span>
-      </div>
-      <div className="mbar">
-        <div className="mbf" style={{ width: found ? `${value}%` : "0%", background:col }} />
-      </div>
-    </div>
-  );
-}
-
-function Badge({ active, icon, onLabel, offLabel, danger }) {
-  return (
-    <div style={{
-      padding:".3rem .65rem", borderRadius:4, fontSize:".78rem",
-      border:`1px solid ${active && danger ? "rgba(255,69,96,.4)" : active ? "rgba(0,232,150,.3)" : "var(--border)"}`,
-      color: active && danger ? "var(--red)" : active ? "var(--green)" : "var(--muted)",
-      background: active && danger ? "rgba(255,69,96,.06)" : "transparent",
-      fontFamily:"var(--mono)", display:"flex", alignItems:"center", gap:".35rem",
-      transition:"all .2s",
-    }}>
-      {icon} {active ? onLabel : offLabel}
+      <div className="mh"><span className="ml">{label}</span><span className="mv" style={{ color: show ? color(value) : "var(--muted)", fontSize: "1.1rem" }}>{show ? `${value}%` : "–"}</span></div>
+      <div className="mbar"><div className="mbf" style={{ width: show ? `${value}%` : 0, background: color(value) }} /></div>
     </div>
   );
 }

@@ -68,7 +68,7 @@ const NAV_ALL = [
   { id:"history",  label:"History",  icon:"history", admin:false },
   { id:"chat",     label:"Ask",  icon:"chat" },
 ];
-const BOTTOM = { true: ["team", "reports", "notices", "engine", "planner", "chat"], false: ["home", "study", "engine", "planner", "tracker", "report"] };
+const BOTTOM = { true: ["team", "reports", "notices", "engine", "planner", "chat"], false: ["home", "study", "engine", "planner", "revise", "meeting", "report"] };
 
 /** Everyone sees only their own version: student or office, member or admin. */
 const navFor = (mode, admin) => NAV_ALL

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  normalizeDetections, handNearBox, poseOnlyEvidence, PhoneTracker,
+  normalizeDetections, handNearBox, PhoneTracker,
   isPlausiblePhone, focusRegion, mapFromRegion, mergeDetections, iou,
 } from "../utils/phoneLogic.js";
 
@@ -85,8 +85,8 @@ describe("PhoneTracker with the object detector", () => {
     const farBox = { l: 0.05, t: 0.05, w: 0.1, h: 0.15 }; // top-left corner, hands are far away
     let a, b;
     for (let i = 0; i < 3; i++) {
-      a = near.update({ detectorAvailable: true, detections: [phoneDet(0.5)], landmarks: heldPose });
-      b = far.update({ detectorAvailable: true, detections: [phoneDet(0.5, farBox)], landmarks: pose() });
+      a = near.update({ detectorAvailable: true, detections: [phoneDet(0.7)], landmarks: heldPose });
+      b = far.update({ detectorAvailable: true, detections: [phoneDet(0.7, farBox)], landmarks: pose() });
     }
     expect(b.inHand).toBe(false);
     expect(a.score).toBeGreaterThan(b.score);
@@ -111,35 +111,21 @@ describe("PhoneTracker with the object detector", () => {
     expect(r.detected).toBe(true);
   });
 
-  it("pose-only guess can never trigger while the detector is working", () => {
+  it("never alerts for a phone lying away from the hands, however clear it is", () => {
     const t = new PhoneTracker();
-    const handToFace = pose({
-      16: { x: 0.52, y: 0.32, visibility: 0.95 },
-      14: { x: 0.45, y: 0.55, visibility: 0.95 },
-    });
-    expect(poseOnlyEvidence(handToFace)).toBeGreaterThan(0.5);
-    for (let i = 0; i < 20; i++) t.update({ detectorAvailable: true, detections: [], landmarks: handToFace });
+    for (let i = 0; i < 30; i++) t.update({ detectorAvailable: true, detections: [phoneDet(0.95, { l: 0.05, t: 0.05, w: 0.1, h: 0.15 })], landmarks: pose() });
     expect(t.detected).toBe(false);
   });
-});
 
-describe("PhoneTracker fallback (detector could not load)", () => {
-  it("can still flag a sustained raised-hand-near-face pose, but not a single frame", () => {
-    const handToFace = pose({
-      16: { x: 0.52, y: 0.32, visibility: 0.95 },
-      14: { x: 0.45, y: 0.55, visibility: 0.95 },
-    });
-    const t = new PhoneTracker();
-    let r = t.update({ detectorAvailable: false, landmarks: handToFace });
-    expect(r.detected).toBe(false);
-    for (let i = 0; i < 6; i++) r = t.update({ detectorAvailable: false, landmarks: handToFace });
-    expect(r.detected).toBe(true);
-    expect(r.source).toBe("pose-only");
-  });
-  it("does nothing for a relaxed pose", () => {
-    const t = new PhoneTracker();
-    for (let i = 0; i < 10; i++) t.update({ detectorAvailable: false, landmarks: pose() });
-    expect(t.detected).toBe(false);
+  it("a hand at the face is never a phone, with or without the detector", () => {
+    const handToFace = pose({ 16: { x: 0.52, y: 0.32, visibility: 0.95 }, 14: { x: 0.45, y: 0.55, visibility: 0.95 } });
+    for (const detectorAvailable of [true, false]) {
+      const t = new PhoneTracker();
+      let r;
+      for (let i = 0; i < 30; i++) r = t.update({ detectorAvailable, landmarks: handToFace });
+      expect(r.detected).toBe(false);
+      expect(r.score).toBe(0);
+    }
   });
 });
 
@@ -153,7 +139,7 @@ describe("Update 4: tilt, voting and zoom", () => {
 
   it("one missed frame during the first seconds no longer resets confirmation", () => {
     const t = new PhoneTracker();
-    const seq = [0.75, 0.75, null, 0.75];               // hit, hit, miss, hit
+    const seq = [0.75, 0.75, null, 0.75, 0.75];
     let r;
     for (const s of seq) r = t.update({ detectorAvailable: true, detections: s ? [phoneDet(s)] : [], landmarks: heldPose });
     expect(r.detected).toBe(true);

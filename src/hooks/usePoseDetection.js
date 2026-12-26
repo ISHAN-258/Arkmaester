@@ -1,365 +1,140 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import {
-  loadMediaPipe, inferPose, parsePoseResult,
-  analyzeFrameFallback, isMpReady, isMpFailed,
-} from "../utils/mediapipe.js";
-import {
-  loadPhoneDetector, detectPhones,
-  isPhoneDetectorReady, isPhoneDetectorFailed, getPhoneDetectorError,
-} from "../utils/phoneDetector.js";
+import { loadMediaPipe, inferPose, readPose, isMpReady, isMpFailed } from "../utils/mediapipe.js";
+import { loadPhoneDetector, detectPhones, isPhoneDetectorReady } from "../utils/phoneDetector.js";
 import { PhoneTracker, focusRegion, mergeDetections } from "../utils/phoneLogic.js";
+import { FocusJudge } from "../utils/focusLogic.js";
 import { sfxWarn } from "../utils/audio.js";
 
-// ── Constants ─────────────────────────────────────────────────────────────
-// One analysis per second (was every 3 s, which made alerts feel very late).
-// "Consecutive" counts below are therefore roughly seconds.
-const SNAP_INTERVAL_MS   = 1000;
-const ALERT_COOLDOWN_MS  = 8000;
-const POSTURE_CONSEC     = 5;   // ~5 s of bad posture before alerting
-const FOCUS_CONSEC       = 5;   // ~5 s of looking away before alerting
-const NOFACE_CONSEC      = 6;   // ~6 s with nobody in view before alerting
-const SMOOTH_WINDOW      = 4;
-const CALIBRATION_FRAMES = 8;   // ~8 s calibration (was ~24 s)
+const EVERY_MS = 1000;   // one look per second
+const SMOOTH = 4;        // looks that are averaged
+const LEARN = 8;         // looks to learn how this person sits
+const EMPTY = { found: false, posture: null, focus: null, issue: null, learned: 0 };
+export const SAY = {
+  phone:   "Phone in your hand. Put it down for this round.",
+  away:    "You are out of the frame.",
+  posture: "You have been slouching for a while. Sit up.",
+  focus:   "You have been looking away for a while.",
+};
+const COUNTED = new Set(["phone", "posture", "focus"]);   // leaving the desk is not a distraction by itself
+
+const push = (buf, v) => { buf.push(v); if (buf.length > SMOOTH) buf.shift(); return Math.round(buf.reduce((a, b) => a + b, 0) / buf.length); };
 
 /**
- * Rolling average — smooths jittery per-frame values.
+ * Laptop camera: posture, looking away, phone in the hand. Nothing is judged until the pose model has loaded
+ * and the person's own posture is learned; there is no rough guess in between, because it gave false alerts.
  */
-class RollingAvg {
-  constructor(size) { this.size = size; this.buf = []; }
-  push(v)  { this.buf.push(v); if (this.buf.length > this.size) this.buf.shift(); }
-  get avg() { return this.buf.length ? this.buf.reduce((a,b)=>a+b,0)/this.buf.length : null; }
-  reset()  { this.buf = []; }
-}
+export function usePoseDetection({ onDistraction, onUndo } = {}) {
+  const videoRef = useRef(null), stream = useRef(null), canvas = useRef(null), timers = useRef([]), busy = useRef(false), run = useRef(0);
+  const learn = useRef([]), base = useRef(null), postures = useRef([]), focuses = useRef([]);
+  const phones = useRef(new PhoneTracker()), judge = useRef(new FocusJudge());
 
-export function usePoseDetection({ onDistraction } = {}) {
-  // DOM refs
-  const videoRef    = useRef(null);
-  const streamRef   = useRef(null);
-  const infCanvas   = useRef(null);
-  const fbCanvas    = useRef(null);
+  const [active, setActive] = useState(false);
+  const [err, setErr] = useState("");
+  const [state, setState] = useState("idle");        // idle | loading | learning | on | failed
+  const [phoneCheck, setPhoneCheck] = useState(false);
+  const [met, setMet] = useState(EMPTY);
+  const [alert, setAlert] = useState(null);          // { kind, ts }
+  const [log, setLog] = useState([]);
+  const [elapsed, setElapsed] = useState(0);
 
-  // Loop refs
-  const intervalRef = useRef(null);
-  const elapsedRef  = useRef(null);
-  const lastAlertTs = useRef(0);
-  const consecutive = useRef({ slouch:0, focus:0, phone:0, noface:0 });
-  const busy        = useRef(false);
+  const look = useCallback(async () => {
+    const v = videoRef.current, id = run.current;
+    if (!v || v.readyState < 2 || !v.videoWidth || !isMpReady() || isMpFailed()) return;
+    const c = canvas.current ??= document.createElement("canvas");
+    const w = c.width = v.videoWidth, h = c.height = v.videoHeight;
+    c.getContext("2d").drawImage(v, 0, 0, w, h);
 
-  // Calibration
-  const calibFrames = useRef([]);
-  const baseline    = useRef(null);
-  const calibrating = useRef(false);
+    const raw = await inferPose(c);
+    if (!raw || id !== run.current) return;                       // no answer from the model is not "nobody there"
+    const pose = readPose(raw);
 
-  // Smoothing
-  const postureAvg  = useRef(new RollingAvg(SMOOTH_WINDOW));
-  const focusAvg    = useRef(new RollingAvg(SMOOTH_WINDOW));
-  const phoneTracker = useRef(new PhoneTracker());
-
-  // State
-  const [active,        setActive]        = useState(false);
-  const [err,           setErr]           = useState("");
-  const [modelStatus,   setModelStatus]   = useState("idle");
-  const [phoneStatus, setPhoneStatus] = useState("idle"); // idle | loading | ready | fallback
-  const [met,           setMet]           = useState({
-    f:0, p:0, found:false,
-    phoneScore:0, phoneDetected:false, phoneBox:null, phoneInHand:null, phoneSource:"none", phoneRaw:0,
-    calibrated:false, calibProgress:0,
-    earSymmetry:null,
-  });
-  const [alert,         setAlert]         = useState(null);
-  const [log,           setLog]           = useState([]);
-  const [elapsed,       setElapsed]       = useState(0);
-  const [fb,            setFb]            = useState(null);
-  const [isCalibrating, setIsCalibrating] = useState(false);
-
-  // ── Helpers ───────────────────────────────────────────────────────────
-  const addLog = useCallback((type, msg) => {
-    const ts = new Date().toLocaleTimeString([], { hour:"2-digit", minute:"2-digit", second:"2-digit" });
-    setLog((l) => [{ type, msg, ts }, ...l].slice(0, 25));
-  }, []);
-
-  const triggerAlert = useCallback((type, msg, distractionType) => {
-    const now = Date.now();
-    if (now - lastAlertTs.current < ALERT_COOLDOWN_MS) return;
-    lastAlertTs.current = now;
-    sfxWarn();
-    setAlert({ type, msg });
-    addLog(type, msg);
-    if (distractionType) onDistraction?.({ type: distractionType, ts: now });
-  }, [addLog, onDistraction]);
-
-  // ── Core snapshot ─────────────────────────────────────────────────────
-  const runSnapshotInner = useCallback(async () => {
-    const v = videoRef.current;
-    if (!v || v.readyState < 2 || !v.videoWidth) return;
-
-    // Lazy-init canvases
-    if (!infCanvas.current) infCanvas.current = document.createElement("canvas");
-    if (!fbCanvas.current)  fbCanvas.current  = document.createElement("canvas");
-
-    // Draw current frame to canvas
-    const w = v.videoWidth, h = v.videoHeight;
-    infCanvas.current.width = w; infCanvas.current.height = h;
-    infCanvas.current.getContext("2d").drawImage(v, 0, 0, w, h);
-
-    // ── BlazePose inference ──────────────────────────────────────────
-    let poseRaw;
-    if (isMpReady() && !isMpFailed()) {
-      try {
-        poseRaw = parsePoseResult(await inferPose(infCanvas.current), w, h);
-      } catch {
-        poseRaw = analyzeFrameFallback(v, fbCanvas.current);
-      }
-    } else {
-      poseRaw = analyzeFrameFallback(v, fbCanvas.current);
+    if (base.current === null) {
+      setState("learning");
+      if (pose.ratio !== null) learn.current.push(pose);
+      const all = learn.current, n = all.length, mid = (k) => all.map((q) => q[k]).sort((a, b) => a - b)[n >> 1];
+      setMet({ ...EMPTY, found: pose.ratio !== null, learned: Math.round((n / LEARN) * 100) });
+      if (n >= LEARN) { base.current = { ratio: Math.max(0.05, mid("ratio")), yaw: mid("yaw") }; setState("on"); }
+      return;
     }
 
-    // ── Phone detection (real object detector + temporal confirmation) ──
-    // Two passes: the whole frame, plus a zoomed crop around face + hands where a phone would be.
-    let phoneDets = null;
+    let dets = null;
     if (isPhoneDetectorReady()) {
-      const full = detectPhones(infCanvas.current, w, h);
-      const region = poseRaw.found ? focusRegion(poseRaw.landmarks) : null;
-      const zoom = region ? detectPhones(infCanvas.current, w, h, region) : null;
-      phoneDets = full === null && zoom === null ? null : mergeDetections(full ?? [], zoom ?? []);
+      const full = detectPhones(c, w, h), region = pose.found ? focusRegion(pose.landmarks) : null;
+      const zoom = region ? detectPhones(c, w, h, region) : null;
+      dets = full === null && zoom === null ? null : mergeDetections(full ?? [], zoom ?? []);
     }
-    const phone = phoneTracker.current.update({
-      detectorAvailable: phoneDets !== null,
-      detections: phoneDets ?? [],
-      landmarks: poseRaw.landmarks,
-    });
-    const smoothPhone   = phone.score;
-    const phoneDetected = phone.detected;
-    const phoneInfo = {
-      phoneScore: smoothPhone, phoneDetected,
-      phoneBox: phone.box, phoneInHand: phone.inHand, phoneSource: phone.source, phoneRaw: phone.rawScore,
-    };
+    const phone = phones.current.update({ detectorAvailable: dets !== null, detections: dets ?? [], landmarks: pose.landmarks }).detected;
 
-    // ── No face found ────────────────────────────────────────────────
-    if (!poseRaw.found) {
-      consecutive.current.slouch = 0;
-      consecutive.current.focus  = 0;
-      consecutive.current.noface++;
-      postureAvg.current.push(0);
-      focusAvg.current.push(0);
-      setFb(null);
-      setMet((m) => ({ ...m, found:false, f:0, p:0, ...phoneInfo }));
-      if (phoneDetected) {
-        consecutive.current.phone++;
-        if (consecutive.current.phone >= 1)
-          triggerAlert("bad", `Phone detected (${smoothPhone}%) — put it away and focus!`, "phone");
-      } else {
-        consecutive.current.phone = 0;
-        if (consecutive.current.noface >= NOFACE_CONSEC)
-          triggerAlert("bad", "Arkmaester can't detect you — are you still there?", null);
-      }
-      return;
+    // Measured against how this person sat while learning, so a camera at the side is fine too
+    let posture = null, focus = null;
+    if (pose.ratio !== null) posture = push(postures.current, Math.min(100, Math.max(0, (pose.ratio / base.current.ratio) * 100)));
+    else postures.current = [];                                  // can't see it: start fresh later, and say nothing now
+    if (pose.found) focus = push(focuses.current, Math.max(0, 100 - Math.abs(pose.yaw - base.current.yaw) * 55));
+    else focuses.current = [];
+
+    const { issue, say } = judge.current.update({ found: pose.found, posture, focus, phone });
+    setMet({ found: pose.found, posture, focus, issue, learned: 100 });
+    if (say) {
+      const ts = Date.now();
+      sfxWarn();
+      setAlert({ kind: say, ts });
+      setLog((l) => [{ kind: say, ts }, ...l].slice(0, 25));
+      if (COUNTED.has(say)) onDistraction?.({ type: say, ts });
     }
+  }, [onDistraction]);
+  const lookRef = useRef(look);
+  useEffect(() => { lookRef.current = look; }, [look]);
 
-    consecutive.current.noface = 0;
-
-    // ── Calibration phase ────────────────────────────────────────────
-    if (calibrating.current && !baseline.current) {
-      const ratio = poseRaw._calibRatio ?? poseRaw.postScore / 100;
-      calibFrames.current.push(ratio);
-      const prog = Math.min(100, Math.round((calibFrames.current.length / CALIBRATION_FRAMES) * 100));
-      setMet((m) => ({ ...m, found:true, calibrated:false, calibProgress:prog, ...phoneInfo }));
-
-      if (calibFrames.current.length >= CALIBRATION_FRAMES) {
-        baseline.current = calibFrames.current.reduce((a,b)=>a+b,0) / calibFrames.current.length;
-        calibrating.current = false;
-        setIsCalibrating(false);
-        addLog("good", `Baseline set (ratio: ${baseline.current.toFixed(3)})`);
-        setAlert({ type:"good", msg:"Baseline calibrated! Arkmaester now knows your posture." });
-      }
-      return;
-    }
-
-    // ── Adaptive posture score ────────────────────────────────────────
-    let postScore = poseRaw.postScore;
-    if (baseline.current) {
-      const ratio = poseRaw._calibRatio ?? poseRaw.postScore / 100;
-      postScore   = Math.round(Math.min(100, Math.max(0, (ratio / baseline.current) * 100)));
-    }
-
-    // ── Focus score — ear symmetry ────────────────────────────────────
-    const focScore = poseRaw.focScore; // already computed in parsePoseResult
-
-    // Push to rolling averages
-    postureAvg.current.push(postScore);
-    focusAvg.current.push(focScore);
-    const smoothPost = Math.round(postureAvg.current.avg ?? postScore);
-    const smoothFoc  = Math.round(focusAvg.current.avg  ?? focScore);
-
-    // Update UI state
-    setFb(poseRaw.faceBox ?? null);
-    setMet({
-      f: smoothFoc,
-      p: smoothPost,
-      found: true,
-      ...phoneInfo,
-      calibrated:     !!baseline.current,
-      calibProgress:  100,
-      angleDeg:       poseRaw.shoulderAngleDeg,
-      earSymmetry:    poseRaw._earSymmetry,
-    });
-
-    // ── Alert logic ───────────────────────────────────────────────────
-    // The phone tracker already confirms over several frames, so one frame is enough here.
-    if (phoneDetected) {
-      consecutive.current.phone++;
-      consecutive.current.slouch = 0;
-      consecutive.current.focus  = 0;
-      triggerAlert("bad", `Phone detected (${smoothPhone}%) — put it away and focus!`, "phone");
-    } else if (smoothPost < (baseline.current ? 65 : 50)) {
-      consecutive.current.slouch++;
-      consecutive.current.phone = 0;
-      consecutive.current.focus = 0;
-      if (consecutive.current.slouch >= POSTURE_CONSEC)
-        triggerAlert("warn", `Posture drop (${smoothPost}%) — sit upright!`, "posture");
-    } else if (smoothFoc < 50) {
-      consecutive.current.focus++;
-      consecutive.current.slouch = 0;
-      consecutive.current.phone  = 0;
-      if (consecutive.current.focus >= FOCUS_CONSEC)
-        triggerAlert("warn", "Focus drift detected — face the screen again.", "focus");
-    } else {
-      consecutive.current.slouch = 0;
-      consecutive.current.focus  = 0;
-      consecutive.current.phone  = 0;
-      const now = Date.now();
-      if (smoothPost >= 80 && smoothFoc >= 75 && now - lastAlertTs.current > 20000) {
-        lastAlertTs.current = now;
-        setAlert({ type:"good", msg:`Great posture (${smoothPost}%) & focus (${smoothFoc}%) — Arkmaester approves!` });
-      }
-    }
-  }, [triggerAlert, addLog]);
-
-  // Skip a tick if the previous analysis is still running (prevents pile-ups)
-  const runSnapshot = useCallback(async () => {
-    if (busy.current) return;
-    busy.current = true;
-    try { await runSnapshotInner(); } finally { busy.current = false; }
-  }, [runSnapshotInner]);
-
-  // ── Start ──────────────────────────────────────────────────────────────
-  const start = useCallback(async () => {
-    setErr("");
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode:"user", width:{ ideal:640 }, height:{ ideal:480 } }
-      });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-      }
-
-      // Reset everything
-      setActive(true);
-      setLog([]);
-      setElapsed(0);
-      setAlert({ type:"good", msg:"Camera active — sit upright for baseline calibration…" });
-      consecutive.current = { slouch:0, focus:0, phone:0, noface:0 };
-      postureAvg.current.reset();
-      focusAvg.current.reset();
-      phoneTracker.current.reset();
-      calibFrames.current  = [];
-      baseline.current     = null;
-      calibrating.current  = true;
-      lastAlertTs.current  = 0;
-      setIsCalibrating(true);
-      addLog("good", "Session started — calibrating baseline posture");
-
-      // Load order matters: the phone detector (tasks-vision) and BlazePose (legacy pose.js)
-      // both use a global "Module". If BlazePose loads first, the detector aborts with
-      // "Module.arguments has been replaced...". So: phone detector first, BlazePose after.
-      const startPose = () => {
-        if (!isMpReady() && !isMpFailed()) {
-          setModelStatus("loading");
-          loadMediaPipe(
-            () => { setModelStatus("ready");    addLog("good", "BlazePose ready ✓"); },
-            () => { setModelStatus("fallback"); addLog("warn", "BlazePose unavailable — fallback active"); }
-          );
-        } else {
-          setModelStatus(isMpReady() ? "ready" : "fallback");
-        }
-      };
-
-      if (isPhoneDetectorReady()) {
-        setPhoneStatus("ready");
-        startPose();
-      } else if (isPhoneDetectorFailed()) {
-        setPhoneStatus("fallback");
-        addLog("warn", `Phone detector unavailable (${getPhoneDetectorError() || "unknown"}) — using pose-only fallback. Reload the page and press START again.`);
-        startPose();
-      } else {
-        setPhoneStatus("loading");
-        setModelStatus("loading");
-        loadPhoneDetector().then((ok) => {
-          setPhoneStatus(ok ? "ready" : "fallback");
-          addLog(ok ? "good" : "warn", ok ? "Phone detector ready ✓" : `Phone detector unavailable (${getPhoneDetectorError() || "unknown"}) — using pose-only fallback`);
-        }).finally(startPose);
-      }
-
-      intervalRef.current = setInterval(runSnapshot, SNAP_INTERVAL_MS);
-      setTimeout(runSnapshot, 1200);
-      elapsedRef.current  = setInterval(() => setElapsed((e) => e + 1), 1000);
-    } catch (e) {
-      setErr(
-        e.name === "NotAllowedError"
-          ? "Camera permission denied. Please allow camera access and try again."
-          : `Camera error: ${e.message}`
-      );
-    }
-  }, [addLog, runSnapshot]);
-
-  // ── Stop ───────────────────────────────────────────────────────────────
-  const stop = useCallback(() => {
-    streamRef.current?.getTracks().forEach((t) => t.stop());
-    streamRef.current = null;
-    clearInterval(intervalRef.current);
-    clearInterval(elapsedRef.current);
-    intervalRef.current = null;
-    elapsedRef.current  = null;
-    calibrating.current = false;
-    calibFrames.current = [];
-    postureAvg.current.reset();
-    focusAvg.current.reset();
-    phoneTracker.current.reset();
-    busy.current = false;
-    setActive(false);
-    setAlert(null);
-    setFb(null);
-    setElapsed(0);
-    setIsCalibrating(false);
-    setMet({ f:0, p:0, found:false, phoneScore:0, phoneDetected:false, phoneBox:null, phoneInHand:null, phoneSource:"none", phoneRaw:0, calibrated:false, calibProgress:0, earSymmetry:null });
-    addLog("warn", "Session ended");
-  }, [addLog]);
-
-  // ── Recalibrate ────────────────────────────────────────────────────────
-  const recalibrate = useCallback(() => {
-    calibFrames.current  = [];
-    baseline.current     = null;
-    calibrating.current  = true;
-    postureAvg.current.reset();
-    focusAvg.current.reset();
-    setIsCalibrating(true);
-    addLog("good", "Recalibrating — hold your best posture for a few seconds…");
-    setAlert({ type:"good", msg:"Recalibrating baseline — sit perfectly upright." });
-  }, [addLog]);
-
-  // ── Cleanup on unmount ─────────────────────────────────────────────────
-  useEffect(() => () => {
-    streamRef.current?.getTracks().forEach((t) => t.stop());
-    clearInterval(intervalRef.current);
-    clearInterval(elapsedRef.current);
+  const release = useCallback(() => {
+    run.current++;
+    timers.current.forEach(clearInterval); timers.current = [];
+    stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
   }, []);
 
-  return {
-    videoRef,
-    active, start, stop, recalibrate,
-    met, alert, log, elapsed, fb,
-    modelStatus, phoneStatus, err, isCalibrating,
-  };
+  const relearn = useCallback(() => { learn.current = []; base.current = null; postures.current = []; focuses.current = []; phones.current.reset(); setAlert(null); setMet(EMPTY); setState("learning"); }, []);
+
+  const start = useCallback(async () => {
+    release(); setErr("");
+    const id = run.current;
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } } });
+      if (id !== run.current) { s.getTracks().forEach((t) => t.stop()); return; }   // page was left while the browser asked
+      stream.current = s; videoRef.current.srcObject = s;
+      await videoRef.current.play();
+    } catch (e) {
+      if (id !== run.current) return;
+      release();
+      setErr(e.name === "NotAllowedError" ? "The camera is blocked. Allow it from the icon near the address bar, then try again."
+        : e.name === "NotFoundError" ? "No camera was found on this laptop." : "The camera could not start. Close other apps that use it and try again.");
+      return;
+    }
+    if (id !== run.current) return;
+    relearn(); judge.current.reset(); setLog([]); setElapsed(0); setActive(true); setState("loading");
+    timers.current = [
+      setInterval(async () => { if (busy.current) return; busy.current = true; try { await lookRef.current(); } catch (e) { console.warn("Tracker look failed:", e); } finally { busy.current = false; } }, EVERY_MS),
+      setInterval(() => setElapsed((n) => n + 1), 1000),
+    ];
+    // Order matters: both libraries use a global "Module", and the phone detector only works if it loads first.
+    const ok = await loadPhoneDetector().catch(() => false);
+    setPhoneCheck(ok);
+    loadMediaPipe(() => {}, () => { if (id === run.current) setState("failed"); });
+  }, [release, relearn]);
+
+  const stop = useCallback(() => { release(); setActive(false); setAlert(null); setMet(EMPTY); setState("idle"); }, [release]);
+
+  /** "That is wrong": forget the alert, do not count it, and do not say it again in this session. */
+  const wrong = useCallback(() => {
+    if (!alert) return;
+    judge.current.mute(alert.kind);
+    setLog((l) => l.filter((e) => e.ts !== alert.ts));
+    onUndo?.(alert.ts);
+    setAlert(null);
+  }, [alert, onUndo]);
+
+  useEffect(() => release, [release]);
+
+  // An alert is shown only while it is still true
+  const shown = alert && met.issue === alert.kind ? alert : null;
+  return { videoRef, active, start, stop, relearn, wrong, met, alert: shown, log, elapsed, state, phoneCheck, err };
 }

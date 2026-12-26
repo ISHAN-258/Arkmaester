@@ -7,20 +7,20 @@
 //   2. A phone near the student's hands is much more likely to be in use
 //      than a phone lying far away on the desk → hand-proximity weighting.
 //   3. Once detected, don't flicker off on a single missed frame → hysteresis.
-//   4. The pose-only guess (wrist near face) can NEVER trigger on its own while
-//      the real object detector is working, because hands near the face also
-//      happen when drinking, scratching, thinking, etc.
+//   4. A raised hand is never a phone. Hands near the face also happen when
+//      drinking, scratching, thinking, so without the object detector we say nothing.
+//   5. A phone that lies away from the hands is not being used: no alert.
 
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 
 // MediaPipe pose landmark indices for the hands.
 const HAND_POINTS = [15, 16, 17, 18, 19, 20, 21, 22]; // wrists, pinkies, index, thumbs
-const NOSE = 0, L_SHOULDER = 11, R_SHOULDER = 12, L_ELBOW = 13, R_ELBOW = 14, L_WRIST = 15, R_WRIST = 16;
+const NOSE = 0;
 const MIN_VIS = 0.3;
 
 // A hand or sleeve can look a little like a phone to the detector, but it scores low
 // and its box is squarish. A real phone box is clearly longer than it is wide.
-export const MIN_PHONE_SCORE = 0.4;   // detector confidence needed to even count
+export const MIN_PHONE_SCORE = 0.5;   // detector confidence needed to even count
 export const MIN_ASPECT      = 1.25;  // long side / short side (in pixels)
 export const MIN_AREA_FRAC   = 0.002; // ignore tiny specks
 export const MAX_AREA_FRAC   = 0.30;  // ignore boxes covering a huge part of the frame
@@ -158,47 +158,21 @@ export function mergeDetections(...lists) {
 }
 
 /**
- * Weak pose-only guess: a wrist raised close to the face with the elbow bent.
- * Returns 0..1. Used only as a fallback and as a tiny supporting signal.
- */
-export function poseOnlyEvidence(landmarks) {
-  if (!Array.isArray(landmarks) || landmarks.length < 17) return 0;
-  const nose = landmarks[NOSE];
-  if (!nose) return 0;
-  const sides = [
-    { w: landmarks[L_WRIST], e: landmarks[L_ELBOW], s: landmarks[L_SHOULDER] },
-    { w: landmarks[R_WRIST], e: landmarks[R_ELBOW], s: landmarks[R_SHOULDER] },
-  ];
-  let best = 0;
-  for (const { w, e, s } of sides) {
-    if (!w || !e || !s) continue;
-    if ((w.visibility ?? 1) < 0.5 || (e.visibility ?? 1) < 0.5) continue;
-    const dFace = Math.hypot(w.x - nose.x, w.y - nose.y);
-    const raised = w.y < s.y;          // wrist above the shoulder line
-    const bent = e.y > w.y;            // elbow lower than wrist = forearm pointing up
-    if (dFace < 0.18 && raised && bent) best = Math.max(best, 1 - dFace / 0.18 * 0.5);
-  }
-  return clamp(best);
-}
-
-/**
  * Keeps a running, smoothed phone-confidence and decides detected / not detected.
  */
 export class PhoneTracker {
   constructor({
     alpha = 0.5,           // smoothing of the displayed score: higher = reacts faster
-    window = 5,            // look at the last 5 analyses (~5 s)
-    hitsToOn = 3,          // phone in 3 of them → ON  (one flicker no longer resets it)
+    window = 6,            // look at the last 6 analyses (~6 s)
+    hitsToOn = 4,          // phone in 4 of them → ON  (one flicker no longer resets it)
     hitsToStayOn = 2,      // fewer than 2 of them → OFF
     hitConf = 0.35,        // per-frame confidence that counts as a "hit"
-    poseOnlyCap = 0.6,     // max confidence from pose alone when no detector
   } = {}) {
     this.alpha = alpha;
     this.window = window;
     this.hitsToOn = hitsToOn;
     this.hitsToStayOn = hitsToStayOn;
     this.hitConf = hitConf;
-    this.poseOnlyCap = poseOnlyCap;
     this.reset();
   }
 
@@ -215,7 +189,6 @@ export class PhoneTracker {
    * @param {Array}   [frame.landmarks]        pose landmarks, if a pose was found
    */
   update({ detectorAvailable, detections = [], landmarks } = {}) {
-    const poseEv = poseOnlyEvidence(landmarks);
     const rawBest = detections[0] ?? null;          // strongest raw detection (for display / tuning)
     const best = detections.find(isPlausiblePhone) ?? null;
     let conf = 0;
@@ -226,14 +199,9 @@ export class PhoneTracker {
       source = "detector";
       if (best) {
         inHand = handNearBox(best.box, landmarks);
-        const factor = inHand === true ? 1 : inHand === null ? 0.8 : 0.5;
-        conf = clamp((best.score - MIN_PHONE_SCORE) / 0.35) * factor;
+        const factor = inHand === true ? 1 : inHand === null ? 0.5 : 0.3;   // 0.3 can never count as a hit
+        conf = clamp((best.score - 0.4) / 0.35) * factor;
       }
-      // pose can only add a tiny bit of support; it can never reach hitConf alone
-      conf = Math.max(conf, 0.3 * poseEv);
-    } else {
-      source = "pose-only";
-      conf = Math.min(this.poseOnlyCap, poseEv);
     }
 
     this.ema = this.alpha * conf + (1 - this.alpha) * this.ema;

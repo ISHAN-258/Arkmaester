@@ -170,6 +170,14 @@ export function AppProvider({ children }) {
       return next;
     });
   }, []);
+  /** The person says an alert was wrong: it must not count in their report. */
+  const removeDistraction = useCallback((ts) => {
+    setDistractionLog((prev) => {
+      const next = prev.filter((d) => d.ts !== ts);
+      void storageSet(KEYS.DISTRACTION_LOG, next);
+      return next;
+    });
+  }, []);
 
   // ── Derived / computed ────────────────────────────────────────────────────
   const subjectsWithHours = useMemo(
@@ -221,7 +229,7 @@ export function AppProvider({ children }) {
     clearSessionLog, updateSessionNotes,
     handleSessionComplete,
     toggleDay,
-    addDistraction,
+    addDistraction, removeDistraction,
     setActiveSubjId,
     showToast, setToast, setReportEntry, setNotesModal,
   }), [
@@ -236,7 +244,7 @@ export function AppProvider({ children }) {
     addTask, addTasks, togTask, delTask, updateTask, setTasks,
     saveSubjects, updateSubject, deleteSubject, addSubject,
     clearSessionLog, updateSessionNotes,
-    handleSessionComplete, toggleDay, addDistraction,
+    handleSessionComplete, toggleDay, addDistraction, removeDistraction,
     setActiveSubjId, showToast, setToast, setReportEntry, setNotesModal,
   ]);
 

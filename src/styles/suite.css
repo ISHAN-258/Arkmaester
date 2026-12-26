@@ -379,27 +379,13 @@ body.light .wa-preview{background:#dcf8c6;color:#111}
 .chat-box { display: flex; flex-direction: column; height: 60vh; min-height: 320px; background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg); }
 .chat-quick { margin-top: .9rem; }
 
-/* tracker: on phones the running camera is the whole screen */
-.hud { display: none; }
 .cam-start { margin-top: .6rem; min-height: 50px; padding-inline: 2rem; font-size: 1rem; }
-.cam-ph { padding: 1rem; text-align: center; color: #d5d8e6; }
-@media (max-width: 820px) {
-  .cam-live { overflow: hidden; } .cam-live .nav, .cam-live .mobile-nav, .cam-live .notices, .cam-live .page-header, .cam-live .cam-note { display: none !important; }
-  .tracker-layout:not(.on) .met-card, .tracker-layout:not(.on) .cam-bar, .tracker-layout.on .met-card, .tracker-layout.on .cam-bar, .tracker-layout.on .fbox, .tracker-layout.on .cam-overlay { display: none; }
-  .tracker-layout.on .cam-card { position: fixed; inset: 0; z-index: 200; border: 0; border-radius: 0; background: #000; }
-  .tracker-layout.on .cam-feed { position: absolute; inset: 0; aspect-ratio: auto; min-height: 0; height: 100%; }
-  .tracker-layout:not(.on) .cam-feed { min-height: 340px; aspect-ratio: auto; }
-  .tracker-layout.on .cam-feed > div:not(.cam-overlay) { display: none; }
-  .hud { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; color: #fff; pointer-events: none; }
-  .hud-top { display: grid; gap: .1rem; justify-items: center; padding: calc(1rem + env(safe-area-inset-top)) 1rem 2.5rem; background: linear-gradient(rgba(0,0,0,.7), transparent); }
-  .hud-top strong { font: 800 2.4rem var(--mono); } .hud-top span { font-size: .92rem; }
-  .hud-end { display: grid; gap: .8rem; padding: 3rem 1rem calc(1.2rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(0,0,0,.82) 35%); }
-  .hud-alert { justify-self: center; padding: .7rem 1.1rem; border-radius: 12px; background: rgba(20,22,34,.92); font-weight: 700; text-align: center; } .hud-alert.bad { background: #c81e3a; }
-  .hud-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; } .hud-stats div { padding: .6rem; border-radius: 12px; background: rgba(20,22,34,.75); text-align: center; border-bottom: 4px solid #6b7080; }
-  .hud-stats .good { border-color: #22c98a; } .hud-stats .mid { border-color: #ffb732; } .hud-stats .bad { border-color: #ff4560; }
-  .hud-stats b { display: block; font-size: 1.5rem; } .hud-stats small { font-size: .74rem; color: #d5d8e6; }
-  .hud-acts { display: flex; gap: .6rem; pointer-events: auto; } .hud-acts button { flex: 1; min-height: 54px; border: 0; border-radius: 14px; background: rgba(255,255,255,.18); color: #fff; font: 700 .95rem var(--font); cursor: pointer; } .hud-acts .stop { background: #fff; color: #14161f; }
-}
+.cam-ph { padding: 1rem; text-align: center; color: #d5d8e6; } .cam-ph span { max-width: 34ch; font-size: .95rem; line-height: 1.5; }
+.cam-acts { display: flex; gap: .6rem; padding: .8rem; flex-wrap: wrap; } .cam-acts button { flex: 1; }
+.tk-time { font: 700 2.6rem/1 var(--head); font-variant-numeric: tabular-nums; } .tk-state { font-size: 1rem; color: var(--muted); margin-top: .35rem; }
+.tk-alert { display: grid; gap: .6rem; padding: .9rem 1rem; border-radius: var(--r-sm); background: rgba(200,30,58,.1); border: 1px solid var(--red); } .tk-alert b { font-size: 1.05rem; } .tk-alert button { justify-self: start; }
+.tk-row { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-top: 1px solid var(--border); font-size: .95rem; } .tk-row b { text-align: right; } .tk-row .bad { color: var(--red); }
+.laptop-only { max-width: 560px; } .laptop-only ol { margin: .8rem 0 1.2rem; padding-left: 1.2rem; display: grid; gap: .5rem; line-height: 1.5; } .laptop-only .cam-acts { padding: 0; } .laptop-only p { line-height: 1.55; }
 @media (max-width: 680px) {
   .planner { display: flex; flex-direction: column; } .planner .page-header { order: 0; } .planner .plan-layout { order: 1; } .planner > div:nth-child(2) { order: 2; margin-top: 1rem; }
   .plan-layout > div { min-width: 0; } .plan-layout > div:first-child { order: 2; } .pc, .cc2 { min-width: 0; }
