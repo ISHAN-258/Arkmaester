@@ -197,12 +197,14 @@ main.welcome { margin-left: 0; }
 .ttx { font-size: .95rem; }
 
 /* ── logo: the M rolls in and pops beside the A. The resting state is the plain logo, so with motion off nothing is lost ── */
-.mark g { transform-box: fill-box; transform-origin: 50% 100%; } .mark .m-turn { transform-origin: 50% 50%; }
-.play .a-drop { animation: aDrop .55s both; } .play .a-lean { animation: aLean 2s both; }
+.mark g { transform-box: fill-box; transform-origin: 50% 100%; } .mark .m-turn { transform-origin: 50% 50%; } .mark .a-page { transform-origin: 0% 100%; }
+.play .a-drop { animation: aDrop .55s both; } .play .a-lean { animation: aLean 2s both; } .play .a-page { animation: aPage .62s 1.4s both; }
 .play .m-along { animation: mAlong 1.35s .4s linear both; } .play .m-up { animation: mUp 1.75s .4s both; } .play .m-turn { animation: mTurn 1.17s .4s linear both; } .play .m-squash { animation: mSquash 1.75s .4s both; }
 @keyframes aDrop { 0% { transform: translateY(-150px); animation-timing-function: cubic-bezier(.5,0,.9,.6); } 50% { transform: none; } 62% { transform: scale(1.16,.8); } 80% { transform: scale(.95,1.07); } 100% { transform: none; } }
 /* the M bumps the A at 1.35 s: the A leans away and comes back */
 @keyframes aLean { 0%, 66% { transform: none; animation-timing-function: ease-out; } 73% { transform: rotate(-11deg); animation-timing-function: ease-in-out; } 84% { transform: rotate(4deg); } 93% { transform: rotate(-1.5deg); } 100% { transform: none; } }
+/* the bump turns the page: it lies inside the left leg, swings out a little too far and settles */
+@keyframes aPage { 0% { transform: rotate(-27deg) scale(.42); animation-timing-function: cubic-bezier(.3,0,.3,1); } 55% { transform: rotate(9deg); animation-timing-function: ease-in-out; } 80% { transform: rotate(-4deg); } 100% { transform: none; } }
 @keyframes mAlong { 0% { transform: translateX(250px); } 70% { transform: translateX(-3px); } 85% { transform: translateX(5px); } 100% { transform: none; } }
 @keyframes mTurn { from { transform: rotate(360deg); } 81%, to { transform: none; } }
 /* two hops while rolling, then one small happy jump */

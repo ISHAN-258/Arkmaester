@@ -9,6 +9,8 @@ export const NOTES = [
   [1.935, 587.33, 0.45, 1.0],
   [1.97,  783.99, 0.32, 1.1],
 ];
+// the bump turns the page inside the A (aPage): a soft brush of paper
+export const PAGE = [1.45, 0.17];
 const KEY = "ark:logo-sound";
 export const logoSoundOn = () => { try { return localStorage.getItem(KEY) !== "off"; } catch { return false; } };
 export const setLogoSound = (on) => { try { localStorage.setItem(KEY, on ? "on" : "off"); } catch { /* private window */ } };
@@ -33,6 +35,14 @@ export function schedule(ac, late = 0, level = 0.28) {
     tone(t, hz, loud, ring);
     tone(t, hz * 3.98, loud * 0.16, ring * 0.22);                  // the knock of the mallet
     tone(t, hz * 2, loud * 0.1, ring * 0.6);
+  }
+  if (PAGE[0] >= late && ac.createBuffer) {
+    const [at, dur] = PAGE, n = Math.round(ac.sampleRate * dur), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / n) ** 2;
+    const src = ac.createBufferSource(), band = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = buf; band.type = "bandpass"; band.Q.value = 0.8; g.gain.value = 0.3;
+    band.frequency.setValueAtTime(1500, start + at - late); band.frequency.exponentialRampToValueAtTime(3400, start + at - late + dur);
+    src.connect(band); band.connect(g); g.connect(out); src.start(start + at - late);
   }
   return out;
 }
