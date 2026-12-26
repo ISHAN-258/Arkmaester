@@ -2,6 +2,7 @@ import { useApp } from "../../context/AppContext.jsx";
 import { getAuthUser } from "../../utils/auth.js";
 import { useMode } from "../../utils/mode.js";
 import Icon from "../common/Icon.jsx";
+import Feedback from "./Feedback.jsx";
 import Reviews from "../landing/Reviews.jsx";
 
 const ago = (d) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
@@ -33,8 +34,9 @@ export default function HomePage({ org, onOpenHelp }) {
           : <p className="suite-muted">Nothing planned. Tap “Add a task” and say your plan out loud.</p>}
       </section>
       <div className="home-quick">{quick.map(([id, label, icon]) => <button key={id} onClick={() => setPage(id)}><Icon name={icon} size={20} />{label}</button>)}</div>
+      <Feedback />
       <Reviews />
-      <footer className="home-foot"><button className="link" onClick={onOpenHelp}>How it works</button><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="https://ishantripathi.in" target="_blank" rel="noopener noreferrer">Contact</a></footer>
+      <footer className="home-foot"><button className="link" onClick={onOpenHelp}>How it works</button><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="https://ishantripathi.in" target="_blank" rel="noopener noreferrer">Contact</a><span>Version {__BUILD__}</span></footer>
     </div>
   );
 }

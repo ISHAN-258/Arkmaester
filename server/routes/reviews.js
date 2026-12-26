@@ -3,6 +3,7 @@ import { ObjectId } from "mongodb";
 import { getDb } from "../db.js";
 import { currentUser } from "../auth.js";
 import { clientIp, hit } from "../security.js";
+import { device } from "../twostep.js";
 
 // Reviews live in MongoDB. New ones wait as "pending" until an admin approves them.
 const router = Router();
@@ -24,7 +25,7 @@ async function requireAdmin(req, res, next) {
   }
 }
 
-const shape = (r) => ({ id: String(r._id), name: r.name, role: r.role || "", text: r.text, rating: r.rating, date: r.createdAt });
+const shape = (r) => ({ kind: r.kind || "review", page: r.page || "", device: r.device || "", build: r.build || "", id: String(r._id), name: r.name, role: r.role || "", text: r.text, rating: r.rating, date: r.createdAt });
 
 /** GET /api/reviews — approved reviews, newest first */
 router.get("/", async (_req, res, next) => {
@@ -54,10 +55,22 @@ router.post("/", async (req, res, next) => {
   }
 });
 
+/** POST /api/reviews/feedback — a problem or an idea, only for the admin; never shown on the site */
+router.post("/feedback", async (req, res, next) => {
+  try {
+    const b = req.body || {}, s = (v, n) => (typeof v === "string" ? v : "").trim().slice(0, n);
+    const text = s(b.text, 1500), kind = b.kind === "idea" ? "idea" : "problem";
+    if (text.length < 5) return res.status(400).json({ error: "Please write a few words about it." });
+    if (await hit("feedback", clientIp(req), 30, 60 * 60e3)) return res.status(429).json({ error: "Too many messages from here. Try again later." });
+    await getDb().collection(REVIEWS).insertOne({ kind, text, name: s(b.name, 60) || "No name", page: s(b.page, 30), build: s(b.build, 20), device: device(req.get("user-agent")), rating: 0, status: "feedback", createdAt: new Date() });
+    res.status(201).json({ ok: true });
+  } catch (err) { next(err); }
+});
+
 /** GET /api/reviews/pending — admin only */
 router.get("/pending", requireAdmin, async (_req, res, next) => {
   try {
-    const list = await getDb().collection(REVIEWS).find({ status: "pending" }).sort({ createdAt: -1 }).limit(100).toArray();
+    const list = await getDb().collection(REVIEWS).find({ status: { $in: ["pending", "feedback"] } }).sort({ createdAt: -1 }).limit(100).toArray();
     res.json({ reviews: list.map(shape) });
   } catch (err) {
     next(err);
@@ -68,7 +81,7 @@ router.get("/pending", requireAdmin, async (_req, res, next) => {
 router.post("/:id/approve", requireAdmin, async (req, res, next) => {
   try {
     if (!ObjectId.isValid(req.params.id)) return res.status(400).json({ error: "Bad id" });
-    await getDb().collection(REVIEWS).updateOne({ _id: new ObjectId(req.params.id) }, { $set: { status: "approved", approvedAt: new Date() } });
+    await getDb().collection(REVIEWS).updateOne({ _id: new ObjectId(req.params.id), status: "pending" }, { $set: { status: "approved", approvedAt: new Date() } });
     res.json({ ok: true });
   } catch (err) {
     next(err);

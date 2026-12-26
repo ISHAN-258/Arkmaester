@@ -47,7 +47,7 @@ export default function GoalCard() {
           {editing ? (
             <div className="goal-input-row">
               <input
-                className="goal-input"
+                aria-label="Hours a day" className="goal-input"
                 type="number" min="0.5" max="24" step="0.5"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}

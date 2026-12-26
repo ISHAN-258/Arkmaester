@@ -1,3 +1,4 @@
+import UpdateBar from "./components/common/UpdateBar.jsx";
 import { useEffect, useState } from "react";
 import { AppProvider, useApp } from "./context/AppContext.jsx";
 import { useTimer } from "./hooks/useTimer.js";
@@ -81,6 +82,7 @@ function InnerApp() {
       {showHelp && <HowItWorksModal onClose={() => setShowHelp(false)} />}
 
       <Navbar timerState={timerState} onOpenHelp={() => setShowHelp(true)} org={org} onOrgChange={reloadOrg} />
+      <UpdateBar />
       <Notices />
 
       <main>

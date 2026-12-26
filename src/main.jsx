@@ -19,17 +19,9 @@ import "./styles/desk.css";
 
 import "./utils/install.js";
 import App from "./App.jsx";
-import { registerSW } from "virtual:pwa-register";
+import { startUpdates } from "./utils/update.js";
 
-// Reload once when a new version is deployed, so visitors never stay on an old cached build
-registerSW({ immediate: true, onNeedRefresh() { window.location.reload(); } });
-const hadController = !!navigator.serviceWorker?.controller;
-let reloaded = false;
-navigator.serviceWorker?.addEventListener("controllerchange", () => {
-  if (reloaded || !hadController) return; // first install: nothing old to replace
-  reloaded = true;
-  window.location.reload();
-});
+startUpdates();
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

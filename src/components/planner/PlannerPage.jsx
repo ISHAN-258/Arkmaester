@@ -100,7 +100,7 @@ function WeeklyGoalEdit({ weeklyGoalHrs, setWeeklyGoalHrs }) {
   if (editing) return (
     <span style={{ display:"flex", gap:".3rem", alignItems:"center" }}>
       <input
-        className="goal-input" type="number" min="1" max="168" value={val}
+        aria-label="Hours a week" className="goal-input" type="number" min="1" max="168" value={val}
         onChange={(e) => setVal(+e.target.value)}
         onKeyDown={(e) => { if (e.key==="Enter") { setWeeklyGoalHrs(val); setEditing(false); } if(e.key==="Escape") setEditing(false); }}
         autoFocus style={{ width:50 }}
@@ -169,7 +169,7 @@ function SubjectTracker() {
 
       <form className="add-row" onSubmit={handleAdd}>
         <input className="ai" placeholder="New subject…" value={newSubj} onChange={(e) => setNewSubj(e.target.value)} />
-        <select
+        <select aria-label="Subject colour"
           style={{ background:"var(--bg2)", border:"1px solid var(--border)", borderRadius:4, padding:".3rem .4rem", color:"var(--text)", cursor:"pointer" }}
           value={colorPick}
           onChange={(e) => setColorPick(e.target.value)}
@@ -310,10 +310,10 @@ function TaskBoard() {
       {/* Add task */}
       <form style={{ display:"flex", gap:".3rem", marginBottom:".35rem", flexWrap:"wrap" }} onSubmit={handleAdd}>
         <input className="ai" style={{ flex:1, minWidth:120 }} placeholder="Add task…" value={newTask} onChange={(e) => setNewTask(e.target.value)} />
-        <select className="ai" style={{ width:"auto" }} value={priority} onChange={(e) => setPriority(e.target.value)}>
+        <select aria-label="Priority" className="ai" style={{ width:"auto" }} value={priority} onChange={(e) => setPriority(e.target.value)}>
           {TASK_PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
         </select>
-        <select className="ai" style={{ width:"auto" }} value={subjTag} onChange={(e) => setSubjTag(e.target.value)}>
+        <select aria-label="Subject" className="ai" style={{ width:"auto" }} value={subjTag} onChange={(e) => setSubjTag(e.target.value)}>
           <option value="">No subject</option>
           {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
@@ -352,11 +352,11 @@ function TaskBoard() {
             <span className="priority-dot" style={{ background: PRIORITY_COLORS[t.priority] ?? "var(--muted)" }} />
             <span className={`ttx${t.done?" done":""}`} style={{ flex:1 }}>
               {t.text}
-              {subj && <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:subj.color, marginLeft:".4rem" }}>#{subj.name}</span>}
+              {subj && <span className="subj-tag" style={{ fontFamily:"var(--mono)", fontSize:".78rem", "--c":subj.color, marginLeft:".4rem" }}>#{subj.name}</span>}
               {t.dueDate && !t.done && <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--muted)", marginLeft:".4rem" }}>{dueLabel(t.dueDate)}</span>}
               {t.rescheduled && <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--amber)", marginLeft:".35rem" }}>↻ rescheduled</span>}
             </span>
-            <select className="ei" style={{ width:68, fontSize:".78rem" }} value={t.priority} onChange={(e) => updateTask(t.id, { priority:e.target.value })}>
+            <select aria-label="Priority" className="ei" style={{ width:68, fontSize:".78rem" }} value={t.priority} onChange={(e) => updateTask(t.id, { priority:e.target.value })}>
               {TASK_PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
             <button className="tdl" onClick={() => delTask(t.id)}>✕</button>
@@ -514,7 +514,7 @@ function RoutineCard() {
         <div style={{ display:"flex", alignItems:"center", gap:".4rem", fontSize:".78rem", color:"var(--muted)" }}>
           Free time:
           <input
-            className="goal-input" type="number" min="1" max="16" value={freeHours}
+            aria-label="Free hours" className="goal-input" type="number" min="1" max="16" value={freeHours}
             onChange={(e) => setFreeHours(+e.target.value)}
             style={{ width:44 }}
           />

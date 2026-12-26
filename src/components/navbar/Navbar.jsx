@@ -39,7 +39,7 @@ function AccountButton({ block, org, onOrgChange }) {
       {menu && (
         <div className={`account-menu${block ? " block" : ""}`} role="menu" ref={(el) => { if (block) el?.scrollIntoView({ block: "end" }); }}>
           <div className="who"><b>{user.name}</b>{user.email}</div>
-          {user.isAdmin && <button className="btn-p" onClick={() => { setAdmin(true); setMenu(false); }}>Review requests</button>}
+          {user.isAdmin && <button className="btn-p" onClick={() => { setAdmin(true); setMenu(false); }}>Reviews and feedback</button>}
           {!org?.admin && <button className="btn-o" style={{ marginBottom: ".45rem" }} onClick={() => { setOrgOpen(true); setMenu(false); }}>{org ? org.name : "Join an organisation"}</button>}
           <button className="btn-o" style={{ marginBottom: ".45rem" }} onClick={() => { setSecurity(true); setMenu(false); }}>Security and data</button>
           <button className="btn-o" onClick={() => logOut().then(() => window.location.reload(), () => window.alert("Could not log out. Check your internet and try again."))}>Log out</button>
@@ -107,7 +107,7 @@ export default function Navbar({ timerState, onOpenHelp, org, onOrgChange }) {
         </button>
         <button className="nav-help-btn" onClick={onOpenHelp} title="How Arkmaester Works" aria-label="How Arkmaester Works">?</button>
         <AccountButton org={org} onOrgChange={onOrgChange} />
-        <select className="theme-select" value={theme} onChange={(e) => setTheme(e.target.value)} title="Theme">
+        <select aria-label="Theme" className="theme-select" value={theme} onChange={(e) => setTheme(e.target.value)} title="Theme">
           {THEMES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
         </select>
       </div>
@@ -127,7 +127,7 @@ export default function Navbar({ timerState, onOpenHelp, org, onOrgChange }) {
           ? How It Works
         </button>
         <AccountButton block org={org} onOrgChange={onOrgChange} />
-        <select className="theme-select" value={theme} onChange={(e) => setTheme(e.target.value)} style={{ marginTop:".4rem", width:"100%", padding:".4rem" }}>
+        <select aria-label="Theme" className="theme-select" value={theme} onChange={(e) => setTheme(e.target.value)} style={{ marginTop:".4rem", width:"100%", padding:".4rem" }}>
           {THEMES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
         </select>
       </div>

@@ -69,11 +69,11 @@ export default function HistoryPage() {
           placeholder="Search notes…"
           value={search} onChange={(e) => { setSearch(e.target.value); setPageNum(1); }}
         />
-        <select className="ai" value={filter} onChange={(e) => { setFilter(e.target.value); setPageNum(1); }}>
+        <select className="ai" aria-label="Subject" value={filter} onChange={(e) => { setFilter(e.target.value); setPageNum(1); }}>
           <option value="all">All subjects</option>
           {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
-        <select className="ai" value={sort} onChange={(e) => setSort(e.target.value)}>
+        <select className="ai" aria-label="Order" value={sort} onChange={(e) => setSort(e.target.value)}>
           <option value="newest">Newest first</option>
           <option value="oldest">Oldest first</option>
           <option value="longest">Longest first</option>

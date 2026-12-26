@@ -63,7 +63,7 @@ async function adoptGuestData(db, guestId, accountKey) {
   await db.collection(DATA).deleteMany({ userId: guestId });
 }
 
-router.post("/signup", limit("signup", 8, HOUR, { message: "Too many new accounts from here. Try again in an hour." }), wrap(async (req, res) => {
+router.post("/signup", limit("signup", 40, HOUR, { message: "Too many new accounts from here. Try again in an hour." }), wrap(async (req, res) => {
   const name = text(req.body?.name).trim().slice(0, 60);
   const email = text(req.body?.email).trim().toLowerCase();
   const password = text(req.body?.password);

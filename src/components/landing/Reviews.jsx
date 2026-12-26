@@ -12,7 +12,7 @@ const REVIEWS_URL = `${env.API_BASE_URL.replace(/\/$/, "")}/reviews`;
 const initials = (n) => n.split(/\s+/).slice(0, 2).map((s) => s[0] || "").join("").toUpperCase();
 
 function Stars({ n, size = ".9rem" }) {
-  return <span className="rv-stars" style={{ fontSize: size }} aria-label={`${n} out of 5 stars`}>{"★".repeat(n)}<i>{"★".repeat(5 - n)}</i></span>;
+  return <span className="rv-stars" role="img" style={{ fontSize: size }} aria-label={`${n} out of 5 stars`}>{"★".repeat(n)}<i>{"★".repeat(5 - n)}</i></span>;
 }
 
 export default function Reviews() {
