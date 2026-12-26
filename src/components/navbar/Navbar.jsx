@@ -1,3 +1,4 @@
+import { logoSoundOn, setLogoSound } from "../../utils/logoSound.js";
 import { createPortal } from "react-dom";
 import { useState, useCallback, useEffect } from "react";
 import { useApp } from "../../context/AppContext.jsx";
@@ -19,6 +20,7 @@ function AccountButton({ block, org, onOrgChange }) {
   const [admin, setAdmin] = useState(false);
   const [security, setSecurity] = useState(false);
   const [orgOpen, setOrgOpen] = useState(false);
+  const [sound, setSound] = useState(logoSoundOn);
   useEffect(() => { if (user) refreshMe().then(setUser); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!user) {
     return (
@@ -42,6 +44,7 @@ function AccountButton({ block, org, onOrgChange }) {
           {user.isAdmin && <button className="btn-p" onClick={() => { setAdmin(true); setMenu(false); }}>Reviews and feedback</button>}
           {!org?.admin && <button className="btn-o" style={{ marginBottom: ".45rem" }} onClick={() => { setOrgOpen(true); setMenu(false); }}>{org ? org.name : "Join an organisation"}</button>}
           <button className="btn-o" style={{ marginBottom: ".45rem" }} onClick={() => { setSecurity(true); setMenu(false); }}>Security and data</button>
+          <button className="btn-o" style={{ marginBottom: ".45rem" }} role="menuitemcheckbox" aria-checked={sound} onClick={() => { setLogoSound(!sound); setSound(!sound); }}>Opening sound: {sound ? "on" : "off"}</button>
           <button className="btn-o" onClick={() => logOut().then(() => window.location.reload(), () => window.alert("Could not log out. Check your internet and try again."))}>Log out</button>
         </div>
       )}
