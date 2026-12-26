@@ -166,27 +166,22 @@ function CardList({ cards, onDelete, onReset }) {
 }
 
 export default function RevisePage() {
-  const [cards, setCards] = useState(null);
-  const [log, setLog] = useState([]);
+  const [{ cards, log }, setDeck] = useState({ cards: null, log: [] });
   const [studying, setStudying] = useState(false);
   const [view, setView] = useState("deck");
 
-  const reload = useCallback(() => loadDeck().then(({ cards, log }) => { setCards(cards); setLog(log); }), []);
+  const reload = useCallback(() => loadDeck().then(setDeck), []);
   useEffect(() => {
-    reload();
+    reload().then(() => loadDeck({ fresh: true })).then(setDeck);
     window.addEventListener("ark:cards", reload);
     return () => window.removeEventListener("ark:cards", reload);
   }, [reload]);
 
-  const update = (next) => { setCards(next); void saveCards(next); };
-  const onAnswer = useCallback((card, grade) => {
-    const t = Date.now();
-    setCards((cs) => {
-      const next = cs.map((c) => (c.id === card.id ? review(c, grade, t) : c));
-      void saveCards(next);
-      return next;
-    });
-    setLog((l) => { const next = [...l, { t, grade }]; void saveLog(next); return next; });
+  // The deck in utils/deck.js is the one truth; it tells this page about every change
+  const onAnswer = useCallback(async (card, grade) => {
+    const t = Date.now(), d = await loadDeck();
+    saveLog([...d.log, { t, grade }]);
+    saveCards(d.cards.map((c) => (c.id === card.id ? review(c, grade, t) : c)));
   }, []);
 
   if (cards === null) return <div className="page suite-page"><p className="suite-muted">Loading your deck…</p></div>;
@@ -254,12 +249,12 @@ export default function RevisePage() {
           <button key={id} role="tab" aria-selected={view === id} className={view === id ? "on" : ""} onClick={() => setView(id)}>{l}</button>
         ))}
       </div>
-      {view === "deck" && <AddCards decks={decks} onAdd={(list) => { const m = mergeCards(cards, list); update(m.cards); return m; }} />}
+      {view === "deck" && <AddCards decks={decks} onAdd={(list) => { const m = mergeCards(cards, list); saveCards(m.cards); return m; }} />}
       {view === "list" && (
         <CardList
           cards={cards}
-          onDelete={(id) => update(cards.filter((c) => c.id !== id))}
-          onReset={(id) => update(cards.map((c) => (c.id === id ? { ...c, due: Date.now(), interval: 0, reps: 0, ease: 2.5 } : c)))}
+          onDelete={(id) => saveCards(cards.filter((c) => c.id !== id))}
+          onReset={(id) => saveCards(cards.map((c) => (c.id === id ? { ...c, due: Date.now(), interval: 0, reps: 0, ease: 2.5 } : c)))}
         />
       )}
     </div>

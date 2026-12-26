@@ -1,9 +1,9 @@
-import { useState } from "react";
+const NONE = [];
+export const MOST = 60;   // questions kept for one chapter
 
-// Practice questions: tap an option, see right/wrong and a one-line reason.
-export default function Quiz({ questions = [] }) {
-  const [picked, setPicked] = useState({});
-  const answered = Object.keys(picked).length;
+// Practice questions: tap an option, see right/wrong and a one-line reason. After them, ten new ones from the same chapter.
+export default function Quiz({ questions = NONE, picked, setPicked, more, onMore }) {
+  const answered = Object.keys(picked).length, all = questions.length > 0 && answered === questions.length;
   const score = questions.reduce((s, q, i) => s + (picked[i] === q.answer ? 1 : 0), 0);
 
   return (
@@ -24,7 +24,7 @@ export default function Quiz({ questions = [] }) {
                 else if (done && j === picked[i]) cls += " wrong";
                 return (
                   <button key={j} className={cls} disabled={done} onClick={() => setPicked((p) => ({ ...p, [i]: j }))}>
-                    <b>{"ABCD"[j]}</b> {o}
+                    <b>{"ABCDEF"[j]}</b> {o}
                   </button>
                 );
               })}
@@ -33,6 +33,14 @@ export default function Quiz({ questions = [] }) {
           </div>
         );
       })}
+      <div className="quiz-more" data-busy={more.busy}>
+        {all && <p><b>{score} of {questions.length} right.</b> {score / questions.length >= 0.8 ? "You know this chapter well." : "Read the reasons above once more, then try new ones."}</p>}
+        {more.none ? <p>No more good questions are left in this chapter. The ones above cover it.</p>
+          : questions.length >= MOST ? <p>That is {MOST} questions from one chapter. Time for the next one.</p>
+          : <button className={all ? "btn-p" : "btn-o"} disabled={more.busy} onClick={onMore}>{more.busy ? "Writing new questions…" : questions.length ? "Give me 10 more questions" : "Make 10 questions"}</button>}
+        {more.busy && <p>Reading your chapter again. This takes about half a minute.</p>}
+        {more.err && <div className="ab bad" role="alert">{more.err}</div>}
+      </div>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { clearSources } from "./source.js";
 // Sign-in state. The session itself is an HttpOnly cookie that no script can read;
 // only the name and email are kept here, to draw the account button.
 import env from "../config/env.js";
@@ -17,6 +18,7 @@ function base() {
 const KEEP = new Set(["ark:uid", USER_KEY, "ark:toured", "ark:join", "ark:theme"]);
 /** Clear this device's cached data so the next load reads the account's data. */
 function clearCachedData() {
+  clearSources();
   try {
     Object.keys(localStorage)
       .filter((k) => k.startsWith("ark:") && !KEEP.has(k))

@@ -75,6 +75,7 @@ export async function prepareFiles(fileList) {
   return { parts, text };
 }
 
+/** The material exactly as it was sent, so more questions can be asked about it later. */
 export async function callEngine(body) {
   let res;
   try { res = await fetch("/api/study", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }

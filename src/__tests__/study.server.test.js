@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { parseJson } from "../../server/json.js";
-import { cleanPractice, headings, joinNotes, splitText, studyMaterial } from "../../server/routes/study.js";
+import { alike, cleanPractice, headings, joinNotes, moreQuestions, splitText, studyMaterial } from "../../server/routes/study.js";
 import { buildTree, layout, startFolded } from "../utils/mindmap.js";
 
 const note = (h, n = 5) => ({ h, about: "About.", points: Array.from({ length: n }, (_, i) => ({ k: `${h} point ${i}`, t: "Long text.", sub: i === 0 ? ["one", "two", "three"] : [] })) });
@@ -38,6 +38,18 @@ describe("AI answers", () => {
     expect(r.sections).toHaveLength(1); expect(r.questions).toEqual([]);
     await expect(studyMaterial(ai(true), { files: [], text: "x", lang: "en" }, 5000)).rejects.toThrow();
   });
+});
+
+describe("more questions", () => {
+  const q = (t, answer = 0) => ({ q: t, options: ["a", "b", "c", "d"], answer, explain: "e" });
+  it("drops repeats, old ones in nearly the same words, and broken ones", async () => {
+    let seen;
+    const ai = { models: { generateContentStream: async ({ contents }) => { seen = contents[0].parts; return (async function* () { yield { text: JSON.stringify({ questions: [q("What is the unit of force?"), q("Why does a boat float on water?"), q("Why does a boat float on the water?"), q("Broken?", 9), q("किस गैस से पौधे भोजन बनाते हैं?")] }) }; })(); } } };
+    const r = await moreQuestions(ai, { files: [], text: "Chapter text", lang: "hi", asked: ["What is the unit of force"] }, 5000);
+    expect(r.questions.map((x) => x.q)).toEqual(["Why does a boat float on water?", "किस गैस से पौधे भोजन बनाते हैं?"]);
+    expect(seen[0].text).toContain("Chapter text"); expect(seen.at(-1).text).toContain("1. What is the unit of force"); expect(seen.at(-1).text).toContain("Devanagari");
+  });
+  it("keeps different questions about the same topic", () => expect(alike("Why does ice float on water?", "At what temperature does water boil?")).toBe(false));
 });
 
 describe("mind map", () => {

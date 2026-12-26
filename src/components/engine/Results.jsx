@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { memo, startTransition, useCallback, useEffect, useMemo, useState } from "react";
 import { useApp } from "../../context/AppContext.jsx";
 import MindMap from "./MindMap.jsx";
 import Quiz from "./Quiz.jsx";
 import { cardsFromResult } from "../../utils/srs.js";
-import { addCards } from "../../utils/deck.js";
+import { addCards, loadDeck } from "../../utils/deck.js";
+import { callEngine } from "../../utils/upload.js";
+import { getSource, notesAsText } from "../../utils/source.js";
 
 function Weak({ pages }) {
   if (!pages?.length) return null;
@@ -62,32 +64,52 @@ function Notes({ r }) {
   );
 }
 
-export function StudentResult({ r }) {
+const Page = memo(Notes), Map = memo(MindMap), Practice = memo(Quiz);
+
+export function StudentResult({ r, id, lang, onChange }) {
   const [tab, setTab] = useState("notes");
   const { addTask } = useApp();
   const [rev, setRev] = useState(false);
-  const [cardMsg, setCardMsg] = useState("");
-  const made = cardsFromResult(r);
+  const [picked, setPicked] = useState({});                 // lives here, so looking at the notes does not wipe the answers
+  const [cards, setCards] = useState({ done: 0, msg: "" });
+  const [more, setMore] = useState({ busy: false, err: "", none: false });
+  const made = useMemo(() => cardsFromResult(r), [r]);
+  useEffect(() => { loadDeck().catch(() => {}); }, []);     // ready before the button is pressed
+
+  const addAll = async () => {
+    setCards((c) => ({ ...c, msg: "Adding…" }));
+    const { added } = await addCards(made);
+    setCards({ done: made.length, msg: added ? `✓ ${added} cards in Revise` : "✓ Already in Revise" });
+  };
+  const askMore = useCallback(async () => {
+    setMore({ busy: true, err: "", none: false });
+    try {
+      const old = r.questions || [], src = (await getSource(id)) || { files: [], text: notesAsText(r) };
+      const out = await callEngine({ kind: "material", mode: "student", want: "questions", lang, ...src, asked: old.map((q) => q.q) });
+      const fresh = out.result?.questions || [];
+      if (fresh.length) { onChange(id, { questions: [...old, ...fresh] }); setCards((c) => ({ ...c, msg: "" })); }
+      setMore({ busy: false, err: "", none: !fresh.length });
+    } catch (e) { setMore({ busy: false, err: e.message || "Something went wrong. Try again.", none: false }); }
+  }, [r, id, lang, onChange]);
+
+  const left = made.length - cards.done;
   return (
     <>
       <Weak pages={r.weak_pages} />
       <Tabs active={tab} onChange={setTab} tabs={[["notes", "Notes"], ["map", "Mind map"], ["terms", "Key terms"], ["quiz", `Practice (${r.questions?.length || 0})`]]} />
-      {tab === "notes" && <Notes r={r} />}
-      {tab === "map" && <MindMap data={r} />}
+      {tab === "notes" && <Page r={r} />}
+      {tab === "map" && <Map data={r} />}
       {tab === "terms" && (
         <dl className="terms">{(r.key_terms || []).map((t, i) => <div key={i}><dt>{t.term}</dt><dd>{t.meaning}</dd></div>)}</dl>
       )}
-      {tab === "quiz" && <Quiz questions={r.questions || []} />}
+      {tab === "quiz" && <Practice questions={r.questions} picked={picked} setPicked={setPicked} more={more} onMore={askMore} />}
       <div className="res-actions">
-        <button className="btn-o suite-mini" disabled={rev} onClick={() => { addTask(`Revise: ${r.title}`, { priority: "medium" }); setRev(true); }}>
+        <button className="btn-o suite-mini" disabled={rev} onClick={() => { setRev(true); startTransition(() => addTask(`Revise: ${r.title}`, { priority: "medium" })); }}>
           {rev ? "✓ Revision added" : "Add revision to Planner"}
         </button>
         {made.length > 0 && (
-          <button className="btn-p suite-mini" disabled={!!cardMsg} onClick={async () => {
-            const { added, skipped } = await addCards(made);
-            setCardMsg(added ? `✓ ${added} cards in Revise` : skipped ? "✓ Already in Revise" : "✓ Done");
-          }}>
-            {cardMsg || `Add ${made.length} flashcards to Revise`}
+          <button className="btn-p suite-mini" disabled={!!cards.msg} onClick={addAll}>
+            {cards.msg || `Add ${left} ${cards.done ? "new " : ""}flashcards to Revise`}
           </button>
         )}
         <button className="btn-ghost suite-mini" onClick={() => window.print()}>Print / Save PDF</button>

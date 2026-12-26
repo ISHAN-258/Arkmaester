@@ -29,8 +29,9 @@ export default function EnginePanel({ kind, mode, accept, hint, allowText, textP
     try {
       const { parts, text: pdfText } = await prepareFiles(files);
       const allText = [pdfText, text.trim()].filter(Boolean).join("\n\n");
-      const out = await callEngine({ kind, mode, lang, files: parts.map(({ mime, data }) => ({ mime, data })), text: allText });
-      onResult({ ...out, id: Date.now(), source: files.map((f) => f.name).join(", ") || "Pasted text" });
+      const material = { files: parts.map(({ mime, data }) => ({ mime, data })), text: allText };
+      const out = await callEngine({ kind, mode, lang, ...material });
+      onResult({ ...out, material, id: Date.now(), source: files.map((f) => f.name).join(", ") || "Pasted text" });
       setFiles([]); setText("");
     } catch (e) {
       setErr(e.message || "Something went wrong");
@@ -40,7 +41,7 @@ export default function EnginePanel({ kind, mode, accept, hint, allowText, textP
   }
 
   return (
-    <div className="suite-card engine-panel">
+    <div className="suite-card engine-panel" data-busy={busy}>
       <div
         className={`drop${drag ? " over" : ""}`}
         onClick={() => !busy && inputRef.current?.click()}

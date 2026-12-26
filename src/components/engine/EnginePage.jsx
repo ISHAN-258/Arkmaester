@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
+import { dropSources, keepSource } from "../../utils/source.js";
 import { useMode, loadList, saveList } from "../../utils/mode.js";
 import EnginePanel from "./EnginePanel.jsx";
 import { StudentResult, OfficeResult, MeetingResult } from "./Results.jsx";
@@ -7,16 +8,23 @@ const STORE = { material: "engine_results", meeting: "meeting_results" };
 
 // kind="material": Study Material Engine (student) / Document Reader (office)
 // kind="meeting":  Meeting to Tasks (office)
-export default function EnginePage({ kind = "material" }) {
+export default memo(EnginePage);   // the timer redraws the app every second; this page is heavy and must not go along
+function EnginePage({ kind = "material" }) {
   const [mode, , M] = useMode();
   const key = STORE[kind] + "_" + (kind === "meeting" ? "office" : mode);
   const [saved, setSaved] = useState(() => loadList(key));
   const [openId, setOpenId] = useState(() => loadList(key)[0]?.id ?? null);
 
-  const add = (item) => {
+  const add = ({ material, ...item }) => {
     const next = [item, ...saved].slice(0, 12);
     setSaved(next); saveList(key, next); setOpenId(item.id);
+    if (kind === "material" && mode === "student" && material) keepSource(item.id, material);
   };
+  const change = useCallback((id, result) => setSaved((all) => {
+    const next = all.map((s) => (s.id === id ? { ...s, result: { ...s.result, ...result } } : s));
+    saveList(key, next); return next;
+  }), [key]);
+  useEffect(() => { if (mode === "student" && kind === "material") dropSources(saved.map((s) => s.id)); }, [saved, mode, kind]);
   const remove = (id) => {
     const next = saved.filter((s) => s.id !== id);
     setSaved(next); saveList(key, next);
@@ -67,7 +75,7 @@ export default function EnginePage({ kind = "material" }) {
             </div>
             <button className="btn-ghost suite-mini" onClick={() => remove(open.id)} aria-label="Delete result">Delete</button>
           </div>
-          {meeting ? <MeetingResult r={open.result} /> : open.mode === "office" ? <OfficeResult r={open.result} /> : <StudentResult key={open.id} r={open.result} />}
+          {meeting ? <MeetingResult r={open.result} /> : open.mode === "office" ? <OfficeResult r={open.result} /> : <StudentResult key={open.id} id={open.id} lang={open.lang} r={open.result} onChange={change} />}
         </div>
       )}
 

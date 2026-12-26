@@ -125,6 +125,37 @@ ${HONEST}
 key_terms: 10 to 16 important words, each with a clear meaning in one or two sentences.
 questions: exactly 10 multiple-choice questions from different parts of the chapter: 3 easy, 4 medium, 3 hard that need thinking. Each has 4 options with one right answer. answer is the 0-based position of the right option; spread the right answers over all positions. explain says in one or two sentences why it is right.`;
 
+const MORE = obj({ questions: list(obj({ q: S, options: list(S, 4), answer: { type: "INTEGER" }, explain: S })) });
+export const morePrompt = (lang, asked) => `A student has finished the practice questions of this chapter and wants new ones.
+${LANG[lang] || LANG.en}
+${HONEST}
+questions: up to 10 NEW multiple-choice questions, a little harder than the ones already asked.
+- First look for facts, reasons, steps, numbers, differences and examples of the chapter that the old questions do not touch, and ask about those. Cover different parts of the chapter.
+- Prefer questions that make the student think: why, what happens if, which statement is wrong, compare two things, apply it to a small real case, a short calculation if the chapter has formulas. Not more than 2 plain definition questions.
+- Never repeat an old question, not in other words and not turned around.
+- Each has 4 options with exactly one right answer. The wrong options are mistakes a student really makes. Never "all of the above" or "none of these". answer is the 0-based position of the right option; spread the right answers over all positions. Before you write answer, check it against the chapter. explain says in one or two sentences why it is right.
+- If the chapter does not have enough for 10 good ones, give fewer. An empty list is right when everything has been asked.
+
+Already asked:
+${asked.map((q, i) => `${i + 1}. ${q}`).join("\n") || "(none)"}`;
+
+const words = (s) => new Set(s.toLowerCase().match(/[\p{L}\p{M}\p{N}]{2,}/gu) || []);
+/** The same question in nearly the same words. */
+export function alike(a, b) {
+  const x = words(a), y = words(b); if (!x.size || !y.size) return same(a) === same(b);
+  let n = 0; for (const w of x) if (y.has(w)) n++;
+  return n / (x.size + y.size - n) > 0.75;
+}
+export function onlyNew(list, asked) {
+  const out = [];
+  for (const q of list) if (![...asked, ...out.map((o) => o.q)].some((o) => alike(o, q.q))) out.push(q);
+  return out.slice(0, 10);
+}
+export async function moreQuestions(ai, { files, text, lang, asked }, budgetMs) {
+  const got = await ask(ai, [...files, ...(text ? [{ text: `Material (Markdown text of the chapter):\n${text}` }] : [])], morePrompt(lang, asked), MORE, budgetMs, "MEDIUM");
+  return { questions: onlyNew(cleanPractice(got).questions, asked) };
+}
+
 const txt = (v, max = 1500) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 const texts = (v, n, max) => (Array.isArray(v) ? v.map((x) => txt(x, max)).filter(Boolean).slice(0, n) : []);
 const same = (v) => v.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
@@ -210,7 +241,7 @@ router.post("/", async (req, res, next) => {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return res.status(500).json({ error: "The AI is not set up yet." });
 
-    const { kind = "material", mode = "student", lang = "en", files = [], text = "" } = req.body || {};
+    const { kind = "material", mode = "student", lang = "en", files = [], text = "", want = "", asked = [] } = req.body || {};
     if (!["material", "meeting"].includes(kind)) return res.status(400).json({ error: "Unknown kind" });
     if (!Array.isArray(files) || files.length > MAX_FILES) return res.status(400).json({ error: `Up to ${MAX_FILES} files` });
 
@@ -230,7 +261,9 @@ router.post("/", async (req, res, next) => {
 
     const ai = new GoogleGenAI({ apiKey });
     const BUDGET = 52_000; // answer before even a 60 s platform limit (vercel.json asks for 120 s)
-    const result = kind === "material" && mode !== "office"
+    const result = want === "questions"
+      ? await moreQuestions(ai, { files: parts, text: cleanText, lang, asked: texts(asked, 60, 300) }, BUDGET)
+      : kind === "material" && mode !== "office"
       ? await studyMaterial(ai, { files: parts, text: cleanText, lang }, BUDGET)
       : await ask(ai, [...parts, ...(cleanText ? [{ text: `Material (Markdown text taken from the uploaded files and/or pasted by the user):\n${cleanText}` }] : [])], buildPrompt(kind, mode, lang), null, BUDGET);
     res.json({ kind, mode, lang, result, createdAt: new Date().toISOString() });

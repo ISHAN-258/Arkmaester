@@ -111,7 +111,7 @@ body.light .wa-preview{background:#dcf8c6;color:#111}
   .mode-switch:not(.block){display:none}
 }
 @media print{
-  .nav,.mobile-nav,.engine-panel,.suite-saved,.res-actions,.suite-tabs,.page-header .sl,.notes-toc,.mm-bar{display:none!important}
+  .nav,.mobile-nav,.engine-panel,.suite-saved,.res-actions,.quiz-more,.suite-tabs,.page-header .sl,.notes-toc,.mm-bar{display:none!important}
   .suite-card{border:0;padding:0}
 }
 
@@ -374,6 +374,11 @@ body.light .wa-preview{background:#dcf8c6;color:#111}
   input, select, textarea { font-size: 16px !important; }
   .invite .res-actions > * { flex: 1 1 40%; min-height: 46px; justify-content: center; }
 }
+
+/* more questions */
+.quiz-more { display: grid; justify-items: start; gap: .7rem; margin-top: 1rem; } .quiz-more p { font-size: .95rem; line-height: 1.5; }
+/* a press is seen at once, before the work behind it is done */
+button, [role=button], a { touch-action: manipulation; } button:not(:disabled):active { opacity: .65; }
 
 /* chat */
 .chat-box { display: flex; flex-direction: column; height: 60vh; min-height: 320px; background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg); }
