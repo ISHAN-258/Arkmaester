@@ -2,7 +2,7 @@
    ARKMaester look: a study desk. Loaded last.
    Ink   (dark)  = fountain-pen ink blue, written on with marigold.
    Paper (light) = notebook paper, written on with ink, marked with marigold.
-   The red line beside the menu is the margin line of an exercise book.
+   The red margin line of an exercise book is only on the first screens, right beside the text.
    Flat colours only: no gradients, glows or glass.
    ─────────────────────────────────────────────────────────────── */
 :root {
@@ -112,7 +112,7 @@ body.light .nav, body.oled .nav { background: var(--bg2); }
 .timer-pill, .timer-pill.running { animation: none; background: none; color: var(--text); border-color: var(--border2); font-weight: 600; } .timer-pill.running { border-color: var(--cyan); color: var(--cyan); }
 .mobile-nav { border-radius: 0; backdrop-filter: none; } .mobile-nav-item { font-size: .72rem !important; } .mobile-nav-item.active { background: none; color: var(--cyan); box-shadow: inset 0 3px 0 var(--mark); border-radius: 0; }
 @media (min-width: 1025px) {
-  .nav { inset: 0 auto 0 0; width: var(--side); height: 100dvh; flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 1.3rem .9rem 1rem; border: 0; border-right: 1px solid var(--margin); box-shadow: 4px 0 0 var(--bg), 5px 0 0 var(--margin); overflow: visible; }
+  .nav { inset: 0 auto 0 0; width: var(--side); height: 100dvh; flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 1.3rem .9rem 1rem; border: 0; border-right: 1px solid var(--border); box-shadow: none; overflow: visible; }
   .nav-logo { padding: 0 .35rem 1.2rem; }
   .nav-links { flex: 1; flex-direction: column; align-items: stretch; gap: 2px; min-height: 0; }
   .nav-links .nav-btn { padding: .5rem .7rem; gap: .7rem; min-height: 40px; } .nav-links .nav-icon, .nav-links .nav-icon svg { width: 19px; height: 19px; }
@@ -121,7 +121,7 @@ body.light .nav, body.oled .nav { background: var(--bg2); }
   .nav-links .nav-account { width: 100%; min-height: 40px; } .nav-links > span { display: block !important; }
   .nav-links .theme-select { margin: .5rem 0 0; min-height: 38px; width: 100%; }
   .nav-links .account-menu { top: auto; bottom: calc(100% + 8px); left: 0; right: auto; width: 250px; }
-  main, .notices { margin-left: calc(var(--side) + 5px); }
+  main, .notices { margin-left: var(--side); }
   .notices { top: 0; margin-top: 0; }
   .page { padding-top: 2.6rem; width: min(100% - 5rem, 1080px); }
 }
@@ -140,8 +140,8 @@ body.light .nav, body.oled .nav { background: var(--bg2); }
 @keyframes inkline { 0% { transform: scaleX(0); } 60%, 80% { transform: none; opacity: 1; } 100% { opacity: 0; } }
 
 /* ── first screens ── */
-.welcome { padding: 1.5rem; overflow-x: clip; align-items: center; background: repeating-linear-gradient(transparent 0 39px, rgba(var(--line-rgb), .13) 39px 40px), var(--bg); position: relative; }
-.welcome::before { content: ""; position: absolute; inset: 0 auto 0 max(18px, calc(50% - 470px)); width: 5px; border-inline: 1px solid var(--margin); }
+.welcome { padding: 1.5rem; overflow: clip; align-items: center; background: repeating-linear-gradient(transparent 0 39px, rgba(var(--line-rgb), .13) 39px 40px), var(--bg); position: relative; }
+.welcome-in { position: relative; } .welcome-in::before { content: ""; position: absolute; left: 0; top: -100vh; bottom: -100vh; width: 5px; border-inline: 1px solid var(--margin); pointer-events: none; }
 .welcome-in { width: min(100%, 460px); padding-left: 1.4rem; } .welcome-in.wide { width: min(100%, 860px); }
 .welcome-brand { font-size: 1.4rem; font-weight: 700; margin-bottom: 1.8rem; gap: .5rem; } .welcome-brand svg { color: var(--cyan); }
 .welcome h1 { font-size: clamp(2.2rem, 8vw, 3.4rem); font-weight: 700; line-height: 1; margin-bottom: .7rem; } .welcome p { color: var(--text2); font-size: 1.1rem; margin-bottom: 1.5rem; }
@@ -158,7 +158,7 @@ body.light .nav, body.oled .nav { background: var(--bg2); }
 .chosen .choice:not(.on) { opacity: .25; transform: scale(.96); }
 .tour .scene { width: 100%; margin-bottom: 1.4rem; padding: 1.2rem; background: var(--bg2); border: 2px solid var(--border2); border-radius: var(--r-lg); } .tour p { min-height: 4.6em; } .tour-dots i.on { background: var(--mark); } .tour-dots i { border-radius: 0; }
 @media (max-width: 680px) {
-  .welcome { padding: 1.1rem 1rem 1.6rem; align-items: start; } .welcome::before { left: 9px; } .welcome-in { padding-left: .9rem; } .welcome-brand { margin-bottom: 1.4rem; }
+  .welcome { padding: 1.1rem 1rem 1.6rem; align-items: start; } .welcome-in { padding-left: .9rem; } .welcome-brand { margin-bottom: 1.4rem; }
   .choices { grid-template-columns: 1fr; gap: .8rem; } .choice .scene { padding: .7rem .8rem .2rem; height: 128px; } .choice > span { padding: .75rem 1rem .9rem; } .choice b { font-size: 1.3rem; }
 }
 
