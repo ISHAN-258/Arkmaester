@@ -184,9 +184,6 @@ body.light .nav, body.oled .nav { background: var(--bg2); }
 
 /* ── mark, update bar, feedback ── */
 .mark { flex: none; overflow: visible; }
-.loading .mark path { stroke-dasharray: 1; animation: inkMark 1.6s ease-in-out infinite; } .loading .mark .m-bar { animation-delay: .1s; } .loading .mark .m-share { animation-delay: .2s; } .loading .mark .m-last { animation-delay: .35s; }
-@keyframes inkMark { 0% { stroke-dashoffset: 1; opacity: 0; } 8% { opacity: 1; } 45%, 85% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .loading .mark path { animation: none; } }
 .update-bar { position: fixed; z-index: 700; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(100% - 1.5rem, 520px); display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .7rem .8rem .7rem 1rem; background: var(--mark); color: #14213b; border-radius: var(--r-md); font-size: .95rem; line-height: 1.35; font-weight: 500; }
 .update-bar button { flex: none; min-height: 40px; padding: 0 .9rem; border: 0; border-radius: var(--r-sm); background: #14213b; color: #f4f0e4; font: 600 .92rem var(--font); cursor: pointer; }
 @media (min-width: 1025px) { .update-bar { bottom: 20px; } }
@@ -200,3 +197,20 @@ body.light { --muted: #4f5d78; }
 main.welcome { margin-left: 0; }
 .subj-tag { color: var(--text2); } .subj-tag::before { content: ""; display: inline-block; width: .6em; height: .6em; margin: 0 .35em 0 .1em; border-radius: 50%; background: var(--c); }
 .ttx { font-size: .95rem; }
+
+/* ── logo: the M rolls in and pops beside the A. The resting state is the plain logo, so with motion off nothing is lost ── */
+.mark g { transform-box: fill-box; transform-origin: 50% 100%; } .mark .m-turn { transform-origin: 50% 50%; }
+.play .a-drop { animation: aDrop .55s both; } .play .a-lean { animation: aLean 2s both; }
+.play .m-along { animation: mAlong 1.35s .4s linear both; } .play .m-up { animation: mUp 1.75s .4s both; } .play .m-turn { animation: mTurn 1.17s .4s linear both; } .play .m-squash { animation: mSquash 1.75s .4s both; }
+@keyframes aDrop { 0% { transform: translateY(-150px); animation-timing-function: cubic-bezier(.5,0,.9,.6); } 50% { transform: none; } 62% { transform: scale(1.16,.8); } 80% { transform: scale(.95,1.07); } 100% { transform: none; } }
+/* the M bumps the A at 1.35 s: the A leans away and comes back */
+@keyframes aLean { 0%, 66% { transform: none; animation-timing-function: ease-out; } 73% { transform: rotate(-11deg); animation-timing-function: ease-in-out; } 84% { transform: rotate(4deg); } 93% { transform: rotate(-1.5deg); } 100% { transform: none; } }
+@keyframes mAlong { 0% { transform: translateX(250px); } 70% { transform: translateX(-3px); } 85% { transform: translateX(5px); } 100% { transform: none; } }
+@keyframes mTurn { from { transform: rotate(360deg); } 81%, to { transform: none; } }
+/* two hops while rolling, then one small happy jump */
+@keyframes mUp { 0% { transform: translateY(-70px); animation-timing-function: cubic-bezier(.5,0,.9,.6); } 16% { transform: translateY(0); animation-timing-function: cubic-bezier(.1,.5,.5,1); } 34% { transform: translateY(-62px); animation-timing-function: cubic-bezier(.5,0,.9,.5); } 54%, 62% { transform: none; animation-timing-function: cubic-bezier(.1,.5,.5,1); } 75% { transform: translateY(-20px); animation-timing-function: cubic-bezier(.5,0,.9,.5); } 86%, 100% { transform: none; } }
+@keyframes mSquash { 0%, 13% { transform: none; } 16% { transform: scale(1.12,.86); } 23%, 50% { transform: none; } 57% { transform: scale(1.2,.74); } 66% { transform: scale(.9,1.14); } 84% { transform: none; } 89% { transform: scale(1.1,.88); } 95% { transform: scale(.97,1.04); } 100% { transform: none; } }
+.splash { position: fixed; inset: 0; z-index: 900; display: grid; place-content: center; justify-items: center; gap: 1.1rem; overflow: hidden; background: var(--bg); animation: splashOut .3s 2.3s ease-in both; }
+.splash b { font: 700 2rem var(--head); letter-spacing: -.01em; color: var(--text); animation: splashName .4s 1.65s cubic-bezier(.2,1.3,.4,1) both; }
+@keyframes splashName { from { opacity: 0; transform: translateY(14px); } } @keyframes splashOut { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .play g { animation: none !important; } }
