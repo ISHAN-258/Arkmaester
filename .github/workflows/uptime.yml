@@ -1,8 +1,8 @@
-# Opens every site twice an hour. If one is down three times in a row, this run fails and GitHub emails the owner.
+# Opens every site every three hours. If one is down three times in a row, this run fails and GitHub emails the owner.
 name: uptime
 on:
   schedule:
-    - cron: "11,41 * * * *"
+    - cron: "11 */3 * * *"
   workflow_dispatch:
 permissions: {}
 jobs:
@@ -17,6 +17,8 @@ jobs:
             https://arkmaester.vercel.app/api/health \
             https://www.ishantripathi.in \
             https://campusdesk-one-delta.vercel.app \
+            https://campusdesk-one-delta.vercel.app/api/tickets \
+            https://orderbot-gamma.vercel.app/api/health \
             https://orderbot-gamma.vercel.app \
             https://adda-arcade.vercel.app \
             https://winter-arc-phi-tawny.vercel.app \
