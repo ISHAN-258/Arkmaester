@@ -107,7 +107,7 @@ function SubjectTracker() {
 
 // ── Task board ────────────────────────────────────────────────────────────
 function TaskBoard() {
-  const { tasks, addTask, togTask, delTask, updateTask, setTasks, subjects, sessionLog } = useApp();
+  const { tasks, addTask, togTask, clearDone, bringBack, delTask, updateTask, setTasks, subjects, sessionLog } = useApp();
   const [newTask,    setNewTask]    = useState("");
   const [priority,   setPriority]   = useState("medium");
   const [subjTag,    setSubjTag]    = useState("");
@@ -123,10 +123,8 @@ function TaskBoard() {
 
   const sorted = useMemo(() => sortTasksSmart(tasks), [tasks]);
   const visible = useMemo(() => {
-    if (filter === "all")    return sorted;
-    if (filter === "pending") return sorted.filter((t) => !t.done);
-    if (filter === "done")    return sorted.filter((t) => t.done);
-    return sorted.filter((t) => t.priority === filter);
+    const open = sorted.filter((t) => !t.done);
+    return filter === "all" ? open : open.filter((t) => t.priority === filter);
   }, [sorted, filter]);
 
   const handleAdd = (e) => {
@@ -176,8 +174,8 @@ function TaskBoard() {
 
       {/* Filter */}
       <div style={{ display:"flex", gap:".25rem", flexWrap:"wrap", marginBottom:".75rem" }}>
-        {["all","pending","done","high","medium","low"].map((f) => (
-          <button key={f} className={`mb${filter===f?" active":""}${["high","medium","low"].includes(f) ? " wide-only" : ""}`} onClick={() => setFilter(f)} style={{ fontSize:".78rem", padding:".2rem .5rem" }}>{f}</button>
+        {["all","high","medium","low"].map((f) => (
+          <button key={f} className={`mb${filter===f?" active":""}${"" }`} onClick={() => setFilter(f)} style={{ fontSize:".78rem", padding:".2rem .5rem" }}>{f}</button>
         ))}
       </div>
 
@@ -208,7 +206,7 @@ function TaskBoard() {
         </label>
       </div>
 
-      {visible.length === 0 && <p className="log-empty">No tasks for this filter.</p>}
+      {visible.length === 0 && <p className="log-empty">{filter !== "all" ? "No tasks for this filter." : tasks.some((t) => t.done && !t.cleared) ? "Everything is done. Well done!" : "No tasks yet. Add one above."}</p>}
 
       {visible.map((t) => {
         const subj = subjects.find((s) => s.id === t.subjId);
@@ -237,7 +235,29 @@ function TaskBoard() {
           </div>
         );
       })}
+      <DoneTasks tasks={tasks} togTask={togTask} clearDone={clearDone} bringBack={bringBack} />
     </div>
+  );
+}
+
+/** What is finished: folded away under the list, and cleared with one press. */
+function DoneTasks({ tasks, togTask, clearDone, bringBack }) {
+  const [cleared, setCleared] = useState(null);
+  const done = useMemo(() => tasks.filter((t) => t.done && !t.cleared).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)), [tasks]);
+  if (!done.length) return cleared && (
+    <div className="done-note" role="status"><span>{cleared.size === 1 ? "1 task cleared" : `${cleared.size} tasks cleared`}</span><button className="link" onClick={() => { bringBack(cleared); setCleared(null); }}>Undo</button></div>
+  );
+  return (
+    <details className="done-tasks" open={done.length <= 3 || undefined}>
+      <summary>Completed ({done.length})</summary>
+      {done.map((t) => (
+        <div className="task" key={t.id}>
+          <button type="button" className="tck done" aria-label="Not done yet" title="Not done yet" onClick={() => togTask(t.id)}>✓</button>
+          <span translate="no" className="ttx done">{t.text}</span>
+        </div>
+      ))}
+      <button className="btn-o" onClick={() => { setCleared(new Set(done.map((t) => t.id))); clearDone(); }}>Clear completed</button>
+    </details>
   );
 }
 

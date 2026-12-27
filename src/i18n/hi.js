@@ -1,5 +1,9 @@
 // The app in Hindi: English text on the left, as it stands in the pages. What is missing here is shown in English.
 const exact = {
+  "Clear completed": "पूरे हुए हटाओ",
+  "Not done yet": "अभी पूरा नहीं हुआ",
+  "Everything is done. Well done!": "सब काम पूरे। शाबाश!",
+  "1 task cleared": "1 काम हटाया",
   "Day plan": "दिन का प्लान",
   "Subjects": "विषय",
   "Habits": "आदतें",
@@ -796,6 +800,7 @@ const exact = {
 
 // Sentences with a number or a name in them
 const patterns = [
+    [/^(\d+) tasks cleared$/, "$1 काम हटाए"],
     [/^All (\d+) tasks$/, "सब $1 काम"],
     [/^Good (morning|afternoon|evening)(, .*)?$/, (_, w, n = "") => ({ morning: "सुप्रभात", afternoon: "नमस्ते", evening: "शुभ संध्या" })[w] + n],
     [/^(\d+) sessions? finished so far\.(?: (\d+) active days this month\.)?$/, (_, n, d) => `अब तक ${n} सेशन पूरे।${d ? ` इस महीने ${d} दिन पढ़ाई हुई।` : ""}`],

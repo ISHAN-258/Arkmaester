@@ -130,7 +130,10 @@ export function AppProvider({ children }) {
     setTasks((ts) => [...ts, ...made]);
     return made.map((t) => t.id);
   }, [setTasks]);
-  const togTask    = useCallback((id) => setTasks((ts) => ts.map((t) => t.id === id ? { ...t, done: !t.done } : t)), [setTasks]);
+  const togTask    = useCallback((id) => setTasks((ts) => ts.map((t) => t.id === id ? { ...t, done: !t.done, doneAt: t.done ? undefined : Date.now(), cleared: undefined } : t)), [setTasks]);
+  // Cleared tasks leave the list but still count as done in the report. The newest 300 are kept.
+  const clearDone  = useCallback(() => setTasks((ts) => { const next = ts.map((t) => (t.done && !t.cleared ? { ...t, cleared: true } : t)), extra = next.filter((t) => t.cleared).length - 300; let n = 0; return extra > 0 ? next.filter((t) => !t.cleared || ++n > extra) : next; }), [setTasks]);
+  const bringBack  = useCallback((ids) => setTasks((ts) => ts.map((t) => (ids.has(t.id) ? { ...t, cleared: undefined } : t))), [setTasks]);
   const delTask    = useCallback((id) => setTasks((ts) => ts.filter((t) => t.id !== id)), [setTasks]);
   const updateTask = useCallback((id, changes) => setTasks((ts) => ts.map((t) => t.id === id ? { ...t, ...changes } : t)), [setTasks]);
 
@@ -226,7 +229,7 @@ export function AppProvider({ children }) {
     setPage,
     setPomoMins, setSelectedSound,
     setDailyGoalHrs, setWeeklyGoalHrs,
-    addTask, addTasks, togTask, delTask, updateTask, setTasks,
+    addTask, addTasks, togTask, clearDone, bringBack, delTask, updateTask, setTasks,
     saveSubjects, updateSubject, deleteSubject, addSubject,
     clearSessionLog, updateSessionNotes,
     handleSessionComplete,
@@ -243,7 +246,7 @@ export function AppProvider({ children }) {
     activeSubjId, page,
     toast, reportEntry, notesModal, loaded,
     setPomoMins, setSelectedSound, setDailyGoalHrs, setWeeklyGoalHrs,
-    addTask, addTasks, togTask, delTask, updateTask, setTasks,
+    addTask, addTasks, togTask, clearDone, bringBack, delTask, updateTask, setTasks,
     saveSubjects, updateSubject, deleteSubject, addSubject,
     clearSessionLog, updateSessionNotes,
     handleSessionComplete, toggleDay, addDistraction, removeDistraction, reloadDistractions,

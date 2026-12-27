@@ -274,3 +274,7 @@ main.welcome { margin-left: 0; }
   .heatmap-grid { grid-template-columns: repeat(14, 1fr) !important; gap: 4px !important; }
 }
 @media (min-width: 681px) { .ins-time > :nth-child(3) { grid-column: 2; grid-row: 1 / span 2; } }
+
+/* finished tasks */
+.done-tasks { margin-top: 1rem; border-top: 1px solid var(--border); padding-top: .8rem; } .done-tasks summary { cursor: pointer; min-height: 32px; font: 650 1.02rem var(--head); } .done-tasks .btn-o { margin-top: .8rem; } .done-tasks .tck { padding: 0; }
+.done-note { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; padding: .7rem .9rem; background: var(--card2); border-radius: var(--r-sm); }
