@@ -3,7 +3,7 @@
 import crypto from "node:crypto";
 import { promisify } from "node:util";
 import { ObjectId } from "mongodb";
-import { getDb } from "./db.js";
+import { connectDb, getDb } from "./db.js";
 
 const scrypt = promisify(crypto.scrypt);
 const SESSION_DAYS = 30;
@@ -106,6 +106,13 @@ function cookie(req, name) {
     if (i > 0 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim();
   }
   return "";
+}
+
+/** Whose session this is, by its signature alone. Enough for counting requests, never for giving out data. */
+export async function sessionUid(req) {
+  const token = cookie(req, cookieName());
+  if (!token) return "";
+  try { await connectDb(); return readSession(token, await sessionKey())?.uid || ""; } catch { return ""; }
 }
 
 /** The signed-in user's record, or null. Checked against the database on every request. */

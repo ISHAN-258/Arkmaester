@@ -1,0 +1,26 @@
+# Can it carry 20 people at once? Started by hand: Actions > load > Run workflow.
+name: load
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mongo:
+        image: mongo:8
+        ports: ["27017:27017"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: |
+          export MONGODB_URI="mongodb://localhost:27017/arkmaester"
+          node server/index.js > server.log 2>&1 &
+          for i in $(seq 20); do curl -sf http://localhost:3001/api/health && break; sleep 1; done
+          node scripts/load.mjs; code=$?
+          grep -iE "error|fail" server.log | sort | uniq -c | head -10 || true
+          exit $code
+        shell: bash

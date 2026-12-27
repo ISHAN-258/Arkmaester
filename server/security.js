@@ -49,10 +49,16 @@ export async function hit(name, key, max, windowMs, { shared = true } = {}) {
   return n > max ? Math.max(1, Math.ceil((expireAt - now) / 1000)) : 0;
 }
 
-export function limit(name, max, windowMs, opts = {}) {
+/**
+ * `who`: names the signed-in person ("" for a guest). Each person then has their own allowance, because a hostel's
+ * WiFi or a mobile network puts many people behind one address. The address as a whole may use `crowd` times as much.
+ */
+export function limit(name, max, windowMs, { who, crowd = 5, ...opts } = {}) {
   return async (req, res, next) => {
     try {
-      const wait = await hit(name, clientIp(req), max, windowMs, opts);
+      const uid = who ? await who(req) : "";
+      const wait = (await hit(name, uid ? `u:${uid}` : clientIp(req), max, windowMs, opts))
+        || (uid ? await hit(`${name}-crowd`, clientIp(req), max * crowd, windowMs, opts) : 0);
       if (!wait) return next();
       res.set("Retry-After", String(wait));
       res.status(429).json({ error: opts.message || "Too many requests. Please wait a little and try again." });

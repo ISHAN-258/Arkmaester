@@ -8,6 +8,7 @@ import authRoutes from "./routes/auth.js";
 import orgRoutes from "./routes/org.js";
 import liveRoutes from "./routes/live.js";
 import reviewRoutes from "./routes/reviews.js";
+import { sessionUid as who } from "./auth.js";
 import { requestLog } from "./requestLog.js";
 import { dailyBackup } from "./backup.js";
 import { apiHeaders, limit, sameSiteOnly } from "./security.js";
@@ -24,12 +25,12 @@ export function createApp() {
   if (process.env.VERCEL) app.use(requestLog);
   app.use(apiHeaders, sameSiteOnly);
 
-  // AI calls cost money: limited per visitor, before the body is even read
+  // AI calls cost money: limited per person, before the body is even read
   const MIN = 60e3, slow = "That is a lot of AI requests. Please wait a few minutes and try again.";
-  app.use("/api/study", limit("study", 12, 10 * MIN, { message: slow }), limit("study-day", 60, 1440 * MIN, { message: "Daily limit for Study AI reached. Come back tomorrow." }));
-  app.use("/api/chat", limit("chat", 30, 10 * MIN, { message: slow }), limit("chat-day", 250, 1440 * MIN, { message: "Daily chat limit reached. Come back tomorrow." }));
-  app.use("/api/plan", limit("plan", 20, 10 * MIN, { message: slow }), limit("plan-day", 120, 1440 * MIN, { message: "Daily voice planner limit reached. Come back tomorrow." }));
-  app.use("/api", limit("api", 900, 5 * MIN, { shared: false }));
+  app.use("/api/study", limit("study", 12, 10 * MIN, { who, message: slow }), limit("study-day", 60, 1440 * MIN, { who, message: "Daily limit for Study AI reached. Come back tomorrow." }));
+  app.use("/api/chat", limit("chat", 30, 10 * MIN, { who, message: slow }), limit("chat-day", 250, 1440 * MIN, { who, message: "Daily chat limit reached. Come back tomorrow." }));
+  app.use("/api/plan", limit("plan", 20, 10 * MIN, { who, message: slow }), limit("plan-day", 120, 1440 * MIN, { who, message: "Daily voice planner limit reached. Come back tomorrow." }));
+  app.use("/api", limit("api", 4000, 5 * MIN, { shared: false }));
 
   // Study engine uploads (PDF / page photos / audio) need a bigger body than the rest
   app.use("/api/study", express.json({ limit: "4.5mb" }));
