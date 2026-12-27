@@ -30,6 +30,6 @@ jobs:
               case "$code" in 2*) ok=yes; break;; esac
             done
             echo "$ok $code $u"
-            [ $ok = yes ] || { echo "::error::$u is down ($code)"; bad=1; }
+            [ $ok = yes ] || { echo "::error::$u is down ($code)"; bad=1; curl -sL -m 30 -D - "$u" | grep -iE '^HTTP|^x-vercel|^server|^content-type|error|detail|not' | cut -c1-300 | head -12; }
           done
           exit $bad
