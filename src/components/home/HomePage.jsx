@@ -41,7 +41,7 @@ export default function HomePage({ org, onOpenHelp }) {
       {isHandheld() && <details className="suite-card home-fold"><summary>Only on a laptop</summary><LaptopOnly share /></details>}
       <Feedback />
       <Reviews />
-      <footer className="home-foot"><button className="link" onClick={onOpenHelp}>How it works</button><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="https://ishantripathi.in/contact.html" target="_blank" rel="noopener noreferrer">Contact</a><a href="https://ishantripathi.in" target="_blank" rel="noopener noreferrer">Developed by Ishan Tripathi</a><span>Version {__BUILD__}</span></footer>
+      <footer className="home-foot"><button className="link" onClick={onOpenHelp}>How it works</button><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="https://ishantripathi.in/contact.html" target="_blank" rel="noopener noreferrer">Contact</a><a href="https://ishantripathi.in" target="_blank" rel="noopener noreferrer" title="Ishan Tripathi" translate="no">An Ishan build</a><span>Version {__BUILD__}</span></footer>
     </div>
   );
 }

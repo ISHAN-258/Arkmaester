@@ -6,7 +6,6 @@ const exact = {
   "Write a review": "रिव्यू लिखो",
   "I am new here": "मैं नया हूँ",
   "Open Planner": "प्लानर खोलो",
-  "Developed by Ishan Tripathi": "Ishan Tripathi ने बनाया",
   "all": "सब",
   "pending": "बाकी",
   "done": "पूरे",
