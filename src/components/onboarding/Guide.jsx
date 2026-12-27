@@ -5,7 +5,7 @@ import { isHandheld } from "../../utils/device.js";
 import { getAuthUser, isOrgAdmin } from "../../utils/auth.js";
 import { KEYS, storageGet, storageSet } from "../../utils/storage.js";
 
-export const IDLE_MS = 15e3;
+export const AFTER_MS = 5e3, QUIET_MS = 1200;   // so long after Home opens, but not in the middle of a tap or a scroll
 const STEPS = {
   engine: { student: ["Want notes from a chapter?", "Click here. Give it a PDF or photos of the pages and you get notes, flashcards and questions."], office: ["Have a long document?", "Click here. You get a summary, the dates and what to do."] },
   planner: ["Want to plan your day?", "Click here and say it out loud. Your tasks are written down for you."],
@@ -21,7 +21,7 @@ const ORDER = { student: ["engine", "planner", "study", "revise", "tracker", "ra
 const find = (id) => [...document.querySelectorAll(`[data-guide="${id}"]`)].find((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden" && !el.closest(".nav-drawer"); });
 
 /**
- * Shown once, on Home, when someone has done nothing for a while: an arrow walks from button to button.
+ * Shown once, on Home, a few seconds after it opens for the first time: an arrow walks from button to button.
  * `ask` counts up when "How it works" asks for it again.
  */
 export default function Guide({ ready, ask }) {
@@ -30,24 +30,25 @@ export default function Guide({ ready, ask }) {
   const next = useRef(null), asked = useRef(ask);
   const ids = ORDER[mode].filter((id) => id !== "rank" || !isOrgAdmin()), id = ids[i];
 
-  // Wait for someone who does nothing. Whoever finds Study AI alone does not need this.
+  // Five seconds after Home opens. Touching or scrolling only holds it back for a moment: it must never start the wait again,
+  // or people who look around, which is everyone, would not get to see it.
   useEffect(() => {
-    if (!ready || on || isOrgAdmin()) return;
-    let over = false, timer, off = () => {};
+    if (!ready || on || page !== "home" || isOrgAdmin()) return;
+    const start = Date.now(); let touched = 0, timer, over = false;
+    const touch = () => { touched = Date.now(); }, evs = ["pointerdown", "keydown", "scroll"];
     storageGet(KEYS.GUIDED, null).then((seen) => {
       if (over || seen) return;
-      if (page === "engine") { void storageSet(KEYS.GUIDED, "1"); return; }
-      if (page !== "home") return;
-      const wait = () => { clearTimeout(timer); timer = setTimeout(() => {
-        if (document.hidden || document.querySelector(".modal-bg") || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) return wait();
+      evs.forEach((e) => window.addEventListener(e, touch, { capture: true, passive: true }));
+      timer = setInterval(() => {
+        const now = Date.now();
+        if (now - start < AFTER_MS || now - touched < QUIET_MS || document.hidden || document.querySelector(".modal-bg")) return;
+        if (document.activeElement?.matches("textarea, input:not([type=checkbox]):not([type=radio])")) return;     // writing something
+        clearInterval(timer);
         void storageSet(KEYS.GUIDED, "1");                             // once means once, even if the page is closed in the middle
         setI(0); setOn(true);
-      }, IDLE_MS); };
-      const evs = ["pointerdown", "keydown"];
-      evs.forEach((e) => window.addEventListener(e, wait)); wait();
-      off = () => evs.forEach((e) => window.removeEventListener(e, wait));
+      }, 300);
     });
-    return () => { over = true; clearTimeout(timer); off(); };
+    return () => { over = true; clearInterval(timer); evs.forEach((e) => window.removeEventListener(e, touch, { capture: true })); };
   }, [ready, on, page]);
 
   useEffect(() => { if (ask !== asked.current) { asked.current = ask; setPage("home"); setI(0); setOn(true); } }, [ask, setPage]);

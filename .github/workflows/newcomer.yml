@@ -1,0 +1,15 @@
+# Does a first-time visitor on the live site get the arrow guide? Started by hand.
+name: newcomer
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  newcomer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: node scripts/newcomer.mjs
