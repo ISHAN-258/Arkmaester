@@ -7,6 +7,9 @@ import studyRoutes from "./routes/study.js";
 import authRoutes from "./routes/auth.js";
 import orgRoutes from "./routes/org.js";
 import rankRoutes from "./routes/rank.js";
+import pushRoutes from "./routes/push.js";
+import usageRoutes from "./routes/usage.js";
+import groupRoutes from "./routes/groups.js";
 import liveRoutes from "./routes/live.js";
 import reviewRoutes from "./routes/reviews.js";
 import { sessionUid as who } from "./auth.js";
@@ -34,7 +37,7 @@ export function createApp() {
   app.use("/api", limit("api", 4000, 5 * MIN, { shared: false }));
 
   // Study engine uploads (PDF / page photos / audio) need a bigger body than the rest
-  app.use("/api/study", express.json({ limit: "4.5mb" }));
+  app.use(["/api/study", "/api/chat"], express.json({ limit: "4.5mb" }));
   app.use(express.json({ limit: "1mb" }));
 
   // The daily cron (vercel.json) adds ?daily=1, which saves a copy of the data. It runs once a day at most.
@@ -85,6 +88,11 @@ export function createApp() {
     try { await connectDb(); next(); }
     catch (e) { console.error("[arkmaester] MongoDB connection failed:", e.message); res.status(503).json({ error: "The leaderboard cannot be reached right now." }); }
   }, rankRoutes);
+
+  for (const [path, routes] of [["/api/push", pushRoutes], ["/api/usage", usageRoutes], ["/api/groups", groupRoutes]]) app.use(path, async (_req, res, next) => {
+    try { await connectDb(); next(); }
+    catch (e) { console.error("[arkmaester] MongoDB connection failed:", e.message); res.status(503).json({ error: "Not available right now." }); }
+  }, routes);
 
   app.use("/api/reviews", async (_req, res, next) => {
     try {

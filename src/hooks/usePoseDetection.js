@@ -1,3 +1,4 @@
+import { noteFocus } from "../utils/focusStats.js";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { loadMediaPipe, inferPose, readPose, isMpReady, isMpFailed } from "../utils/mediapipe.js";
 import { FocusJudge } from "../utils/focusLogic.js";
@@ -61,7 +62,7 @@ export function usePoseDetection({ onDistraction, onUndo } = {}) {
     else focuses.current = [];
 
     const { issue, say } = judge.current.update({ found: pose.found, posture, focus });
-    setMet({ found: pose.found, posture, focus, issue, learned: 100 });
+    setMet({ found: pose.found, posture, focus, issue, learned: 100 }); if (pose.found) noteFocus({ posture, focus });
     if (say) {
       const ts = Date.now();
       sfxWarn();

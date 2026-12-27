@@ -42,6 +42,7 @@ export default defineConfig({
       },
       workbox: {
         // New deploys take over at once instead of waiting for every tab to close
+        importScripts: ['/push-sw.js'],
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,

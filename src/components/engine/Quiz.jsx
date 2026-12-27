@@ -1,10 +1,11 @@
+import { used } from "../../utils/usage.js";
 import { noteAnswer } from "../../utils/quizLog.js";
 
 const NONE = [];
 export const MOST = 60;   // questions kept for one chapter
 
 // Practice questions: tap an option, see right/wrong and a one-line reason. After them, ten new ones from the same chapter.
-export default function Quiz({ questions = NONE, picked, setPicked, more, onMore }) {
+export default function Quiz({ questions = NONE, chapter, picked, setPicked, more, onMore }) {
   const answered = Object.keys(picked).length, all = questions.length > 0 && answered === questions.length;
   const score = questions.reduce((s, q, i) => s + (picked[i] === q.answer ? 1 : 0), 0);
 
@@ -25,7 +26,7 @@ export default function Quiz({ questions = NONE, picked, setPicked, more, onMore
                 if (done && j === q.answer) cls += " right";
                 else if (done && j === picked[i]) cls += " wrong";
                 return (
-                  <button key={j} className={cls} disabled={done} onClick={() => { noteAnswer(q.q, j === q.answer); setPicked((p) => ({ ...p, [i]: j })); }}>
+                  <button key={j} className={cls} disabled={done} onClick={() => { noteAnswer(q, j === q.answer, chapter); used("quiz"); setPicked((p) => ({ ...p, [i]: j })); }}>
                     <b>{"ABCDEF"[j]}</b> <bdi translate="no">{o}</bdi>
                   </button>
                 );

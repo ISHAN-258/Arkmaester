@@ -5,6 +5,7 @@ import { useAnalytics } from "../../hooks/useAnalytics.js";
 import { buildDistractionTimeline } from "../../utils/analytics.js";
 import { healthScoreLabel } from "../../utils/analytics.js";
 import { hourLabel } from "../../utils/helpers.js";
+import Weak from "../common/Weak.jsx";
 import Views from "../common/Views.jsx";
 import StreakCalendar from "./StreakCalendar.jsx";
 import { detectBurnout, calcOptimalSessionMins, calcLongestStreak, calcBestWorstWeeks } from "../../utils/burnout.js";
@@ -97,6 +98,7 @@ export default function InsightsPage() {
       </div>
 
       <div data-in="subjects">
+        <Weak />
       {subjectsWithHours.length > 0 && (
         <div className="sc" style={{ marginBottom:"1.1rem" }}>
           <h4>Subject-wise Analytics</h4>

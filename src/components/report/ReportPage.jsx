@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useApp } from "../../context/AppContext.jsx";
-import { useMode, loadList } from "../../utils/mode.js";
+import { useMode } from "../../utils/mode.js";
+import { notesHere, notesKey } from "../../utils/notes.js";
 import { buildWeek, hrs } from "../../utils/report.js";
 import WeeklyGoal from "./WeeklyGoal.jsx";
 import { Bars } from "../org/AdminPages.jsx";
@@ -11,7 +12,7 @@ export default function ReportPage({ org }) {
   const [mode, , M] = useMode();
   const w = useMemo(() => {
     const since = Date.now() - 7 * 864e5;
-    return buildWeek({ sessionLog, subjects, tasks, distractionLog, engineCount: loadList("engine_results_" + mode).filter((r) => r.id >= since).length });
+    return buildWeek({ sessionLog, subjects, tasks, distractionLog, engineCount: notesHere(notesKey("material", mode)).filter((r) => r.id >= since).length });
   }, [sessionLog, subjects, tasks, distractionLog, mode]);
   return (
     <div className="page suite-page">

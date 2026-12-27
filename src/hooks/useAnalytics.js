@@ -3,7 +3,7 @@ import {
   buildWeeklyData, buildPeakHours, buildHeatmapData,
   generateInsights, calcHealthScore, generateWeeklySummary,
 } from "../utils/analytics.js";
-import { todayStr } from "../utils/helpers.js";
+import { toDateStr, todayStr } from "../utils/helpers.js";
 
 export function useAnalytics({ sessionLog, subjects, streak, distractionLog = [] }) {
   const weeklyData = useMemo(() => buildWeeklyData(sessionLog), [sessionLog]);
@@ -33,25 +33,23 @@ export function useAnalytics({ sessionLog, subjects, streak, distractionLog = []
   const todayDistractions = useMemo(() => {
     const today = todayStr();
     return distractionLog.filter((d) => {
-      const ds = new Date(d.ts).toISOString().slice(0, 10);
+      const ds = toDateStr(new Date(d.ts));
       return ds === today;
     });
   }, [distractionLog]);
 
-  const avgPosture = useMemo(() => {
-    // estimate from session log metadata if available
-    const withPosture = sessionLog.filter((e) => e.avgPosture !== undefined);
-    if (withPosture.length === 0) return null;
-    return Math.round(withPosture.reduce((a, e) => a + e.avgPosture, 0) / withPosture.length);
-  }, [sessionLog]);
+  // Measured by the camera tracker during a round; the last two weeks count
+  const [avgPosture, avgFocus] = useMemo(() => ["avgPosture", "avgFocus"].map((k) => {
+    const got = sessionLog.filter((e) => Number.isFinite(e[k]) && Date.now() - e.ts < 14 * 864e5);
+    return got.length ? Math.round(got.reduce((a, e) => a + e[k], 0) / got.length) : null;
+  }), [sessionLog]);
 
   const healthScore = useMemo(() => calcHealthScore({
     avgPosture,
-    avgFocus:           null,
+    avgFocus,
     streak,
     distractionsToday: todayDistractions.length,
-    sessionsToday:     sessionLog.filter((e) => e.date === todayStr()).length,
-  }), [avgPosture, streak, todayDistractions, sessionLog]);
+  }), [avgPosture, avgFocus, streak, todayDistractions]);
 
   return {
     weeklyData, peakHours, heatmap,

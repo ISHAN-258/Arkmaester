@@ -63,7 +63,7 @@ export function score(data = {}, now = Date.now()) {
   };
   let streak = 0; const start = days.has(today) ? today : today - 1;
   while (days.has(start - streak)) streak++;
-  return { week: add(mondayOf(today)), month: add(dayOf(Date.parse(`${monthOf(today)}-01T00:00:00+05:30`))), streak, times: streakTimes(streak) };
+  return { today: Math.round(days.get(today)?.mins || 0), week: add(mondayOf(today)), month: add(dayOf(Date.parse(`${monthOf(today)}-01T00:00:00+05:30`))), streak, times: streakTimes(streak) };
 }
 
 async function scoreOf(user) {

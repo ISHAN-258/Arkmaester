@@ -2,7 +2,7 @@ import { clearSources } from "./source.js";
 // Sign-in state. The session itself is an HttpOnly cookie that no script can read;
 // only the name and email are kept here, to draw the account button.
 import env from "../config/env.js";
-import { getUserId, moveLocalToAccount } from "./storage.js";
+import { getUserId, moveLocalToAccount, syncAll } from "./storage.js";
 
 const USER_KEY = "ark:auth_user";
 try { localStorage.removeItem("ark:auth"); } catch {}      // readable token from older versions
@@ -15,7 +15,7 @@ function base() {
   return env.API_BASE_URL.replace(/\/$/, "");
 }
 
-const KEEP = new Set(["ark:uid", USER_KEY, "ark:toured", "ark:join", "ark:theme", "ark:ui", "ark:known"]);
+const KEEP = new Set(["ark:uid", USER_KEY, "ark:toured", "ark:join", "ark:theme", "ark:ui", "ark:known", "ark:group"]);
 /** Clear this device's cached data so the next load reads the account's data. */
 function clearCachedData() {
   clearSources();
@@ -47,15 +47,27 @@ function saveSession({ user }) {
 export async function signUp(details) {
   const data = await call("signup", details);
   saveSession(data);
-  await moveLocalToAccount();
+  await takeOver(data.user);
   return data.user;
 }
 
 export async function logIn(email, password, code) {
   const data = await call("login", { email, password, code });
   saveSession(data);
-  await moveLocalToAccount();
+  await takeOver(data.user);
   return data.user;
+}
+
+/** The login ran out by itself: the work stays here, locked behind the login page, until the same person is back. */
+function lockUp() {
+  try { const u = getAuthUser(); if (u?.id) localStorage.setItem("ark:held", u.id); localStorage.removeItem(USER_KEY); } catch {}
+}
+/** Someone logged in: is this the person whose work is kept here? Anyone else must not get it. */
+async function takeOver(user) {
+  let held = ""; try { held = localStorage.getItem("ark:held") || ""; } catch {}
+  if (held && held !== user.id) { const u = localStorage.getItem(USER_KEY); clearCachedData(); localStorage.setItem(USER_KEY, u); }
+  await moveLocalToAccount({ same: held === user.id });
+  try { localStorage.removeItem("ark:held"); } catch {}
 }
 
 function forget() {
@@ -64,6 +76,7 @@ function forget() {
 }
 
 export async function logOut({ everywhere = false } = {}) {
+  if (!(await syncAll())) throw new Error("Some work is not saved online yet. Check your internet and try again.");
   await call(everywhere ? "logout-all" : "logout", {});
   forget();
 }
@@ -84,9 +97,9 @@ export async function saveProfile(profile) { const data = await call("profile", 
 // The first screen: who is this for, then log in, sign up or skip. Shown until one is chosen on this device.
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
-export function needsWelcome() { const u = getAuthUser(); return u ? !u.accountType : !read("ark:start"); }
+export function needsWelcome() { const u = getAuthUser(); return u ? !u.accountType : !read("ark:start") || !!read("ark:held"); }
 export const knownHere = { get: () => !!read("ark:known"), clear: () => write("ark:known", null) };
-export const skipWelcome = () => write("ark:start", "1");
+export const skipWelcome = () => { if (read("ark:held")) clearCachedData(); write("ark:start", "1"); };
 export const toured = { get: () => !!read("ark:toured") || !!read("ark:onboarded"), set: () => write("ark:toured", "1") };
 export const pendingJoin = { get: () => read("ark:join") || "", set: (code) => write("ark:join", code), clear: () => write("ark:join", null) };
 export const isOrgAdmin = () => getAuthUser()?.accountType === "org";
@@ -112,7 +125,7 @@ export async function refreshMe() {
   if (!getAuthUser()) return null;
   try {
     const res = await authFetch("/auth/me");
-    if (res.status === 401) { forget(); return null; }
+    if (res.status === 401) { lockUp(); window.location.reload(); return null; }
     if (!res.ok) return getAuthUser();
     const { user } = await res.json();
     saveSession({ user });

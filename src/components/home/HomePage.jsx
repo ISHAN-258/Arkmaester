@@ -4,6 +4,8 @@ import { useMode } from "../../utils/mode.js";
 import { isHandheld } from "../../utils/device.js";
 import Icon from "../common/Icon.jsx";
 import Feedback from "./Feedback.jsx";
+import { examPlan, daysTo, nextExam } from "../../utils/exam.js";
+import { inDays } from "../planner/ExamCard.jsx";
 import LaptopOnly from "../common/LaptopOnly.jsx";
 import Reviews from "../landing/Reviews.jsx";
 
@@ -11,6 +13,7 @@ const ago = (d) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", mon
 
 export default function HomePage({ org, onOpenHelp }) {
   const { setPage, tasks, togTask, todayStudiedHrs, dailyGoalHrs, setDailyGoalHrs, dailyGoalPct, streak, sessionLog } = useApp();
+  const { exams } = useApp(), exam = nextExam(exams), todo = exam ? examPlan(exam)[0]?.learn || [] : [];
   const [mode] = useMode(), office = mode === "office";
   const h = new Date().getHours(), hello = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
   const name = (getAuthUser()?.name || "").split(" ")[0];
@@ -28,9 +31,10 @@ export default function HomePage({ org, onOpenHelp }) {
       <section className="suite-card home-goal">
         <div><strong>{todayStudiedHrs.toFixed(1)}h</strong><span>of <select className="goal-pick" aria-label="Hours a day" value={dailyGoalHrs} onChange={(e) => setDailyGoalHrs(+e.target.value)}>{[...new Set([dailyGoalHrs, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12])].sort((a, b) => a - b).map((x) => <option key={x} value={x}>{x}h</option>)}</select> today</span></div>
         <div className="goal-bar" role="progressbar" aria-valuenow={dailyGoalPct} aria-valuemin={0} aria-valuemax={100} aria-label="Today's goal"><i style={{ width: `${dailyGoalPct}%` }} /></div>
-        <p>{sessionLog.length ? `${sessionLog.length} ${sessionLog.length === 1 ? "session" : "sessions"} finished so far.${streak > 1 ? ` ${streak} active days this month.` : ""}` : "Your first session is 25 minutes. Pick one thing and start."}</p>
+        <p>{sessionLog.length ? `${sessionLog.length} ${sessionLog.length === 1 ? "session" : "sessions"} finished so far.${streak > 1 ? ` ${streak} days in a row.` : ""}` : "Your first session is 25 minutes. Pick one thing and start."}</p>
         <button className="btn-p" onClick={() => setPage("study")}>{office ? "Start focused work" : "Start studying"}</button>
       </section>
+      {exam && <button className="suite-card home-rank" onClick={() => setPage("planner")}><Icon name="planner" size={26} /><span><b><span translate="no">{exam.name}</span> {inDays(daysTo(exam.date))}</b>{todo.length ? <>Today: <span translate="no">{todo.slice(0, 2).map((t) => t.t).join(", ")}{todo.length > 2 ? ` +${todo.length - 2}` : ""}</span></> : "Nothing new for today. Revise a little."}</span></button>}
       <section className="suite-card home-next">
         <div className="home-head"><h3>Next up</h3><button className="link" onClick={() => setPage("planner")}>{!next ? "Add a task" : open.length > 1 ? `All ${open.length} tasks` : "Open Planner"}</button></div>
         {next ? <ul className="home-tasks"><li><label><input type="checkbox" checked={false} onChange={() => togTask(next.id)} /><span translate="no">{next.text}</span></label><i className={`pri ${next.priority || "medium"}`} title={`${next.priority || "medium"} priority`} /></li></ul>

@@ -1,15 +1,15 @@
 import UpdateBar from "./components/common/UpdateBar.jsx";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppProvider, useApp } from "./context/AppContext.jsx";
 import { useTimer } from "./hooks/useTimer.js";
 import { useLaptopSide, usePhoneWait } from "./hooks/useLive.js";
-import { useNotifications } from "./hooks/useNotifications.js";
+import { used } from "./utils/usage.js";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts.js";
 import { storageGet, storageSet, KEYS } from "./utils/storage.js";
 
 import ErrorBoundary  from "./components/common/ErrorBoundary.jsx";
 import Welcome        from "./components/auth/Welcome.jsx";
-import { getAuthUser, isOrgAdmin, needsWelcome, pendingJoin } from "./utils/auth.js";
+import { authFetch, getAuthUser, isOrgAdmin, needsWelcome, pendingJoin } from "./utils/auth.js";
 import Onboarding     from "./components/onboarding/Onboarding.jsx";
 import HowItWorksModal from "./components/onboarding/HowItWorksModal.jsx";
 import Navbar         from "./components/navbar/Navbar.jsx";
@@ -40,8 +40,7 @@ function LoadingScreen() {
 }
 
 function InnerApp() {
-  const { page, setPage, pomoMins, activeSubjId, handleSessionComplete, tasks, loaded, reloadDistractions } = useApp();
-  const { askPermission, startSchedulers } = useNotifications();
+  const { page, setPage, pomoMins, activeSubjId, setActiveSubjId, handleSessionComplete, tasks, loaded, reloadDistractions } = useApp();
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [guideAsk, setGuideAsk] = useState(0);
@@ -51,7 +50,9 @@ function InnerApp() {
   const [org, reloadOrg] = useOrg();
   const [picked, setPicked] = useState("");
   const [joining, setJoining] = useState(() => (getAuthUser() && !isOrgAdmin() ? pendingJoin.get() : ""));
-  const timerState = useTimer({ pomoMins, activeSubjId, onSessionComplete: handleSessionComplete });
+  const timerState = useTimer({ pomoMins, activeSubjId, setActiveSubjId, onSessionComplete: handleSessionComplete, ready: loaded });
+
+  useEffect(() => { try { if (loaded && getAuthUser() && !isOrgAdmin() && localStorage.getItem("ark:group")) setPage("rank"); } catch {} }, [loaded, setPage]);
 
   const phone = useLaptopSide(timerState, reloadDistractions);
   usePhoneWait({ page, setPage, ready: loaded });
@@ -67,12 +68,15 @@ function InnerApp() {
     });
   }, [loaded]);
 
-  // Request notification permission
+  useEffect(() => { if (loaded) used(page); }, [loaded, page]);
+  // Friends in a group see that a round is running
+  const ends = timerState.running && timerState.mode === "focus";
+  const told = useRef(false);
   useEffect(() => {
-    if (!loaded) return;
-    askPermission().then(() => startSchedulers(tasks));
+    if (!getAuthUser() || isOrgAdmin() || (!ends && !told.current)) return; told.current = ends;
+    authFetch("/groups/studying", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ until: ends ? Date.now() + timerState.tl * 1000 : 0 }) }).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded]);
+  }, [ends]);
 
   if (!loaded) return <LoadingScreen />;
 
@@ -128,7 +132,9 @@ const url = new URL(window.location.href);
 const resetToken = url.hash.startsWith("#reset=") ? url.hash.slice(7) : "";
 const invite = (url.searchParams.get("join") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 if (invite.length === 8) pendingJoin.set(invite);
-if (resetToken || url.searchParams.has("join")) window.history.replaceState(null, "", url.pathname);
+const group = (url.searchParams.get("group") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+if (group.length === 8) try { localStorage.setItem("ark:group", group); } catch {}
+if (resetToken || ["join", "go", "group"].some((k) => url.searchParams.has(k))) window.history.replaceState(null, "", url.pathname);
 
 export default function App() {
   const [reset, setReset] = useState(resetToken);

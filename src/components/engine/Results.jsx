@@ -102,7 +102,7 @@ export function StudentResult({ r, id, lang, onChange }) {
       {tab === "terms" && (
         <dl className="terms">{(r.key_terms || []).map((t, i) => <div key={i}><dt>{t.term}</dt><dd>{t.meaning}</dd></div>)}</dl>
       )}
-      {tab === "quiz" && <Practice questions={r.questions} picked={picked} setPicked={setPicked} more={more} onMore={askMore} />}
+      {tab === "quiz" && <Practice chapter={r.title} questions={r.questions} picked={picked} setPicked={setPicked} more={more} onMore={askMore} />}
       <div className="res-actions">
         <button className="btn-o suite-mini" disabled={rev} onClick={() => { setRev(true); startTransition(() => addTask(`Revise: ${r.title}`, { priority: "medium" })); }}>
           {rev ? "✓ Revision added" : "Add revision to Planner"}

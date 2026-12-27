@@ -3,6 +3,8 @@ import { useState, useMemo, useCallback, useRef } from "react";
 import { useApp } from "../../context/AppContext.jsx";
 import { useVoicePlanner } from "../../hooks/useVoicePlanner.js";
 import { sortTasksSmart } from "../../utils/planner.js";
+import ExamCard from "./ExamCard.jsx";
+import { todayStr } from "../../utils/helpers.js";
 import Views from "../common/Views.jsx";
 import { SUBJ_COLORS, TASK_PRIORITIES } from "../../utils/constants.js";
 import { generateRoutine } from "../../utils/analytics.js";
@@ -19,8 +21,9 @@ export default function PlannerPage() {
         <h2 className="page-title">Planner</h2>
         <p className="page-sub">Say or type what you have to do. It is sorted for you.</p>
       </div>
-      <Views tabs={[["tasks", "Tasks"], ["day", "Day plan"], ["subjects", "Subjects"]]} className="plan-layout">
+      <Views tabs={[["tasks", "Tasks"], ["exam", "Exam"], ["day", "Day plan"], ["subjects", "Subjects"]]} className="plan-layout">
         <div className="plan-side">
+          <div data-in="exam"><ExamCard /></div>
           <div data-in="subjects"><SubjectTracker /></div>
           <div data-in="day"><RoutineCard /></div>
         </div>
@@ -111,6 +114,7 @@ function TaskBoard() {
   const [newTask,    setNewTask]    = useState("");
   const [priority,   setPriority]   = useState("medium");
   const [subjTag,    setSubjTag]    = useState("");
+  const [due,        setDue]        = useState("");
   const [filter,     setFilter]     = useState("all");
   const [autoDetect, setAutoDetect] = useState(true);
   const dragId = useRef(null);
@@ -131,8 +135,8 @@ function TaskBoard() {
     e.preventDefault();
     if (!newTask.trim()) return;
     const subjId = subjTag ? +subjTag : (autoDetect && detected ? detected.id : null);
-    addTask(newTask.trim(), { priority, subjId });
-    setNewTask("");
+    addTask(newTask.trim(), { priority, subjId, ...(due ? { dueDate: due } : {}) });
+    setNewTask(""); setDue("");
   };
 
   // Drag handlers
@@ -189,6 +193,7 @@ function TaskBoard() {
           <option value="">No subject</option>
           {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
+        <input type="date" className="ai task-due" aria-label="Due date" title="Due date" min={todayStr()} value={due} onChange={(e) => setDue(e.target.value)} />
         <button className="ba" type="submit">+</button>
       </form>
 

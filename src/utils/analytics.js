@@ -55,18 +55,13 @@ export function buildDistractionTimeline(distractionLog) {
 }
 
 // ── Study Health Score (0–100) ────────────────────────────────────────────
-export function calcHealthScore({ avgPosture, avgFocus, streak, distractionsToday, sessionsToday }) {
-  const postureScore    = Math.min(100, avgPosture  ?? 50);
-  const focusScore      = Math.min(100, avgFocus    ?? 50);
-  const consistencyScore= Math.min(100, streak * 10);
-  const distractionScore= Math.max(0, 100 - (distractionsToday ?? 0) * 10);
-
-  return Math.round(
-    postureScore     * HEALTH_WEIGHTS.posture     +
-    focusScore       * HEALTH_WEIGHTS.focus       +
-    consistencyScore * HEALTH_WEIGHTS.consistency +
-    distractionScore * HEALTH_WEIGHTS.distraction
-  );
+// Posture and focus are known only when the camera tracker ran. What is not known is left out, not counted as half.
+export function calcHealthScore({ avgPosture = null, avgFocus = null, streak, distractionsToday }) {
+  const parts = [
+    [avgPosture, HEALTH_WEIGHTS.posture], [avgFocus, HEALTH_WEIGHTS.focus],
+    [Math.min(100, streak * 10), HEALTH_WEIGHTS.consistency], [Math.max(0, 100 - (distractionsToday ?? 0) * 10), HEALTH_WEIGHTS.distraction],
+  ].filter(([v]) => v !== null && v !== undefined);
+  return Math.round(parts.reduce((a, [v, w]) => a + Math.min(100, v) * w, 0) / parts.reduce((a, [, w]) => a + w, 0));
 }
 
 export function healthScoreLabel(score) {
@@ -83,10 +78,10 @@ export function generateInsights({ peakHours, weeklyData, sessionLog, streak, di
   const maxHourSecs = Math.max(...peakHours);
   if (maxHourSecs > 0) {
     const peakHour = peakHours.indexOf(maxHourSecs);
-    const period   = peakHour < 12 ? "morning" : peakHour < 17 ? "afternoon" : "night";
+    const period   = peakHour < 5 ? "night" : peakHour < 12 ? "morning" : peakHour < 17 ? "afternoon" : "night";
     insights.push({
       icon: "timer",
-      text: `Arkmaester has observed: you focus best during the ${period} - peak hour is ${peakHour}:00-${peakHour+1}:00.`,
+      text: `Arkmaester has observed: you focus best during the ${period} - peak hour is ${peakHour}:00-${(peakHour + 1) % 24}:00.`,
       type: "positive",
     });
   }
@@ -143,7 +138,7 @@ export function generateBreakSuggestion({ sessionCount, avgPosture, avgFocus, el
 }
 
 // ── Smart Routine Generator ────────────────────────────────────────────────
-export function generateRoutine(tasks, freeHours = 6, peakHour = 10) {
+export function generateRoutine(tasks, freeHours = 6, peakHour = 10, now = new Date()) {
   if (!tasks || tasks.length === 0) return [];
 
   const priorities = { high: 3, medium: 2, low: 1 };
@@ -151,28 +146,17 @@ export function generateRoutine(tasks, freeHours = 6, peakHour = 10) {
     .filter((t) => !t.done)
     .sort((a, b) => (priorities[b.priority] ?? 1) - (priorities[a.priority] ?? 1));
 
+  // Starts two hours before the best hour, but never in the past, and runs over midnight for people who study at night
+  const at = now.getHours() * 60 + now.getMinutes(), wish = ((peakHour + 24 - 2) % 24) * 60;
+  const wait = (wish - at + 1440) % 1440;
+  let t = wait <= 12 * 60 ? at + wait : Math.ceil((at + 1) / 15) * 15, left = Math.min(freeHours, 16) * 60;
   const routine = [];
-  let currentHour = Math.max(7, peakHour - 2); // start 2h before peak
-  let remainingMins = freeHours * 60;
-
-  sorted.forEach((task) => {
-    if (remainingMins <= 0) return;
-    const dur = task.estimatedMins || 30;
-    routine.push({
-      task,
-      startHour: currentHour,
-      startMin: 0,
-      durationMins: Math.min(dur, remainingMins),
-      label: `${String(currentHour).padStart(2,"0")}:00`,
-      isPeak: currentHour === peakHour,
-    });
-    const totalMins = dur + 5; // 5 min buffer
-    const h = Math.floor(totalMins / 60);
-    const m = totalMins % 60;
-    currentHour += h + (m > 0 ? 1 : 0);
-    remainingMins -= totalMins;
-  });
-
+  for (const task of sorted) {
+    if (left <= 0) break;
+    const dur = Math.min(task.estimatedMins || 30, left), h = Math.floor(t / 60) % 24;
+    routine.push({ task, startHour: h, startMin: t % 60, durationMins: dur, label: `${String(h).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`, isPeak: h === peakHour });
+    t += dur + 5; left -= dur + 5;                                       // five minutes to breathe
+  }
   return routine;
 }
 

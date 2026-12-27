@@ -37,7 +37,7 @@ export const fmtHours = (secs) => (secs/3600).toFixed(1)+"h";
 
 export const dayLabel = (d) => ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()];
 
-export const hourLabel = (h) => h < 12 ? `${h}AM` : h === 12 ? "12PM" : `${h-12}PM`;
+export const hourLabel = (h) => h === 0 ? "12AM" : h < 12 ? `${h}AM` : h === 12 ? "12PM" : `${h-12}PM`;
 
 /**
  * Returns the week number of the year for a given date.
@@ -78,3 +78,11 @@ export const ordinal = (n) => {
   const v = n % 100;
   return n + (s[(v-20)%10] || s[v] || s[0]);
 };
+
+/** Days in a row up to today, from dates like "2026-12-28". Not studied yet today still keeps the row alive. */
+export function currentStreak(dates, now = new Date()) {
+  const days = new Set(dates), d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+  if (!days.has(toDateStr(d))) d.setDate(d.getDate() - 1);
+  let n = 0; while (days.has(toDateStr(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}

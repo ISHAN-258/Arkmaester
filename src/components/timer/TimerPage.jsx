@@ -7,19 +7,18 @@ import AmbientPanel from "./AmbientPanel.jsx";
 import ShortcutsCard from "./ShortcutsCard.jsx";
 import { isHandheld } from "../../utils/device.js";
 import { getAuthUser } from "../../utils/auth.js";
-import { fmtTime } from "../../utils/helpers.js";
+import { fmtTime, todayStr } from "../../utils/helpers.js";
 import { generateBreakSuggestion } from "../../utils/analytics.js";
 
 export default function TimerPage({ timerState, phone }) {
   const { subjects, activeSubjId, setActiveSubjId, pomoMins, sessionLog } = useApp();
 
-  const { mode, setMode, tl, running, toggleTimer, resetTimer, skipMode } = timerState;
+  const { mode, setMode, tl, running, toggleTimer, resetTimer, skipMode, total: totalSecs } = timerState;
   const [showSettings, setShowSettings] = useState(false);
 
-  const totalSecs     = pomoMins[mode] * 60;
   const elapsedSecs   = totalSecs - tl;
   const elapsedMins   = elapsedSecs / 60;
-  const todaySessions = sessionLog.filter((e) => e.date === new Date().toISOString().slice(0,10)).length;
+  const todaySessions = sessionLog.filter((e) => e.date === todayStr()).length;
 
   const breakHint = useMemo(() => generateBreakSuggestion({
     sessionCount: todaySessions,

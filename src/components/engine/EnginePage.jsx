@@ -1,33 +1,33 @@
 import { memo, useCallback, useEffect, useState } from "react";
 import { dropSources, keepSource } from "../../utils/source.js";
-import { useMode, loadList, saveList } from "../../utils/mode.js";
+import { useMode } from "../../utils/mode.js";
+import { loadNotes, notesHere, notesKey, saveNotes, trim } from "../../utils/notes.js";
+import { used } from "../../utils/usage.js";
 import EnginePanel from "./EnginePanel.jsx";
 import { StudentResult, OfficeResult, MeetingResult } from "./Results.jsx";
-
-const STORE = { material: "engine_results", meeting: "meeting_results" };
 
 // kind="material": Study Material Engine (student) / Document Reader (office)
 // kind="meeting":  Meeting to Tasks (office)
 export default memo(EnginePage);   // the timer redraws the app every second; this page is heavy and must not go along
 function EnginePage({ kind = "material" }) {
   const [mode, , M] = useMode();
-  const key = STORE[kind] + "_" + (kind === "meeting" ? "office" : mode);
-  const [saved, setSaved] = useState(() => loadList(key));
-  const [openId, setOpenId] = useState(() => loadList(key)[0]?.id ?? null);
+  const key = notesKey(kind, mode);
+  const [saved, setSaved] = useState(() => notesHere(key));
+  const [openId, setOpenId] = useState(() => notesHere(key)[0]?.id ?? null);
+  useEffect(() => { let on = true; loadNotes(key).then((l) => { if (!on) return; setSaved((now) => trim([...now.filter((n) => !l.some((x) => x.id === n.id) && n.id > Date.now() - 6e5), ...l])); setOpenId((id) => id ?? l[0]?.id ?? null); }); return () => { on = false; }; }, [key]);
 
   const add = ({ material, ...item }) => {
-    const next = [item, ...saved].slice(0, 12);
-    setSaved(next); saveList(key, next); setOpenId(item.id);
+    setSaved((all) => { const next = trim([item, ...all]); void saveNotes(key, all, next); return next; }); setOpenId(item.id); used("notes_made");
     if (kind === "material" && mode === "student" && material) keepSource(item.id, material);
   };
   const change = useCallback((id, result) => setSaved((all) => {
     const next = all.map((s) => (s.id === id ? { ...s, result: { ...s.result, ...result } } : s));
-    saveList(key, next); return next;
+    void saveNotes(key, all, next); return next;
   }), [key]);
-  useEffect(() => { if (mode === "student" && kind === "material") dropSources(saved.map((s) => s.id)); }, [saved, mode, kind]);
+  useEffect(() => { if (mode === "student" && kind === "material") if (saved.length) dropSources(saved.map((s) => s.id)); }, [saved, mode, kind]);
   const remove = (id) => {
     const next = saved.filter((s) => s.id !== id);
-    setSaved(next); saveList(key, next);
+    setSaved(next); void saveNotes(key, saved, next);
     if (openId === id) setOpenId(next[0]?.id ?? null);
   };
   const open = saved.find((s) => s.id === openId);

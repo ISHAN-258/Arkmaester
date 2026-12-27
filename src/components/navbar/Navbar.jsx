@@ -8,6 +8,7 @@ import Mark from "../common/Mark.jsx";
 import Icon from "../common/Icon.jsx";
 import { useMode, MODES } from "../../utils/mode.js";
 import { getAuthUser, isOrgAdmin, logOut, refreshMe } from "../../utils/auth.js";
+import Reminders from "../common/Reminders.jsx";
 import PhotoModal from "../auth/PhotoModal.jsx";
 import Avatar from "../common/Avatar.jsx";
 import LangSwitch from "../common/LangSwitch.jsx";
@@ -48,6 +49,7 @@ function AccountButton({ block, org, onOrgChange }) {
           {user.isAdmin && <button className="btn-p" onClick={() => { setAdmin(true); setMenu(false); }}>Reviews and feedback</button>}
           {!org?.admin && <button className="btn-o" style={{ marginBottom: ".45rem" }} onClick={() => { setOrgOpen(true); setMenu(false); }}>{org ? org.name : "Join an organisation"}</button>}
           <button className="btn-o" style={{ marginBottom: ".45rem" }} onClick={() => { setSecurity(true); setMenu(false); }}>Security and data</button>
+          {!org?.admin && <div style={{ marginBottom: ".45rem" }}><Reminders /></div>}
           <button className="btn-o" style={{ marginBottom: ".45rem" }} role="menuitemcheckbox" aria-checked={sound} onClick={() => { setLogoSound(!sound); setSound(!sound); }}>Opening sound: {sound ? "on" : "off"}</button>
           <button className="btn-o" onClick={() => logOut().then(() => window.location.reload(), () => window.alert("Could not log out. Check your internet and try again."))}>Log out</button>
         </div>

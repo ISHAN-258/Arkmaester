@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { authFetch, getAuthUser } from "../../utils/auth.js";
 import { useApp } from "../../context/AppContext.jsx";
 import Avatar from "../common/Avatar.jsx";
+import Groups from "./Groups.jsx";
 import AuthModal from "../auth/AuthModal.jsx";
 
 export const hm = (m) => (m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`);
@@ -22,6 +23,7 @@ export default function RankPage() {
   const user = getAuthUser(), { setPage } = useApp();
   const [by, setBy] = useState("week"), [data, setData] = useState(null), [err, setErr] = useState(""), [login, setLogin] = useState(false), [busy, setBusy] = useState(false);
   const signedIn = !!user;
+  const [invited] = useState(() => { try { const c = localStorage.getItem("ark:group") || ""; if (user) localStorage.removeItem("ark:group"); return c; } catch { return ""; } });
 
   const load = useCallback(async () => {
     try {
@@ -59,6 +61,7 @@ export default function RankPage() {
           {login && createPortal(<AuthModal onClose={() => setLogin(false)} />, document.body)}</div>
       ) : (
         <>
+          <Groups code={invited} />
           <div className="seg" role="group" aria-label="Period">{[["week", "This week"], ["month", "This month"]].map(([id, l]) => <button key={id} className={by === id ? "on" : ""} aria-pressed={by === id} onClick={() => setBy(id)}>{l}</button>)}</div>
           {err && <div className="ab bad" role="alert">{err}</div>}
           {!me ? !err && <p className="suite-muted">Counting your points…</p> : (

@@ -71,6 +71,28 @@ must("gone after switching off", !(await board(0)).list.some((p) => p.id === id)
 must("month board works", (await board(0, "month")).list.length === N - 2);
 must("a bad picture is refused", (await status(0, "/auth/photo", { method: "POST", body: JSON.stringify({ image: "data:image/svg+xml;base64,AAAA" }) })) === 400);
 must("no login, no board", (await fetch(`${A}/rank`)).status === 401);
+// Two devices of one person at the same moment: nothing may be lost
+const add = (i, key, body) => go("add", `${A}/data/${key}`, { method: "POST", headers: as(i), body: JSON.stringify(body) });
+await Promise.all(Array.from({ length: 12 }, (_, n) => add(2, "sessions", { set: [{ id: t - n * 1000, ts: t - n * 1000, secs: 600 }] })));
+const got = JSON.parse((await go("read back", `${A}/data/sessions`, { headers: as(2) })).body).value;
+must("twelve rounds saved at once are all there", new Set(got.map((x) => x.id)).size >= 12);
+await add(2, "notes_student", { set: [{ id: 1, result: { title: "Optics" } }, { id: 2, result: { title: "Heat" } }] }); await add(2, "notes_student", { set: [{ id: 1, result: { title: "Light" } }], remove: [2] });
+must("notes live in the account and change one by one", JSON.stringify(JSON.parse((await go("read back", `${A}/data/notes_student`, { headers: as(2) })).body).value) === '[{"id":1,"result":{"title":"Light"}}]');
+must("odd data is refused", (await status(2, "/data/tasks", { method: "POST", body: JSON.stringify({ set: [{ id: 1, $where: 1 }] }) })) === 400 && (await status(2, "/data/theme", { method: "POST", body: '{"set":[]}' })) === 400);
+
+// Friends
+const send = async (i, path, body) => { const r = await go("group", `${A}/groups${path}`, { method: "POST", headers: as(i), body: JSON.stringify(body) }); return JSON.parse(r.body || "{}"); };
+const { code } = await send(3, "", { name: "Toppers" }); await send(4, "/join", { code }); await send(4, "/studying", { until: Date.now() + 6e5 });
+const see = async (i) => JSON.parse((await go("groups", `${A}/groups`, { headers: as(i) })).body).groups;
+const g = (await see(3))[0]; must("a friend sees who studies now", g.members.length === 2 && g.members.some((m) => !m.me && m.now === 10) && g.members.some((m) => m.me && m.today === 4));
+must("strangers see nothing", (await see(5)).length === 0 && !/@/.test(JSON.stringify(g)));
+await send(3, "/leave", { code }); must("the group lives on when its maker leaves", (await see(4))[0].owner === true && (await see(3)).length === 0);
+
+// Reminders and counts
+must("reminder key", (JSON.parse((await go("push key", `${A}/push/key`, { headers: as(1) })).body).key || "").length > 80);
+must("reminders go only to real push services", (await status(1, "/push/on", { method: "POST", body: JSON.stringify({ sub: { endpoint: "https://example.com/x", keys: { p256dh: "a", auth: "b" } } }) })) === 400);
+must("the schedule can be called by anyone without harm", (await status(1, "/push/run")) === 200);
+must("counting", (await status(1, "/usage", { method: "POST", body: '{"part":"home"}' })) === 200 && (await status(1, "/usage")) === 403);
 let failed = report(`${N} people at once: own account, own data, leaderboard`);
 
 const L = "https://arkmaester.vercel.app";

@@ -15,6 +15,9 @@ function readAsBase64(blob) {
   });
 }
 
+/** One photo for the tutor: small enough to send, as base64. */
+export async function photoFor(file) { if (!/^image\//.test(file?.type || "")) throw new Error("Choose a picture."); const b = await shrinkImage(file).catch(() => { throw new Error("This picture cannot be opened here. Try a JPG or PNG."); }); if (b.type !== "image/jpeg") throw new Error("This picture cannot be opened here. Try a JPG or PNG."); return { mime: "image/jpeg", data: await readAsBase64(b), url: URL.createObjectURL(b) }; }
+
 async function shrinkImage(file) {
   const url = URL.createObjectURL(file);
   try {

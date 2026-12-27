@@ -6,6 +6,7 @@ import { clientIp, hit, limit } from "../security.js";
 import { checkCode, device, hashBackup, leakCount, looksLikeBackup, newBackups, newSecret, open, seal } from "../twostep.js";
 import { adminEmails } from "./reviews.js";
 import { cleanCode, createOrg, ROLE_FOR } from "./org.js";
+import { leaveGroups } from "./groups.js";
 import { mailReady, sendMail } from "../mail.js";
 
 const router = Router();
@@ -152,7 +153,8 @@ router.use(wrap(async (req, res, next) => {
   next();
 }));
 
-router.get("/me", (req, res) => res.json({ user: publicUser(req.user) }));
+/** Opening the app renews the login, so only someone away for a month has to log in again. */
+router.get("/me", wrap(async (req, res) => { await startSession(res, req.user); res.json({ user: publicUser(req.user) }); }));
 
 /** Accounts made before this question existed answer it once. */
 router.post("/profile", limit("profile", 20, HOUR), wrap(async (req, res) => {
@@ -248,6 +250,8 @@ router.post("/delete", confirmPassword, wrap(async (req, res) => {
   await db.collection("resets").deleteMany({ userId: req.user._id });
   await db.collection("photos").deleteOne({ _id: req.user._id });
   await db.collection("ranks").deleteOne({ _id: req.user._id });
+  await db.collection("push_subs").deleteMany({ userId: req.user._id });
+  await leaveGroups(req.user._id);
   await db.collection(USERS).deleteOne({ _id: req.user._id });
   endSession(res); res.json({ ok: true });
 }));

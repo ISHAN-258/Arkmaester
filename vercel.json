@@ -84,6 +84,14 @@
     {
       "path": "/api/health?daily=1",
       "schedule": "41 20 * * *"
+    },
+    {
+      "path": "/api/push/run",
+      "schedule": "30 2 * * *"
+    },
+    {
+      "path": "/api/push/run?evening=1",
+      "schedule": "30 14 * * *"
     }
   ]
 }

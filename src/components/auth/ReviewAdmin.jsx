@@ -17,7 +17,8 @@ export default function ReviewAdmin({ onClose }) {
       setList([]);
     }
   }
-  useEffect(() => { load(); }, []);
+  const [use, setUse] = useState(null);
+  useEffect(() => { load(); authFetch("/usage").then((r) => (r.ok ? r.json() : null)).then(setUse, () => {}); }, []);
 
   async function act(id, how) {
     const r = how === "approve"
@@ -33,6 +34,7 @@ export default function ReviewAdmin({ onClose }) {
         <button className="modal-close" onClick={onClose} aria-label="Close">✕</button>
         <h4 id="ra-title">Reviews and feedback</h4>
         <p className="auth-sub">Approve a review to show it on the home page. Problems and ideas are seen only by you.</p>
+        {use && <details className="ra-item" style={{ marginBottom: ".8rem" }}><summary>{use.active} people active this week, {use.fresh} new, {use.accounts} accounts</summary><p className="auth-sub">Times each part was opened in the last 30 days with visits, without names:</p>{use.parts.map(([k, v]) => <div key={k} className="tk-row"><span>{k.replace("_", " ")}</span><b>{v}</b></div>)}</details>}
         {error && <div className="auth-error" role="alert">{error}</div>}
         {list === null && <p className="auth-sub">Loading…</p>}
         {list && list.length === 0 && !error && <p className="auth-sub">Nothing waiting. All clear.</p>}

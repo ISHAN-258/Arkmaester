@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { GRADES, deckStats, forecast, newCard, nextLabel, parseImport, queue, review, mergeCards } from "../../utils/srs.js";
+import Weak from "../common/Weak.jsx";
 import { loadDeck, saveCards, saveLog } from "../../utils/deck.js";
 
 // Revise: spaced-repetition flashcards. Cards come from Study AI (key terms and
@@ -244,6 +245,7 @@ export default function RevisePage() {
         </div>
       </div>
 
+      <Weak button={false} />
       <div className="suite-tabs" role="tablist" style={{ marginTop: "1.2rem" }}>
         {[["deck", "Add cards"], ["list", `All cards (${cards.length})`]].map(([id, l]) => (
           <button key={id} role="tab" aria-selected={view === id} className={view === id ? "on" : ""} onClick={() => setView(id)}>{l}</button>
