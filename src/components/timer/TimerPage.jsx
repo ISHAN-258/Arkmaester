@@ -154,7 +154,7 @@ export default function TimerPage({ timerState, phone }) {
                   className={`priority-dot`}
                   style={{ background: PRIORITY_COLORS[t.priority] ?? "var(--muted)" }}
                 />
-                <span className={`ttx${t.done?" done":""}`}>{t.text}</span>
+                <span translate="no" className={`ttx${t.done?" done":""}`}>{t.text}</span>
                 <button className="tdl" onClick={() => delTask(t.id)}>✕</button>
               </div>
             ))}
@@ -168,7 +168,7 @@ export default function TimerPage({ timerState, phone }) {
                 {doneTasks.slice(0, 4).map((t) => (
                   <div className="task" key={t.id} style={{ opacity:.55 }}>
                     <div className="tck done" onClick={() => togTask(t.id)}>✓</div>
-                    <span className="ttx done">{t.text}</span>
+                    <span translate="no" className="ttx done">{t.text}</span>
                     <button className="tdl" onClick={() => delTask(t.id)}>✕</button>
                   </div>
                 ))}

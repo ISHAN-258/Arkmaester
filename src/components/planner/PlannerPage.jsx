@@ -351,7 +351,7 @@ function TaskBoard() {
             <div className={`tck${t.done?" done":""}`} onClick={() => togTask(t.id)}>{t.done && "✓"}</div>
             <span className="priority-dot" style={{ background: PRIORITY_COLORS[t.priority] ?? "var(--muted)" }} />
             <span className={`ttx${t.done?" done":""}`} style={{ flex:1 }}>
-              {t.text}
+              <span translate="no">{t.text}</span>
               {subj && <span className="subj-tag" style={{ fontFamily:"var(--mono)", fontSize:".78rem", "--c":subj.color, marginLeft:".4rem" }}>#{subj.name}</span>}
               {t.dueDate && !t.done && <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--muted)", marginLeft:".4rem" }}>{dueLabel(t.dueDate)}</span>}
               {t.rescheduled && <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--amber)", marginLeft:".35rem" }}>↻ rescheduled</span>}
@@ -437,7 +437,7 @@ function VoicePlannerCard() {
                     <li key={result.ids[i]}>
                       <span className="priority-dot" style={{ background: PRIORITY_COLORS[t.priority] }} />
                       <div>
-                        <strong>{t.text}</strong>
+                        <strong translate="no">{t.text}</strong>
                         <small>{t.priority}{t.reason ? `: ${t.reason}` : ""}</small>
                         {meta && <small>{meta}</small>}
                       </div>
@@ -480,7 +480,7 @@ function TomorrowPlanCard() {
             <div className={`pri-label ${cls}`}>{label}</div>
             {plan[key].map((t) => (
               <div key={t.id} style={{ fontSize:".78rem", padding:".25rem .4rem", borderLeft:"2px solid var(--border)", marginBottom:".2rem", color:"var(--muted)" }}>
-                {t.text}
+                <span translate="no">{t.text}</span>
               </div>
             ))}
           </div>

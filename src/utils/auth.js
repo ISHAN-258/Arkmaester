@@ -15,7 +15,7 @@ function base() {
   return env.API_BASE_URL.replace(/\/$/, "");
 }
 
-const KEEP = new Set(["ark:uid", USER_KEY, "ark:toured", "ark:join", "ark:theme"]);
+const KEEP = new Set(["ark:uid", USER_KEY, "ark:toured", "ark:join", "ark:theme", "ark:ui"]);
 /** Clear this device's cached data so the next load reads the account's data. */
 function clearCachedData() {
   clearSources();
@@ -66,6 +66,8 @@ export async function logOut({ everywhere = false } = {}) {
   await call(everywhere ? "logout-all" : "logout", {});
   forget();
 }
+
+export async function savePhoto(image) { const data = await call("photo", { image }); saveSession(data); return data.user; }
 
 export const twoStep = {
   start: (password) => call("twostep/start", { password }),

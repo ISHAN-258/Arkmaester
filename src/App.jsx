@@ -29,6 +29,9 @@ import EnginePage     from "./components/engine/EnginePage.jsx";
 import ReportPage     from "./components/report/ReportPage.jsx";
 import RevisePage     from "./components/revise/RevisePage.jsx";
 import Mark from "./components/common/Mark.jsx";
+import RankPage from "./components/rank/RankPage.jsx";
+import Guide from "./components/onboarding/Guide.jsx";
+import { useLang } from "./i18n/lang.js";
 import { useMode }    from "./utils/mode.js";
 import { SessionToast, ReportModal, NotesModal } from "./components/modals/SessionModals.jsx";
 
@@ -41,6 +44,8 @@ function InnerApp() {
   const { askPermission, startSchedulers } = useNotifications();
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [guideAsk, setGuideAsk] = useState(0);
+  const [setupKnown, setSetupKnown] = useState(false);
 
   const [mode] = useMode();
   const [org, reloadOrg] = useOrg();
@@ -58,6 +63,7 @@ function InnerApp() {
     if (!loaded || isOrgAdmin()) return;
     storageGet(KEYS.ONBOARDED, null).then((seen) => {
       if (!seen) setShowOnboarding(true);
+      setSetupKnown(true);
     });
   }, [loaded]);
 
@@ -83,7 +89,8 @@ function InnerApp() {
         }} />
       )}
 
-      {showHelp && <HowItWorksModal onClose={() => setShowHelp(false)} />}
+      {showHelp && <HowItWorksModal onClose={() => setShowHelp(false)} onGuide={isOrgAdmin() ? null : () => { setShowHelp(false); setGuideAsk((n) => n + 1); }} />}
+      <Guide ready={setupKnown && !showOnboarding && !showHelp && !joining} ask={guideAsk} />
 
       <Navbar timerState={timerState} onOpenHelp={() => setShowHelp(true)} org={org} onOrgChange={reloadOrg} />
       <UpdateBar />
@@ -105,6 +112,7 @@ function InnerApp() {
         {page === "engine"   && <EnginePage kind="material" />}
         {page === "meeting"  && (mode === "office" ? <EnginePage kind="meeting" /> : <EnginePage kind="material" />)}
         {page === "report"   && <ReportPage org={org} />}
+        {page === "rank"     && !isOrgAdmin() && <RankPage />}
         {page === "revise"   && <RevisePage />}
       </main>
 
@@ -125,6 +133,7 @@ if (resetToken || url.searchParams.has("join")) window.history.replaceState(null
 export default function App() {
   const [reset, setReset] = useState(resetToken);
   const [welcome, setWelcome] = useState(needsWelcome);
+  useLang();                                               // another language: draw everything again
   if (reset) return <ErrorBoundary><ResetPassword token={reset} onDone={() => setReset("")} /></ErrorBoundary>;
   if (welcome) return <ErrorBoundary><Welcome onSkip={() => setWelcome(false)} /></ErrorBoundary>;
   return (

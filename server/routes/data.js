@@ -2,6 +2,7 @@ import { Router } from "express";
 import { getDb } from "../db.js";
 import { currentUser } from "../auth.js";
 import { safeValue } from "../security.js";
+import { SOURCES, touchRank } from "./rank.js";
 
 const router = Router();
 const COLLECTION = "appdata";
@@ -23,13 +24,15 @@ const ALLOWED_KEYS = new Set([
   "username",
   "cards",
   "review_log",
+  "quiz_log",
+  "guided",
 ]);
 
 /** Only accounts are stored here. Without one, everything stays in the browser. */
-async function getUserId(req) {
+async function getUser(req) {
   const user = await currentUser(req);
   if (!user) throw Object.assign(new Error("Please log in."), { status: 401 });
-  return `acct:${user._id}`;
+  return { user, userId: `acct:${user._id}` };
 }
 
 function assertKey(key) {
@@ -44,7 +47,7 @@ function assertKey(key) {
 router.get("/:key", async (req, res, next) => {
   try {
     assertKey(req.params.key);
-    const userId = await getUserId(req);
+    const { userId } = await getUser(req);
     const doc = await getDb()
       .collection(COLLECTION)
       .findOne({ userId, key: req.params.key });
@@ -58,7 +61,7 @@ router.get("/:key", async (req, res, next) => {
 router.put("/:key", async (req, res, next) => {
   try {
     assertKey(req.params.key);
-    const userId = await getUserId(req);
+    const { user, userId } = await getUser(req);
     if (!req.body || !("value" in req.body)) {
       return res.status(400).json({ error: "Request body must include 'value'" });
     }
@@ -69,6 +72,7 @@ router.put("/:key", async (req, res, next) => {
       { $set: { userId, key: req.params.key, value, updatedAt: new Date() } },
       { upsert: true }
     );
+    if (SOURCES.includes(req.params.key)) await touchRank(user, req.params.key === "sessions").catch((e) => console.error("[arkmaester] rank:", e.message));   // the work itself is saved
     res.json({ ok: true });
   } catch (err) {
     next(err);

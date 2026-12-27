@@ -6,6 +6,7 @@ import planRoutes from "./routes/plan.js";
 import studyRoutes from "./routes/study.js";
 import authRoutes from "./routes/auth.js";
 import orgRoutes from "./routes/org.js";
+import rankRoutes from "./routes/rank.js";
 import liveRoutes from "./routes/live.js";
 import reviewRoutes from "./routes/reviews.js";
 import { sessionUid as who } from "./auth.js";
@@ -79,6 +80,11 @@ export function createApp() {
     try { await connectDb(); next(); }
     catch (e) { console.error("[arkmaester] MongoDB connection failed:", e.message); res.status(503).json({ error: "Not available right now." }); }
   }, liveRoutes);
+
+  app.use("/api/rank", async (_req, res, next) => {
+    try { await connectDb(); next(); }
+    catch (e) { console.error("[arkmaester] MongoDB connection failed:", e.message); res.status(503).json({ error: "The leaderboard cannot be reached right now." }); }
+  }, rankRoutes);
 
   app.use("/api/reviews", async (_req, res, next) => {
     try {

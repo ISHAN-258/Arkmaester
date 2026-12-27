@@ -15,7 +15,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const GUEST_RE = /^[A-Za-z0-9-]{16,64}$/;
 const QUARTER = 15 * 60e3, HOUR = 60 * 60e3;
 
-const publicUser = (u) => ({ id: String(u._id), name: u.name, email: u.email, isAdmin: adminEmails().includes(u.email), twoStep: !!u.twoStep?.on, accountType: u.accountType || null, role: u.role || null });
+const publicUser = (u) => ({ id: String(u._id), name: u.name, email: u.email, isAdmin: adminEmails().includes(u.email), twoStep: !!u.twoStep?.on, accountType: u.accountType || null, role: u.role || null, photo: u.photo || 0 });
 const bad = (res, status, error) => res.status(status).json({ error });
 const text = (v) => (typeof v === "string" ? v : "");
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -164,6 +164,27 @@ router.post("/profile", limit("profile", 20, HOUR), wrap(async (req, res) => {
   res.json({ user: publicUser(r.modifiedCount ? { ...req.user, ...set } : req.user) });
 }));
 
+// ── profile photo: a small square JPEG, cut and re-drawn in the browser (which also drops the place and time a camera writes into it) ──
+export function readPhoto(v) {
+  const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(typeof v === "string" && v.length < 140e3 ? v : "");
+  const b = m && Buffer.from(m[1], "base64");
+  return b && b.length > 200 && b.readUIntBE(0, 3) === 0xffd8ff && b.readUInt16BE(b.length - 2) === 0xffd9 ? b : null;
+}
+router.post("/photo", limit("photo", 20, HOUR), wrap(async (req, res) => {
+  const db = getDb(), _id = req.user._id, gone = req.body?.image === null, data = gone ? null : readPhoto(req.body?.image);
+  if (!gone && !data) return bad(res, 400, "That picture could not be used. Try another one.");
+  const photo = gone ? 0 : Date.now();
+  if (gone) await db.collection("photos").deleteOne({ _id }); else await db.collection("photos").updateOne({ _id }, { $set: { data } }, { upsert: true });
+  await db.collection(USERS).updateOne({ _id }, { $set: { photo } });
+  if (req.user.rankPhoto) await db.collection("ranks").updateOne({ _id }, { $set: { photo } });
+  res.json({ user: publicUser({ ...req.user, photo }) });
+}));
+router.get("/photo", wrap(async (req, res) => {
+  const pic = await getDb().collection("photos").findOne({ _id: req.user._id });
+  if (!pic) return bad(res, 404, "No photo.");
+  res.set("Cache-Control", "private, max-age=86400").type("image/jpeg").send(Buffer.from(pic.data.buffer));
+}));
+
 /** Ask for the password again before anything that cannot be undone. */
 const confirmPassword = wrap(async (req, res, next) => {
   if (await hit("confirm", String(req.user._id), 8, QUARTER)) return bad(res, 429, "Too many attempts. Try again in 15 minutes.");
@@ -212,7 +233,8 @@ router.post("/twostep/disable", confirmPassword, wrap(async (req, res) => {
 
 router.get("/export", wrap(async (req, res) => {
   const docs = await getDb().collection(DATA).find({ userId: `acct:${req.user._id}` }).toArray();
-  res.json({ account: { name: req.user.name, email: req.user.email, createdAt: req.user.createdAt, accountType: req.user.accountType, role: req.user.role }, exportedAt: new Date(), data: Object.fromEntries(docs.map((d) => [d.key, d.value])) });
+  const pic = await getDb().collection("photos").findOne({ _id: req.user._id });
+  res.json({ photo: pic ? `data:image/jpeg;base64,${Buffer.from(pic.data.buffer).toString("base64")}` : null, account: { name: req.user.name, email: req.user.email, createdAt: req.user.createdAt, accountType: req.user.accountType, role: req.user.role }, exportedAt: new Date(), data: Object.fromEntries(docs.map((d) => [d.key, d.value])) });
 }));
 
 router.post("/delete", confirmPassword, wrap(async (req, res) => {
@@ -224,6 +246,8 @@ router.post("/delete", confirmPassword, wrap(async (req, res) => {
     await db.collection("orgs").deleteOne({ _id: org._id });
   }
   await db.collection("resets").deleteMany({ userId: req.user._id });
+  await db.collection("photos").deleteOne({ _id: req.user._id });
+  await db.collection("ranks").deleteOne({ _id: req.user._id });
   await db.collection(USERS).deleteOne({ _id: req.user._id });
   endSession(res); res.json({ ok: true });
 }));

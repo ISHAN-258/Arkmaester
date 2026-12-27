@@ -1,3 +1,5 @@
+import { noteAnswer } from "../../utils/quizLog.js";
+
 const NONE = [];
 export const MOST = 60;   // questions kept for one chapter
 
@@ -16,15 +18,15 @@ export default function Quiz({ questions = NONE, picked, setPicked, more, onMore
         const done = picked[i] !== undefined;
         return (
           <div key={i} className="quiz-q">
-            <div className="quiz-qt"><span>{i + 1}.</span> {q.q}</div>
+            <div className="quiz-qt"><span>{i + 1}.</span> <bdi translate="no">{q.q}</bdi></div>
             <div className="quiz-opts">
               {(q.options || []).map((o, j) => {
                 let cls = "quiz-opt";
                 if (done && j === q.answer) cls += " right";
                 else if (done && j === picked[i]) cls += " wrong";
                 return (
-                  <button key={j} className={cls} disabled={done} onClick={() => setPicked((p) => ({ ...p, [i]: j }))}>
-                    <b>{"ABCDEF"[j]}</b> {o}
+                  <button key={j} className={cls} disabled={done} onClick={() => { noteAnswer(q.q, j === q.answer); setPicked((p) => ({ ...p, [i]: j })); }}>
+                    <b>{"ABCDEF"[j]}</b> <bdi translate="no">{o}</bdi>
                   </button>
                 );
               })}

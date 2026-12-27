@@ -19,13 +19,15 @@ import "./styles/responsive.css";
 import "./styles/desk.css";
 
 import "./utils/install.js";
+import { startLang } from "./i18n/lang.js";
+import "@fontsource/hind/devanagari-700.css";
 import App from "./App.jsx";
 import { startUpdates } from "./utils/update.js";
 
 startUpdates();
 
-createRoot(document.getElementById("root")).render(
+startLang().then(() => createRoot(document.getElementById("root")).render(
   <StrictMode>
     <><Splash /><App /></>
   </StrictMode>
-);
+));

@@ -4,6 +4,7 @@ import { useMode } from "../../utils/mode.js";
 import { isHandheld } from "../../utils/device.js";
 import Icon from "../common/Icon.jsx";
 import Feedback from "./Feedback.jsx";
+import LaptopOnly from "../common/LaptopOnly.jsx";
 import Reviews from "../landing/Reviews.jsx";
 
 const ago = (d) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
@@ -31,10 +32,12 @@ export default function HomePage({ org, onOpenHelp }) {
       </section>
       <section className="suite-card">
         <div className="home-head"><h3>Next up</h3><button className="link" onClick={() => setPage("planner")}>{next.length ? "All tasks" : "Add a task"}</button></div>
-        {next.length ? <ul className="home-tasks">{next.map((t) => <li key={t.id}><label><input type="checkbox" checked={false} onChange={() => togTask(t.id)} /><span>{t.text}</span></label><i className={`pri ${t.priority || "medium"}`} title={`${t.priority || "medium"} priority`} /></li>)}</ul>
+        {next.length ? <ul className="home-tasks">{next.map((t) => <li key={t.id}><label><input type="checkbox" checked={false} onChange={() => togTask(t.id)} /><span translate="no">{t.text}</span></label><i className={`pri ${t.priority || "medium"}`} title={`${t.priority || "medium"} priority`} /></li>)}</ul>
           : <p className="suite-muted">Nothing planned. Tap “Add a task” and say your plan out loud.</p>}
       </section>
-      <div className="home-quick">{quick.map(([id, label, icon]) => <button key={id} onClick={() => setPage(id)}><Icon name={icon} size={20} />{label}</button>)}</div>
+      <div className="home-quick">{quick.map(([id, label, icon]) => <button key={id} data-guide={id} onClick={() => setPage(id)}><Icon name={icon} size={20} />{label}</button>)}</div>
+      <button className="suite-card home-rank" data-guide="rank" onClick={() => setPage("rank")}><Icon name="rank" size={26} /><span><b>See your rank</b>Points for study time and right answers. Still in testing.</span></button>
+      {isHandheld() && <section className="suite-card"><LaptopOnly share /></section>}
       <Feedback />
       <Reviews />
       <footer className="home-foot"><button className="link" onClick={onOpenHelp}>How it works</button><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="https://ishantripathi.in" target="_blank" rel="noopener noreferrer">Contact</a><span>Version {__BUILD__}</span></footer>

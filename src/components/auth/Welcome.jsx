@@ -4,6 +4,7 @@ import Scene from "./Scenes.jsx";
 import { logOut, pendingJoin, saveProfile, skipWelcome, toured } from "../../utils/auth.js";
 import { getAuthUser } from "../../utils/auth.js";
 import { setMode } from "../../utils/mode.js";
+import LangSwitch from "../common/LangSwitch.jsx";
 import { useTheme } from "../../hooks/useTheme.js";
 import { useInstall } from "../../utils/install.js";
 import { TOUR_STEPS } from "../onboarding/tour.js";
@@ -173,6 +174,7 @@ export default function Welcome({ onSkip }) {
           <Mark size={34} />ARKMaester
           {app.how === "button" && <button className="btn-o welcome-install" onClick={app.install}>Install app</button>}
         </div>
+        <LangSwitch className="welcome-lang" />
         {app.how === "ios" && step === "who" && <div className="ios-hint">To install: tap Share in Safari, then “Add to Home Screen”.</div>}
         <div className={`turn ${dir.current}`} key={`${step}${form}`}>{body}</div>
         {error && <div className="auth-error" role="alert" style={{ marginTop: "1rem" }}>{error}</div>}

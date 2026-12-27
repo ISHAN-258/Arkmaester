@@ -85,6 +85,7 @@ async function openDb() {
   await database.collection("users").createIndex({ email: 1 }, { unique: true });
   await database.collection("users").createIndex({ orgId: 1 });
   await database.collection("orgs").createIndex({ code: 1 }, { unique: true });
+  for (const by of ["week", "month"]) await database.collection("ranks").createIndex({ [`${by}Key`]: 1, [`${by}.points`]: -1 }).catch((e) => console.error("[arkmaester] ranks index:", e.message));
   await database.collection("resets").createIndex({ expireAt: 1 }, { expireAfterSeconds: 0 }).catch((e) => console.error("[arkmaester] resets index:", e.message));
   await database.collection("ratelimits").createIndex({ expireAt: 1 }, { expireAfterSeconds: 0 }).catch((e) => console.error("[arkmaester] ratelimits index:", e.message));
   db = database;

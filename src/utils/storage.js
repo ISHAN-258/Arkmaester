@@ -188,4 +188,6 @@ export const KEYS = {
   USERNAME:        "username",
   CARDS:           "cards",
   REVIEW_LOG:      "review_log",
+  QUIZ_LOG:        "quiz_log",
+  GUIDED:          "guided",
 };

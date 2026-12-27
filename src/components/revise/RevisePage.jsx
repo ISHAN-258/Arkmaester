@@ -56,8 +56,8 @@ function Session({ cards, onAnswer, onExit }) {
       </div>
       <div className="rv-progress"><div style={{ width: `${(i / ids.length) * 100}%` }} /></div>
       <button className={`rv-card${shown ? " shown" : ""}`} onClick={() => setShown(true)} aria-live="polite">
-        <div className="rv-front">{card.front}</div>
-        {shown ? <div className="rv-back">{card.back}</div> : <div className="rv-hint">Think of the answer, then tap or press Space</div>}
+        <div className="rv-front" translate="no">{card.front}</div>
+        {shown ? <div className="rv-back" translate="no">{card.back}</div> : <div className="rv-hint">Think of the answer, then tap or press Space</div>}
       </button>
       {shown && (
         <div className="rv-grades">
@@ -152,7 +152,7 @@ function CardList({ cards, onDelete, onReset }) {
         <ul className="rv-list">
           {list.slice(0, 200).map((c) => (
             <li key={c.id}>
-              <div className="rv-li-text"><b>{c.front}</b><span>{c.back.split("\n")[0]}</span></div>
+              <div className="rv-li-text"><b translate="no">{c.front}</b><span translate="no">{c.back.split("\n")[0]}</span></div>
               <span className={`rv-when${c.due <= Date.now() ? " due" : ""}`}>{when(c)}</span>
               <button className="btn-ghost suite-mini" onClick={() => onReset(c.id)} title="Start this card over">Reset</button>
               <button className="btn-ghost suite-mini rv-del" onClick={() => onDelete(c.id)} aria-label={`Delete card ${c.front}`}>Delete</button>

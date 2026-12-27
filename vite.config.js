@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite'
+import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
@@ -16,8 +17,10 @@ export default defineConfig({
       },
     },
   },
+  // JSX goes through src/i18n, which shows the pages in Hindi when that is chosen
+  resolve: { alias: { '@ark/i18n': fileURLToPath(new URL('./src/i18n', import.meta.url)) } },
   plugins: [
-    react(),
+    react({ jsxImportSource: '@ark/i18n' }),
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {

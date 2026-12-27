@@ -1,4 +1,5 @@
 import Icon from "../common/Icon.jsx";
+import { uiLang } from "../../i18n/lang.js";
 import { useRef, useState } from "react";
 import { prepareFiles, callEngine } from "../../utils/upload.js";
 
@@ -9,7 +10,7 @@ export default function EnginePanel({ kind, mode, accept, hint, allowText, textP
   const inputRef = useRef(null);
   const [files, setFiles] = useState([]);
   const [text, setText] = useState("");
-  const [lang, setLang] = useState(() => { try { return localStorage.getItem("ark:lang") || "en"; } catch { return "en"; } });
+  const [lang, setLang] = useState(() => { try { return localStorage.getItem("ark:lang") || uiLang(); } catch { return "en"; } });
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
   const [err, setErr] = useState("");
