@@ -21,9 +21,11 @@ import "./styles/desk.css";
 import "./utils/install.js";
 import { startLang } from "./i18n/lang.js";
 import "@fontsource/hind/devanagari-700.css";
+import { startPhoneFrame } from "./utils/phoneFrame.js";
 import App from "./App.jsx";
 import { startUpdates } from "./utils/update.js";
 
+if (!startPhoneFrame(document.getElementById("root"))) {
 startUpdates();
 
 startLang().then(() => createRoot(document.getElementById("root")).render(
@@ -31,3 +33,4 @@ startLang().then(() => createRoot(document.getElementById("root")).render(
     <><Splash /><App /></>
   </StrictMode>
 ));
+}

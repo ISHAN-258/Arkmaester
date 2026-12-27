@@ -15,7 +15,7 @@ function base() {
   return env.API_BASE_URL.replace(/\/$/, "");
 }
 
-const KEEP = new Set(["ark:uid", USER_KEY, "ark:toured", "ark:join", "ark:theme", "ark:ui"]);
+const KEEP = new Set(["ark:uid", USER_KEY, "ark:toured", "ark:join", "ark:theme", "ark:ui", "ark:known"]);
 /** Clear this device's cached data so the next load reads the account's data. */
 function clearCachedData() {
   clearSources();
@@ -40,6 +40,7 @@ async function call(path, body) {
 function saveSession({ user }) {
   try {
     localStorage.setItem(USER_KEY, JSON.stringify(user));
+    localStorage.setItem("ark:known", "1");               // someone has an account here: after logging out, show the login, not the first questions
   } catch {}
 }
 
@@ -84,6 +85,7 @@ export async function saveProfile(profile) { const data = await call("profile", 
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
 export function needsWelcome() { const u = getAuthUser(); return u ? !u.accountType : !read("ark:start"); }
+export const knownHere = { get: () => !!read("ark:known"), clear: () => write("ark:known", null) };
 export const skipWelcome = () => write("ark:start", "1");
 export const toured = { get: () => !!read("ark:toured") || !!read("ark:onboarded"), set: () => write("ark:toured", "1") };
 export const pendingJoin = { get: () => read("ark:join") || "", set: (code) => write("ark:join", code), clear: () => write("ark:join", null) };
@@ -93,7 +95,7 @@ export const changePassword = (password, newPassword) => call("password", { pass
 
 export async function deleteAccount(password) {
   await call("delete", { password });
-  forget();
+  forget(); knownHere.clear();
 }
 
 export async function downloadMyData() {

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import Mark from "../common/Mark.jsx";
 import Scene from "./Scenes.jsx";
-import { logOut, pendingJoin, saveProfile, skipWelcome, toured } from "../../utils/auth.js";
+import { knownHere, logOut, pendingJoin, saveProfile, skipWelcome, toured } from "../../utils/auth.js";
 import { getAuthUser } from "../../utils/auth.js";
 import { setMode } from "../../utils/mode.js";
 import LangSwitch from "../common/LangSwitch.jsx";
@@ -25,13 +25,14 @@ function Choices({ items, disabled }) {
     </div>
   );
 }
-const ORDER = ["tour", "who", "code", "me", "org", "orgname", "auth", "form"];
+const ORDER = ["tour", "login", "who", "code", "me", "org", "orgname", "auth", "form"];
 
 /** First screen on a new device: short tour, who it is for, then log in, sign up or skip.
     Accounts made before this question existed only answer who it is for. */
 export default function Welcome({ onSkip }) {
   const user = getAuthUser();
-  const [step, setStep] = useState(() => (user || toured.get() ? (pendingJoin.get() && !user ? "auth" : "who") : "tour"));
+  const back2login = !user && !pendingJoin.get() && knownHere.get();
+  const [step, setStep] = useState(() => (back2login ? "login" : user || toured.get() ? (pendingJoin.get() && !user ? "auth" : "who") : "tour"));
   const [slide, setSlide] = useState(0);
   const [profile, setProfile] = useState(() => (pendingJoin.get() ? { joinCode: pendingJoin.get() } : null));
   const [form, setForm] = useState("");
@@ -71,6 +72,13 @@ export default function Welcome({ onSkip }) {
         </div>
       </div>
     );
+  } else if (step === "login") {
+    body = (
+      <div className="welcome-form">
+        <AuthForm initial="login" titleId="welcome-title" only />
+        <button className="welcome-skip" onClick={() => setStep("who")}>I am new here</button>
+      </div>
+    );
   } else if (step === "who") {
     body = (
       <>
@@ -82,6 +90,7 @@ export default function Welcome({ onSkip }) {
             { scene: "org", title: "An organisation", text: "I run a school, coaching or office and want everyone's reports.", go: () => setStep("org") },
           ]} />
           <button className="welcome-skip" onClick={() => setStep("code")}>I have a code from my organisation</button>
+          {back2login && back("login")}
           {user && <button className="welcome-back" onClick={() => logOut().then(() => window.location.reload(), () => setError("Could not log out. Check your internet."))}>Log out</button>}
         </div>
       </>

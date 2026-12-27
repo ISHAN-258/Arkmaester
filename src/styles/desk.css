@@ -248,3 +248,29 @@ main.welcome { margin-left: 0; }
 /* Devanagari has marks above the line: headings need more room */
 :lang(hi) :is(h1, h2, h3, h4, .page-title, .home-hi, .guide-text b) { line-height: 1.3 !important; letter-spacing: 0 !important; }
 @media (min-width: 1025px) and (max-height: 720px) { .nav { padding-block: .6rem .5rem; } .nav-logo { padding-bottom: .4rem; } .nav-links { gap: 0; } .nav-links .nav-btn { min-height: 29px; padding-block: .1rem; } .nav-links .timer-pill, .nav-links .nav-account, .nav-links .theme-select, .lang-switch button { min-height: 32px; } .nav-links .theme-select, .nav-links > .lang-switch { margin-top: .3rem; } .nav-links .timer-pill { margin-bottom: .3rem; } }
+
+/* ── a page in parts: tabs on a phone, side by side on a laptop (common/Views.jsx) ── */
+.view-tabs { display: none; } .wide-only { display: flex; } .home-quick .wide-only { display: grid; }
+.plan-side, .plan-main { display: flex; flex-direction: column; gap: .9rem; min-width: 0; }
+.ins-top { display: grid; grid-template-columns: auto 1fr; gap: 1.1rem; margin-bottom: 1.1rem; align-items: start; } .ins-time { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; margin-bottom: 1.1rem; align-items: start; }
+.week-goal { margin: 1rem 0; } .week-goal > div:first-child { display: flex; align-items: center; gap: .6rem; margin-bottom: .4rem; font-size: .92rem; } .week-goal > div > span:first-child { margin-right: auto; color: var(--muted); }
+.goal-pick { padding: .1rem .2rem; border: 0; border-bottom: 2px solid var(--border2); background: none; color: var(--text); font: 600 1em var(--font); cursor: pointer; } .goal-pick option { background: var(--card); }
+.home-fold summary { cursor: pointer; min-height: 30px; font: 650 1.12rem var(--head); } .home-fold .laptop-list h3 { display: none; } .rv-open { display: none; }
+@media (max-width: 680px) {
+  .wide-only { display: none !important; }
+  .view-tabs { display: flex; margin-bottom: .9rem; } .view-tabs button { flex: 1; min-height: 42px; font-size: .92rem; }
+  .views[data-view="tasks"] [data-in]:not([data-in="tasks"]), .views[data-view="day"] [data-in]:not([data-in="day"]), .views[data-view="subjects"] [data-in]:not([data-in="subjects"]),
+  .views[data-view="habits"] [data-in]:not([data-in="habits"]), .views[data-view="time"] [data-in]:not([data-in="time"]) { display: none; }
+  .plan-layout { gap: 0 !important; } .ins-time, .ins-top { grid-template-columns: 1fr; gap: .8rem; }
+  .page { padding-bottom: calc(84px + env(safe-area-inset-bottom)); } .page-header { margin-bottom: .8rem !important; } .page-sub { font-size: .95rem; margin-top: .2rem; }
+  .planner .page-sub, .timer-page .page-sub { display: none; }
+  .home { gap: .75rem; } .home .suite-card { margin-bottom: 0; padding: 1rem 1.1rem; } .home-goal { gap: .55rem; } .home-goal strong { font-size: 2.9rem; } .home-goal .btn-p { justify-self: stretch; }
+  .home-quick { grid-template-columns: 1fr; } .home-quick button:not(.wide-only) { display: flex !important; align-items: center; gap: .9rem; padding: .9rem 1.1rem; }
+  .rv-section { padding-block: 1rem; } .rv-form:not(.open) { display: none; } .rv-open { display: inline-flex; justify-content: center; } .rv-list { grid-auto-flow: row; }
+  .timer-main { padding: 1rem; gap: .8rem; } .timer-layout { gap: .8rem !important; }
+  .wide-block, .revise-page .page-sub { display: none; }
+  .planner .routine-row { flex-direction: row !important; align-items: center; gap: .7rem !important; } .routine-row .routine-task { flex: 1; text-align: left; }
+  .planner .task-add > input { flex: 1 1 100% !important; } .planner .task-add > select { flex: 1; width: auto !important; }
+  .heatmap-grid { grid-template-columns: repeat(14, 1fr) !important; gap: 4px !important; }
+}
+@media (min-width: 681px) { .ins-time > :nth-child(3) { grid-column: 2; grid-row: 1 / span 2; } }

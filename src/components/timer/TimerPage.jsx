@@ -1,27 +1,19 @@
 import Icon from "../common/Icon.jsx";
-import { useState, useCallback, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { useApp } from "../../context/AppContext.jsx";
 import TimerRing from "./TimerRing.jsx";
-import GoalCard from "./GoalCard.jsx";
 import PomoSettings from "./PomoSettings.jsx";
 import AmbientPanel from "./AmbientPanel.jsx";
 import ShortcutsCard from "./ShortcutsCard.jsx";
 import { isHandheld } from "../../utils/device.js";
 import { getAuthUser } from "../../utils/auth.js";
-import { fmtTime, fmtDuration } from "../../utils/helpers.js";
+import { fmtTime } from "../../utils/helpers.js";
 import { generateBreakSuggestion } from "../../utils/analytics.js";
 
-const PRIORITY_COLORS = { high:"var(--red)", medium:"var(--amber)", low:"var(--cyan)" };
-
 export default function TimerPage({ timerState, phone }) {
-  const {
-    tasks, addTask, togTask, delTask,
-    subjects, activeSubjId, setActiveSubjId,
-    pomoMins, sessionLog,
-  } = useApp();
+  const { subjects, activeSubjId, setActiveSubjId, pomoMins, sessionLog } = useApp();
 
   const { mode, setMode, tl, running, toggleTimer, resetTimer, skipMode } = timerState;
-  const [newTask,    setNewTask]    = useState("");
   const [showSettings, setShowSettings] = useState(false);
 
   const totalSecs     = pomoMins[mode] * 60;
@@ -36,16 +28,8 @@ export default function TimerPage({ timerState, phone }) {
     elapsedMins,
   }), [todaySessions, elapsedMins]);
 
-  const handleAdd = useCallback((e) => {
-    e.preventDefault();
-    if (newTask.trim()) { addTask(newTask.trim()); setNewTask(""); }
-  }, [newTask, addTask]);
-
-  const pendingTasks = useMemo(() => tasks.filter((t) => !t.done), [tasks]);
-  const doneTasks    = useMemo(() => tasks.filter((t) =>  t.done), [tasks]);
-
   return (
-    <div className="page">
+    <div className="page timer-page">
       <div className="page-header">
         <h2 className="page-title">Focus Timer</h2>
         <p className="page-sub">One thing at a time. The break is part of the work.</p>
@@ -123,80 +107,9 @@ export default function TimerPage({ timerState, phone }) {
 
         {/* Sidebar */}
         <div className="sidebar">
-          <GoalCard />
-
-          {/* Task list */}
-          <div className="sc">
-            <h4>Today's tasks</h4>
-            <form className="ti-row" onSubmit={handleAdd}>
-              <input
-                className="ti"
-                placeholder="Add a task…"
-                value={newTask}
-                onChange={(e) => setNewTask(e.target.value)}
-              />
-              <button className="ba" type="submit">+</button>
-            </form>
-
-            {pendingTasks.length === 0 && doneTasks.length === 0 && (
-              <p className="log-empty">No tasks yet. Add one above.</p>
-            )}
-
-            {pendingTasks.map((t) => (
-              <div className="task" key={t.id}>
-                <div
-                  className={`tck${t.done?" done":""}`}
-                  onClick={() => togTask(t.id)}
-                >
-                  {t.done && "✓"}
-                </div>
-                <span
-                  className={`priority-dot`}
-                  style={{ background: PRIORITY_COLORS[t.priority] ?? "var(--muted)" }}
-                />
-                <span translate="no" className={`ttx${t.done?" done":""}`}>{t.text}</span>
-                <button className="tdl" onClick={() => delTask(t.id)}>✕</button>
-              </div>
-            ))}
-
-            {doneTasks.length > 0 && (
-              <>
-                <div className="divider" />
-                <div style={{ fontSize:".78rem", color:"var(--muted)", fontFamily:"var(--mono)", marginBottom:".38rem" }}>
-                  Completed ({doneTasks.length})
-                </div>
-                {doneTasks.slice(0, 4).map((t) => (
-                  <div className="task" key={t.id} style={{ opacity:.55 }}>
-                    <div className="tck done" onClick={() => togTask(t.id)}>✓</div>
-                    <span translate="no" className="ttx done">{t.text}</span>
-                    <button className="tdl" onClick={() => delTask(t.id)}>✕</button>
-                  </div>
-                ))}
-              </>
-            )}
-          </div>
-
           <AmbientPanel />
-          <ShortcutsCard />
+          {!isHandheld() && <ShortcutsCard />}
 
-          {/* Recent sessions */}
-          {sessionLog.length > 0 && (
-            <div className="sc">
-              <h4>Recent sessions</h4>
-              {sessionLog.slice(-4).reverse().map((e, i) => {
-                const subj = subjects.find((s) => s.id === e.subjId);
-                return (
-                  <div className="ss" key={e.id ?? i}>
-                    <span className="ss-l">
-                      {subj ? <span style={{ color:subj.color }}>● </span> : null}
-                      {subj?.name ?? "Untagged"}
-                    </span>
-                    <span className="ss-v">{fmtDuration(e.secs)}</span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
         </div>
       </div>
     </div>

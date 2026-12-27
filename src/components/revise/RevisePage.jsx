@@ -202,7 +202,7 @@ export default function RevisePage() {
   }
 
   return (
-    <div className="page suite-page">
+    <div className="page suite-page revise-page">
       <div className="page-header">
         <h2 className="page-title">Revise</h2>
         <p className="page-sub">
@@ -229,7 +229,7 @@ export default function RevisePage() {
             <div><span>{s.mature}/{s.total}</span><small>learned well</small></div>
           </div>
         </div>
-        <div className="suite-card">
+        <div className="suite-card wide-block">
           <h3 className="rv-h">Next 7 days</h3>
           <div className="bars" aria-label="Cards due per day">
             {f.map((d) => (

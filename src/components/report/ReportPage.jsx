@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useApp } from "../../context/AppContext.jsx";
 import { useMode, loadList } from "../../utils/mode.js";
 import { buildWeek, hrs } from "../../utils/report.js";
+import WeeklyGoal from "./WeeklyGoal.jsx";
 import { Bars } from "../org/AdminPages.jsx";
 
 /** The person's own week. Sending it to someone is the organisation admin's job. */
@@ -21,6 +22,7 @@ export default function ReportPage({ org }) {
             <div><span>{hrs(w.totalSecs)}h</span><small>{mode === "office" ? "focused work" : "studied"}</small></div><div><span>{w.activeDays}/7</span><small>active days</small></div>
             <div><span>{w.done}</span><small>tasks done</small></div><div><span>{w.distractions}</span><small>distractions</small></div>
           </div>
+          <WeeklyGoal hours={+hrs(w.totalSecs)} />
           <Bars week={w} />
         </div>
         <div className="suite-card">

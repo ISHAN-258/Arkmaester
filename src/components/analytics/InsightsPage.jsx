@@ -5,17 +5,15 @@ import { useAnalytics } from "../../hooks/useAnalytics.js";
 import { buildDistractionTimeline } from "../../utils/analytics.js";
 import { healthScoreLabel } from "../../utils/analytics.js";
 import { hourLabel } from "../../utils/helpers.js";
+import Views from "../common/Views.jsx";
+import StreakCalendar from "./StreakCalendar.jsx";
 import { detectBurnout, calcOptimalSessionMins, calcLongestStreak, calcBestWorstWeeks } from "../../utils/burnout.js";
 
 export default function InsightsPage() {
-  const { sessionLog, subjects, subjectsWithHours, streak, distractionLog, weeklyGoalHrs } = useApp();
+  const { sessionLog, subjects, subjectsWithHours, streak, distractionLog } = useApp();
 
   const {
-    weeklyData, peakHours, heatmap,
-    totalSecs, totalSessions,
-    todayStudiedHrs, weeklyStudiedHrs,
-    insights, weeklySummary,
-    todayDistractions, healthScore,
+    peakHours, heatmap, insights, weeklySummary, healthScore,
   } = useAnalytics({ sessionLog, subjects: subjectsWithHours, streak, distractionLog });
 
   const burnout     = useMemo(() => detectBurnout(sessionLog),          [sessionLog]);
@@ -43,7 +41,8 @@ export default function InsightsPage() {
         </div>
       )}
 
-      {/* Extra stats row */}
+      <Views tabs={[["habits", "Habits"], ["time", "Time"], ["subjects", "Subjects"]]}>
+      <div data-in="habits">
       <div className="ag" style={{ marginBottom:"1.1rem" }}>
         {[
           { l:"Longest Streak",    v:`${longestStreak} days`,                         c:"var(--amber)"  },
@@ -58,9 +57,7 @@ export default function InsightsPage() {
         ))}
       </div>
 
-      {/* Top row: health score + weekly chart */}
-      <div className="stack-sm" style={{ display:"grid", gridTemplateColumns:"auto 1fr", gap:"1.1rem", marginBottom:"1.1rem" }}>
-        {/* Health score ring */}
+      <div className="stack-sm ins-top">
         <div className="sc" style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:".65rem", padding:"1.25rem 1.5rem" }}>
           <div style={{ fontSize:".78rem", color:"var(--muted)", fontFamily:"var(--mono)" }}>Health Score</div>
           <div className="health-ring">
@@ -80,29 +77,10 @@ export default function InsightsPage() {
             </div>
           </div>
           <div style={{ fontWeight:700, fontSize:".82rem", color: healthColor }}>{healthLabel}</div>
-          <div style={{ fontSize:".78rem", color:"var(--muted)", textAlign:"center", lineHeight:1.5 }}>
-            Streak: {streak} days<br />
-            Today: {todayStudiedHrs.toFixed(1)}h<br />
-            Distractions: {todayDistractions.length}
-          </div>
         </div>
 
-        {/* Weekly bar chart */}
-        <div className="cc2">
-          <h3>
-            Weekly Study Hours
-            <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--cyan)", marginLeft:".6rem" }}>
-              {weeklyStudiedHrs.toFixed(1)}h / {weeklyGoalHrs}h goal
-            </span>
-          </h3>
-          <WeeklyBarChart weeklyData={weeklyData} />
-        </div>
-      </div>
-
-      {/* AI Insights */}
-      <div style={{ marginBottom:"1.1rem" }}>
         <div className="insights-grid">
-          {insights.map((ins, i) => (
+          {(sessionLog.length ? [...insights, { type: "", icon: "insights", text: weeklySummary.aiComment }] : insights).map((ins, i) => (
             <div key={i} className={`insight-card ${ins.type}`} style={{ animationDelay:`${i*.07}s` }}>
               <span className="insight-icon"><Icon name={ins.icon} size={18} /></span>
               <span className="insight-text">{ins.text}</span>
@@ -110,14 +88,15 @@ export default function InsightsPage() {
           ))}
         </div>
       </div>
-
-      {/* Two-col: heatmap + peak hours */}
-      <div className="stack-sm" style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"1.1rem", marginBottom:"1.1rem" }}>
-        <FocusHeatmap heatmap={heatmap} />
-        <PeakHoursChart peakHours={peakHours} />
       </div>
 
-      {/* Subject breakdown */}
+      <div data-in="time" className="stack-sm ins-time">
+        <FocusHeatmap heatmap={heatmap} />
+        <PeakHoursChart peakHours={peakHours} />
+        <StreakCalendar />
+      </div>
+
+      <div data-in="subjects">
       {subjectsWithHours.length > 0 && (
         <div className="sc" style={{ marginBottom:"1.1rem" }}>
           <h4>Subject-wise Analytics</h4>
@@ -140,7 +119,6 @@ export default function InsightsPage() {
         </div>
       )}
 
-      {/* Distraction timeline */}
       {distrTimeline.length > 0 && (
         <div className="sc" style={{ marginBottom:"1.1rem" }}>
           <h4>Distraction Timeline</h4>
@@ -158,37 +136,8 @@ export default function InsightsPage() {
         </div>
       )}
 
-      {/* Monthly report + Pie chart */}
-      <div className="stack-sm" style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"1.1rem", marginBottom:"1.1rem" }}>
-        <MonthlyReport sessionLog={sessionLog} />
-        <SubjectPie subjects={subjectsWithHours} />
       </div>
-
-      {/* Weekly summary */}
-      <WeeklySummaryCard summary={weeklySummary} sessionLog={sessionLog} subjects={subjectsWithHours} totalSessions={totalSessions} />
-    </div>
-  );
-}
-
-// ── Weekly bar chart ───────────────────────────────────────────────────────
-function WeeklyBarChart({ weeklyData }) {
-  const max = Math.max(1, ...weeklyData.map((d) => d.hours));
-  return (
-    <div className="bc" style={{ height:110, alignItems:"flex-end" }}>
-      {weeklyData.map((d, i) => {
-        const h = Math.max(3, (d.hours / max) * 90);
-        const isToday = i === weeklyData.length - 1;
-        return (
-          <div className="bcol" key={d.label}>
-            <div className="bval">{d.hours > 0 ? `${d.hours}h` : ""}</div>
-            <div
-              className="bbar"
-              style={{ height:h, background: isToday ? "var(--cyan)" : "rgba(var(--accent-rgb),.35)", borderRadius:"3px 3px 0 0" }}
-            />
-            <div className="blbl" style={{ color: isToday ? "var(--cyan)" : "var(--muted)" }}>{d.label}</div>
-          </div>
-        );
-      })}
+      </Views>
     </div>
   );
 }
@@ -248,156 +197,6 @@ function PeakHoursChart({ peakHours }) {
           );
         })}
       </div>
-    </div>
-  );
-}
-
-// ── Weekly summary card ───────────────────────────────────────────────────
-function WeeklySummaryCard({ summary, sessionLog, subjects, totalSessions }) {
-  return (
-    <div className="summary-card">
-      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:".85rem" }}>
-        <div>
-          <div style={{ fontSize:".78rem", color:"var(--muted)", fontFamily:"var(--mono)", marginTop:".15rem" }}>Arkmaester has analysed your patterns.</div>
-          <h4 style={{ fontWeight:800, fontSize:"1rem", marginTop:".2rem" }}>{summary.rating}</h4>
-        </div>
-      </div>
-
-      {[
-        ["Total Hours",      `${summary.totalHrs}h`],
-        ["Sessions",         summary.sessions],
-        ["Best Day",         summary.bestDay],
-        ["Top Subject",      summary.topSubject],
-        ["Streak",           `${summary.streak} days `],
-        ["Distractions",     summary.distractions],
-      ].map(([l, v]) => (
-        <div className="summary-stat" key={l}>
-          <span style={{ color:"var(--muted)", fontSize:".8rem" }}>{l}</span>
-          <span className="summary-val">{v}</span>
-        </div>
-      ))}
-
-      <div className="summary-ai-comment">
-        Arkmaester recommends: {summary.aiComment}
-      </div>
-    </div>
-  );
-}
-
-// ── Monthly report component (append-exported for use in InsightsPage) ──
-export function MonthlyReport({ sessionLog }) {
-  const today = new Date();
-  const year  = today.getFullYear();
-  const month = today.getMonth();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const firstDow    = new Date(year, month, 1).getDay();
-
-  const studiedSet = new Set(
-    sessionLog
-      .filter((e) => { const d = new Date(e.ts); return d.getFullYear()===year && d.getMonth()===month; })
-      .map((e) => new Date(e.ts).getDate())
-  );
-
-  const totalHrs = sessionLog
-    .filter((e) => { const d = new Date(e.ts); return d.getFullYear()===year && d.getMonth()===month; })
-    .reduce((a, e) => a + e.secs, 0) / 3600;
-
-  const cells = [];
-  for (let i = 0; i < firstDow; i++) cells.push({ pad: true });
-  for (let d = 1; d <= daysInMonth; d++) cells.push({ d });
-
-  return (
-    <div className="sc" style={{ marginBottom:"1.1rem" }}>
-      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:".75rem" }}>
-        <h4 style={{ margin:0 }}>
-          {today.toLocaleString("default",{month:"long"})} Report
-        </h4>
-        <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--cyan)" }}>
-          {totalHrs.toFixed(1)}h · {studiedSet.size} days
-        </span>
-      </div>
-      <div style={{ display:"grid", gridTemplateColumns:"repeat(7,1fr)", gap:3, marginBottom:".5rem" }}>
-        {["S","M","T","W","T","F","S"].map((d,i) => (
-          <div key={i} style={{ textAlign:"center", fontSize:".78rem", color:"var(--muted)", fontFamily:"var(--mono)", paddingBottom:3 }}>{d}</div>
-        ))}
-        {cells.map((c,i) => {
-          if (c.pad) return <div key={`p${i}`} className="month-cell pad" />;
-          const isToday   = c.d === today.getDate();
-          const isStudied = studiedSet.has(c.d);
-          return (
-            <div
-              key={c.d}
-              className={`month-cell${isToday?" today":isStudied?" studied":" empty"}`}
-              title={`${c.d}${isStudied?" ✓":""}`}
-            >
-              {c.d}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-// ── Subject pie chart ─────────────────────────────────────────────────────
-export function SubjectPie({ subjects }) {
-  const total = subjects.reduce((a, s) => a + s.hours, 0) || 1;
-  const SIZE  = 100, CX = 50, CY = 50, R = 38;
-  const CIRC  = 2 * Math.PI * R;
-
-  let cumulativeAngle = 0;
-  const slices = subjects
-    .filter((s) => s.hours > 0)
-    .map((s) => {
-      const pct   = s.hours / total;
-      const start = cumulativeAngle;
-      cumulativeAngle += pct * 360;
-      return { ...s, pct, startAngle: start, sweepAngle: pct * 360 };
-    });
-
-  function arcPath(cx, cy, r, startDeg, sweepDeg) {
-    const toRad = (d) => (d - 90) * Math.PI / 180;
-    const x1 = cx + r * Math.cos(toRad(startDeg));
-    const y1 = cy + r * Math.sin(toRad(startDeg));
-    const x2 = cx + r * Math.cos(toRad(startDeg + sweepDeg));
-    const y2 = cy + r * Math.sin(toRad(startDeg + sweepDeg));
-    const large = sweepDeg > 180 ? 1 : 0;
-    return `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z`;
-  }
-
-  return (
-    <div className="sc" style={{ marginBottom:"1.1rem" }}>
-      <h4>Subject Distribution</h4>
-      {slices.length === 0 ? (
-        <p className="log-empty">No subject hours logged yet.</p>
-      ) : (
-        <div className="pie-wrap">
-          <svg viewBox={`0 0 ${SIZE} ${SIZE}`} width={120} height={120} style={{ flexShrink:0 }}>
-            {slices.map((s) => (
-              <path
-                key={s.id}
-                d={arcPath(CX, CY, R, s.startAngle, s.sweepAngle)}
-                fill={s.color}
-                opacity={.85}
-                stroke="var(--bg)"
-                strokeWidth={1}
-              />
-            ))}
-            <circle cx={CX} cy={CY} r={18} fill="var(--card)" />
-          </svg>
-          <div className="pie-legend">
-            {slices.map((s) => (
-              <div className="pie-item" key={s.id}>
-                <span className="pie-dot" style={{ background:s.color }} />
-                <span style={{ flex:1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{s.name}</span>
-                <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--muted)", flexShrink:0 }}>
-                  {(s.pct*100).toFixed(0)}%
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

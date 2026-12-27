@@ -19,6 +19,7 @@ export default function Reviews() {
   const [reviews, setReviews] = useState([]);
   const [state, setState] = useState(REVIEWS_URL ? "loading" : "off");
   const [form, setForm] = useState({ name: "", role: "", text: "", rating: 5, website: "" });
+  const [writing, setWriting] = useState(false);       // on a phone the form opens with a button
   const [hover, setHover] = useState(0);
   const [send, setSend] = useState({ busy: false, msg: "", ok: false });
 
@@ -107,7 +108,8 @@ export default function Reviews() {
           ))}
         </div>
 
-        <form className="rv-form" onSubmit={submit}>
+        {!writing && <button className="btn-p rv-open" onClick={() => setWriting(true)}>Write a review</button>}
+        <form className={`rv-form${writing ? " open" : ""}`} onSubmit={submit}>
           <h3>Share your experience</h3>
           <p className="rv-form-sub">Your review goes to the developer and appears here after a quick check.</p>
           <div className="rv-pick" role="radiogroup" aria-label="Your rating" onMouseLeave={() => setHover(0)}>

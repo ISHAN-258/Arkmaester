@@ -3,7 +3,7 @@ import { forgotPassword, logIn, pendingJoin, signUp } from "../../utils/auth.js"
 import { getMode } from "../../utils/mode.js";
 
 /** The login and sign-up form: inside a window (AuthModal) and on the first screen (Welcome). */
-export function AuthForm({ initial = "login", titleId, profile }) {
+export function AuthForm({ initial = "login", titleId, profile, only }) {
   const [tab, setTab] = useState(initial);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -46,10 +46,10 @@ export function AuthForm({ initial = "login", titleId, profile }) {
             ? "Save your tasks, sessions and streaks to your account and open them on any device."
             : "Log in to get your tasks, sessions and streaks on this device."}
         </p>
-        <div className="auth-tabs" role="tablist">
+        {!only && <div className="auth-tabs" role="tablist">
           <button role="tab" aria-selected={tab === "login"} className={tab === "login" ? "on" : ""} onClick={() => { setTab("login"); setError(""); setCode(null); }}>Log in</button>
           <button role="tab" aria-selected={tab === "signup"} className={tab === "signup" ? "on" : ""} onClick={() => { setTab("signup"); setError(""); setCode(null); }}>Sign up</button>
-        </div>
+        </div>}
         <form onSubmit={submit} className="auth-form">
           {tab === "signup" && (
             <label>Your name
