@@ -41,7 +41,7 @@ export default function HomePage({ org, onOpenHelp }) {
       {isHandheld() && <details className="suite-card home-fold"><summary>Only on a laptop</summary><LaptopOnly share /></details>}
       <Feedback />
       <Reviews />
-      <footer className="home-foot"><button className="link" onClick={onOpenHelp}>How it works</button><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="https://ishantripathi.in/contact.html" target="_blank" rel="noopener noreferrer">Contact</a><a href="https://ishantripathi.in" target="_blank" rel="noopener noreferrer" title="Ishan Tripathi" translate="no"><svg viewBox="8 0 32 47" width="11" height="16" fill="currentColor" aria-hidden="true"><rect x="17" y="2" width="12" height="12" rx="2" transform="rotate(14 23 8)"/><rect x="17" y="19" width="14" height="12" rx="2"/><rect x="10" y="34" width="28" height="12" rx="2"/></svg> An Ishan build</a><span>Version {__BUILD__}</span></footer>
+      <footer className="home-foot"><button className="link" onClick={onOpenHelp}>How it works</button><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="https://ishantripathi.in/contact.html" target="_blank" rel="noopener noreferrer">Contact</a><a href="https://ishantripathi.in" target="_blank" rel="noopener noreferrer" title="Ishan Tripathi" translate="no"><svg viewBox="3 5 42 40" width="15" height="14" fill="currentColor" aria-hidden="true"><path d="M3 5h42v9H28.5v31h-9V14H3z"/><path d="M3 20h9v25H3z"/></svg> An Ishan build</a><span>Version {__BUILD__}</span></footer>
     </div>
   );
 }
