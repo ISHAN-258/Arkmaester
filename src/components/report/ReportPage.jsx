@@ -29,7 +29,7 @@ export default function ReportPage({ org }) {
         <div className="suite-card">
           <h3>{mode === "office" ? "Where the time went" : "Time by subject"}</h3>
           {w.subjRows.length ? <ul className="suite-list">{w.subjRows.map((s) => <li key={s.name}>{s.name}: {hrs(s.secs)} h</li>)}</ul> : <p className="suite-muted">Finish a timer session and it shows here.</p>}
-          {w.engineCount > 0 && <p className="suite-muted">{w.engineCount} {mode === "office" ? "documents read with AI" : "chapters turned into notes"} this week.</p>}
+          {w.engineCount > 0 && <p className="suite-muted">{w.engineCount} {mode === "office" ? (w.engineCount === 1 ? "document read with AI" : "documents read with AI") : (w.engineCount === 1 ? "chapter turned into notes" : "chapters turned into notes")} this week.</p>}
         </div>
       </div>
     </div>

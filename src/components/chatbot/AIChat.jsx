@@ -125,7 +125,7 @@ ${contextSummary}${about ? `\n\nNOTES OF THE CHAPTER "${about.result.title}":\n$
         <span className="ai-mark"><Mark size={24} /></span>
         <div>
           <div style={{ fontSize:".78rem", fontWeight:700, marginBottom:".1rem" }}>What it can see</div>
-          <div style={{ fontSize:".78rem", color:"var(--text2)" }}>{tasks.filter(t=>!t.done).length} pending tasks · {notes.length} chapters · {weak.length} weak chapters</div>
+          <div style={{ fontSize:".78rem", color:"var(--text2)" }}>{tasks.filter(t=>!t.done).length} {tasks.filter(t=>!t.done).length === 1 ? "pending task" : "pending tasks"} · {notes.length} {notes.length === 1 ? "chapter" : "chapters"} · {weak.length} {weak.length === 1 ? "weak chapter" : "weak chapters"}</div>
         </div>
         {messages.length > 1 && <button className="link" style={{ marginLeft:"auto" }} onClick={clear}>New chat</button>}
       </div>

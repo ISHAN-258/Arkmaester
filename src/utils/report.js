@@ -53,7 +53,7 @@ export function reportText(w, { name, lang, mode }) {
     `📅 Active ${w.activeDays}/7 days${w.best?.secs ? ` · best day: ${w.best.label} (${hrs(w.best.secs)} h)` : ""}`,
     top.length ? `📚 ${mode === "office" ? "Work" : "Subjects"}: ${top.map((s) => `${s.name} ${hrs(s.secs)}h`).join(", ")}` : null,
     `✅ ${w.done} tasks done, ${w.open} open`,
-    w.engineCount ? `🧠 ${w.engineCount} ${mode === "office" ? "documents read with AI" : "chapters turned into notes & questions"}` : null,
+    w.engineCount ? `🧠 ${w.engineCount} ${mode === "office" ? (w.engineCount === 1 ? "document read with AI" : "documents read with AI") : `${w.engineCount === 1 ? "chapter" : "chapters"} turned into notes & questions`}` : null,
     w.distractions ? `📵 Distractions: ${w.distractions} (phone ${w.phone}, posture ${w.posture})` : null,
     ``,
     w.activeDays >= 5 ? `👏 Great, consistent week!` : w.activeDays >= 3 ? `👍 Decent week — a little more regularity will help.` : `🙂 Light week — try fixing a daily slot.`,
