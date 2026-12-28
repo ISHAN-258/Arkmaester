@@ -3,6 +3,7 @@ import { getAuthUser } from "../../utils/auth.js";
 import { useMode } from "../../utils/mode.js";
 import { isHandheld } from "../../utils/device.js";
 import Icon from "../common/Icon.jsx";
+import UserCount from "../common/UserCount.jsx";
 import Feedback from "./Feedback.jsx";
 import { examPlan, daysTo, nextExam } from "../../utils/exam.js";
 import { inDays } from "../planner/ExamCard.jsx";
@@ -44,6 +45,7 @@ export default function HomePage({ org, onOpenHelp }) {
       <button className="suite-card home-rank" data-guide="rank" onClick={() => setPage("rank")}><Icon name="rank" size={26} /><span><b>See your rank</b>Points for study time and right answers. Still in testing.</span></button>
       {isHandheld() && <details className="suite-card home-fold"><summary>Only on a laptop</summary><LaptopOnly share /></details>}
       <Feedback />
+      <UserCount />
       <Reviews />
       <footer className="home-foot"><button className="link" onClick={onOpenHelp}>How it works</button><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="https://ishantripathi.in/contact.html" target="_blank" rel="noopener noreferrer">Contact</a><a href="https://ishantripathi.in" target="_blank" rel="noopener noreferrer" title="Ishan Tripathi" translate="no"><svg viewBox="3 5 42 40" width="15" height="14" fill="currentColor" aria-hidden="true"><path d="M3 5h42v9H28.5v31h-9V14H3z"/><path d="M3 20h9v25H3z"/></svg> An Ishan build</a><span>Version {__BUILD__}</span></footer>
     </div>

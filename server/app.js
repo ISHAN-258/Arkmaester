@@ -11,6 +11,7 @@ import pushRoutes from "./routes/push.js";
 import usageRoutes from "./routes/usage.js";
 import groupRoutes from "./routes/groups.js";
 import liveRoutes from "./routes/live.js";
+import statsRoutes from "./routes/stats.js";
 import reviewRoutes from "./routes/reviews.js";
 import { sessionUid as who } from "./auth.js";
 import { requestLog } from "./requestLog.js";
@@ -89,7 +90,7 @@ export function createApp() {
     catch (e) { console.error("[arkmaester] MongoDB connection failed:", e.message); res.status(503).json({ error: "The leaderboard cannot be reached right now." }); }
   }, rankRoutes);
 
-  for (const [path, routes] of [["/api/push", pushRoutes], ["/api/usage", usageRoutes], ["/api/groups", groupRoutes]]) app.use(path, async (_req, res, next) => {
+  for (const [path, routes] of [["/api/push", pushRoutes], ["/api/usage", usageRoutes], ["/api/groups", groupRoutes], ["/api/stats", statsRoutes]]) app.use(path, async (_req, res, next) => {
     try { await connectDb(); next(); }
     catch (e) { console.error("[arkmaester] MongoDB connection failed:", e.message); res.status(503).json({ error: "Not available right now." }); }
   }, routes);

@@ -6,6 +6,7 @@ import { getAuthUser } from "../../utils/auth.js";
 import { setMode } from "../../utils/mode.js";
 import LangSwitch from "../common/LangSwitch.jsx";
 import { useTheme } from "../../hooks/useTheme.js";
+import UserCount from "../common/UserCount.jsx";
 import { useInstall } from "../../utils/install.js";
 import { TOUR_STEPS } from "../onboarding/tour.js";
 import { AuthForm } from "./AuthModal.jsx";
@@ -187,6 +188,7 @@ export default function Welcome({ onSkip }) {
         {app.how === "ios" && step === "who" && <div className="ios-hint">To install: tap Share in Safari, then “Add to Home Screen”.</div>}
         <div className={`turn ${dir.current}`} key={`${step}${form}`}>{body}</div>
         {error && <div className="auth-error" role="alert" style={{ marginTop: "1rem" }}>{error}</div>}
+        <UserCount />
       </div>
     </main>
   );
