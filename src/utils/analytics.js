@@ -107,7 +107,7 @@ export function generateInsights({ peakHours, weeklyData, sessionLog, streak, di
     if (phoneEvents > postureEvents)
       insights.push({ icon: "phone", text: `Arkmaester recommends: phone distractions are your #1 issue (${phoneEvents} events). Try placing phone face-down.`, type: "warning" });
     else if (postureEvents > 0)
-      insights.push({ icon: "person", text: "Arkmaester observes: your posture tends to drop after long sessions. Set a 30-min posture reminder.", type: "warning" });
+      insights.push({ icon: "person", text: "The tracker often saw you slouching. Sit up when a round starts, and stretch in the break.", type: "warning" });
   }
 
   const thisWeek = weeklyData.reduce((a, d) => a + d.hours, 0);
@@ -118,7 +118,7 @@ export function generateInsights({ peakHours, weeklyData, sessionLog, streak, di
 
   const longSessions = sessionLog.filter((e) => e.secs >= 45 * 60);
   if (longSessions.length >= 3)
-    insights.push({ icon: "person", text: "Arkmaester notes you often study 45+ min without break. Posture tends to drop - consider shorter pomodoros.", type: "info" });
+    insights.push({ icon: "person", text: "Many of your rounds are 45 minutes or longer. If you feel tired by the end, try shorter ones.", type: "info" });
 
   if (insights.length === 0)
     insights.push({ icon: "engine", text: "Arkmaester needs more session data - complete more sessions to unlock personalised AI insights.", type: "info" });
