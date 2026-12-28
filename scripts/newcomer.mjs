@@ -18,4 +18,8 @@ for (const [name, opts] of [["phone", devices["Pixel 7"]], ["laptop", { viewport
   console.log(`NEWCOMER ${name}: guide after ${after || "NEVER"} s, ${seen.length} steps (${seen.join(" / ")}), again after reload: ${again ? "YES" : "no"}`);
   if (!after || seen.length < 6 || again) failed = 1;
 }
+// the numbers shown to everyone, and that they are only totals
+const r = await fetch("https://arkmaester.vercel.app/api/stats"), n = await r.json().catch(() => ({}));
+console.log(`NUMBERS ${r.status} ${JSON.stringify(n)}`);
+if (!r.ok || !(n.accounts > 0) || n.week > n.accounts || Object.keys(n).sort().join() !== "accounts,at,studying,week") failed = 1;
 await b.close(); process.exit(failed);
