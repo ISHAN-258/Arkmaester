@@ -33,7 +33,7 @@ async function call(path, body) {
     body: JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(data.error || "Something went wrong. Please try again."), { needCode: !!data.needCode });
+  if (!res.ok) throw Object.assign(new Error(data.error || "The server did not answer. Wait a minute and try again."), { needCode: !!data.needCode });
   return data;
 }
 

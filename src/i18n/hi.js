@@ -308,6 +308,7 @@ const exact = {
   "Upload a file or paste the text first.": "पहले फ़ाइल डालो या टेक्स्ट पेस्ट करो।",
   "Upload a PDF or photos first.": "पहले PDF या फ़ोटो डालो।",
   "Pasted text": "पेस्ट किया हुआ",
+  "The server did not answer. Wait a minute and try again.": "सर्वर ने जवाब नहीं दिया। एक मिनट रुककर फिर कोशिश करो।",
   "Something went wrong": "कुछ गड़बड़ हो गई",
   "Tap to upload, or drop files here": "यहाँ दबाकर फ़ाइल डालो",
   "Output language": "नोट्स की भाषा",

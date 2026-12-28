@@ -3,7 +3,7 @@ import { authFetch } from "../../utils/auth.js";
 import Avatar from "../common/Avatar.jsx";
 import { hm } from "./RankPage.jsx";
 
-const call = async (path, body) => { const r = await authFetch(`/groups${path}`, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Something went wrong. Please try again."); return j; };
+const call = async (path, body) => { const r = await authFetch(`/groups${path}`, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "The server did not answer. Wait a minute and try again."); return j; };
 /** Friends who study together: who is at it right now, and how long this week. */
 export default function Groups({ code: start = "" }) {
   const [list, setList] = useState(null), [form, setForm] = useState(start ? "join" : ""), [text, setText] = useState(start), [ask, setAsk] = useState(null), [msg, setMsg] = useState(""), [err, setErr] = useState("");

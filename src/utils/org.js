@@ -4,7 +4,7 @@ import { authFetch, getAuthUser } from "./auth.js";
 export async function orgCall(path = "", body) {
   const res = await authFetch(`/org${path}`, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+  if (!res.ok) throw new Error(data.error || "The server did not answer. Wait a minute and try again.");
   return data;
 }
 

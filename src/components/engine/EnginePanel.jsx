@@ -35,7 +35,7 @@ export default function EnginePanel({ kind, mode, accept, hint, allowText, textP
       onResult({ ...out, material, id: Date.now(), source: files.map((f) => f.name).join(", ") || "Pasted text" });
       setFiles([]); setText("");
     } catch (e) {
-      setErr(e.message || "Something went wrong");
+      setErr(e.message || "The server did not answer. Wait a minute and try again.");
     } finally {
       clearInterval(timer); setBusy(false);
     }

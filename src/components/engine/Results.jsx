@@ -89,7 +89,7 @@ export function StudentResult({ r, id, lang, onChange }) {
       const fresh = out.result?.questions || [];
       if (fresh.length) { onChange(id, { questions: [...old, ...fresh] }); setCards((c) => ({ ...c, msg: "" })); }
       setMore({ busy: false, err: "", none: !fresh.length });
-    } catch (e) { setMore({ busy: false, err: e.message || "Something went wrong. Try again.", none: false }); }
+    } catch (e) { setMore({ busy: false, err: e.message || "The server did not answer. Wait a minute and try again.", none: false }); }
   }, [r, id, lang, onChange]);
 
   const left = made.length - cards.done;
