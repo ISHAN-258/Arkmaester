@@ -264,6 +264,7 @@ export const KEYS = {
   QUIZ_LOG:        "quiz_log",
   GUIDED:          "guided",
   EXAMS:           "exams",
+  ROUND_NOTES:     "round_notes",
   NOTES_STUDENT:   "notes_student",
   NOTES_OFFICE:    "notes_office",
   NOTES_MEETING:   "notes_meeting",

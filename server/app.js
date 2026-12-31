@@ -3,6 +3,7 @@ import { connectDb } from "./db.js";
 import dataRoutes from "./routes/data.js";
 import chatRoutes from "./routes/chat.js";
 import planRoutes from "./routes/plan.js";
+import roundRoutes from "./routes/round.js";
 import studyRoutes from "./routes/study.js";
 import authRoutes from "./routes/auth.js";
 import orgRoutes from "./routes/org.js";
@@ -107,6 +108,7 @@ export function createApp() {
 
   app.use("/api/chat", chatRoutes);
   app.use("/api/plan", planRoutes);
+  app.use("/api/study/round", roundRoutes);
   app.use("/api/study", studyRoutes);
 
   app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));

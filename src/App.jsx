@@ -1,6 +1,8 @@
 import UpdateBar from "./components/common/UpdateBar.jsx";
 import { useEffect, useRef, useState } from "react";
 import { AppProvider, useApp } from "./context/AppContext.jsx";
+import { useRoundNotes } from "./hooks/useRoundNotes.js";
+import { fmtTime } from "./utils/helpers.js";
 import { useTimer } from "./hooks/useTimer.js";
 import { useLaptopSide, usePhoneWait } from "./hooks/useLive.js";
 import { used } from "./utils/usage.js";
@@ -40,7 +42,7 @@ function LoadingScreen() {
 }
 
 function InnerApp() {
-  const { page, setPage, pomoMins, activeSubjId, setActiveSubjId, handleSessionComplete, tasks, loaded, reloadDistractions } = useApp();
+  const { page, setPage, pomoMins, activeSubjId, setActiveSubjId, handleSessionComplete, tasks, loaded, reloadDistractions, sessionLog, subjects, updateSessionNotes } = useApp();
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [guideAsk, setGuideAsk] = useState(0);
@@ -51,6 +53,8 @@ function InnerApp() {
   const [picked, setPicked] = useState("");
   const [joining, setJoining] = useState(() => (getAuthUser() && !isOrgAdmin() ? pendingJoin.get() : ""));
   const timerState = useTimer({ pomoMins, activeSubjId, setActiveSubjId, onSessionComplete: handleSessionComplete, ready: loaded });
+
+  const rec = useRoundNotes({ ready: loaded && !isOrgAdmin(), sessionLog, subjects, activeSubjId, updateSessionNotes });
 
   useEffect(() => { try { if (loaded && getAuthUser() && !isOrgAdmin() && localStorage.getItem("ark:group")) setPage("rank"); } catch {} }, [loaded, setPage]);
 
@@ -99,6 +103,7 @@ function InnerApp() {
       <Navbar timerState={timerState} onOpenHelp={() => setShowHelp(true)} org={org} onOrgChange={reloadOrg} />
       <UpdateBar />
       {phone?.state === "up" && timerState.running && timerState.mode === "focus" && <div className="update-bar phone-up" role="alert"><span>Your phone is in your hand. Put it back on the table.</span></div>}
+      {rec.phase === "on" && page !== "study" && <div className="update-bar rn-bar" role="status"><span>{`Listening for your notes, ${fmtTime(rec.secs)}`}</span><button onClick={() => { rec.end(); setPage("study"); }}>End</button></div>}
       <Notices />
 
       <main>
@@ -107,7 +112,7 @@ function InnerApp() {
         {org?.admin && page === "reports" && <MemberReports org={org} picked={picked} setPicked={setPicked} />}
         {org?.admin && page === "notices" && <NoticesPage org={org} reload={reloadOrg} />}
         {org === null && ["team", "reports", "notices"].includes(page) && <div className="page"><div className="suite-card empty"><h3>Your organisation could not be loaded</h3><p>Check your internet and try again.</p><button className="btn-p" onClick={reloadOrg}>Try again</button></div></div>}
-        {page === "study"    && <TimerPage timerState={timerState} phone={phone} />}
+        {page === "study"    && <TimerPage timerState={timerState} phone={phone} rec={rec} />}
         {page === "tracker"  && <TrackerPage timerState={timerState} phone={phone} />}
         {page === "planner"  && <PlannerPage />}
         {page === "insights" && <InsightsPage />}
@@ -122,7 +127,7 @@ function InnerApp() {
 
       <SessionToast />
       <ReportModal />
-      <NotesModal />
+      <NotesModal rec={rec} />
     </>
   );
 }

@@ -2,6 +2,7 @@ import { Router } from "express";
 import { GoogleGenAI } from "@google/genai";
 import { generate, MODELS } from "../gemini.js";
 import { parseJson } from "../json.js";
+import { answerWithData } from "../mydata.js";
 
 // AI engine shared by both modes:
 //   kind "material" + mode "student" → Study AI. Several small requests at the same time (see studyMaterial):
@@ -230,7 +231,15 @@ router.get("/status", async (_req, res) => {
       try { await ai.models.generateContent({ model, contents: "Reply with: ok", config: { maxOutputTokens: 200, abortSignal: AbortSignal.timeout(15e3) } }); return `ok ${Date.now() - t} ms`; }
       catch (e) { const m = String(e?.message || ""); return `${e?.status || e?.name || "error"}${/API key/i.test(m) ? " key" : /quota|exhaust/i.test(m) ? ` quota${/PerDay/i.test(m) ? " per day" : ""}` : ""}`; }
     };
-    seen = { at: Date.now(), models: Object.fromEntries(await Promise.all(MODELS.map(async (m) => [m, await one(m)]))) };
+    // Ask with looking things up, on made-up data: does the whole way work with the real model?
+    const lookup = async () => {
+      const t = Date.now(), demo = { subjects: [{ id: 1, name: "DBMS" }], tasks: [{ id: 1, text: "Zebra worksheet", priority: "high", subjId: 1 }] };
+      try {
+        const r = await answerWithData((p) => generate(ai, p, { waits: [1000], budgetMs: 20_000 }), { contents: [{ role: "user", parts: [{ text: "Which tasks do I have open? Look them up." }] }], config: { maxOutputTokens: 1000, thinkingConfig: { thinkingLevel: "LOW" } } }, { _id: "demo" }, async () => demo);
+        return `${r.seen.includes("tasks") && /zebra/i.test(r.text) ? "ok" : "wrong answer"} ${Date.now() - t} ms`;
+      } catch (e) { return `${e?.status || e?.name || "error"}`; }
+    };
+    seen = { at: Date.now(), lookup: await lookup(), models: Object.fromEntries(await Promise.all(MODELS.map(async (m) => [m, await one(m)]))) };
   }
   res.json(seen);
 });

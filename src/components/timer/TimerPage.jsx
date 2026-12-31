@@ -3,6 +3,7 @@ import { useState, useMemo } from "react";
 import { useApp } from "../../context/AppContext.jsx";
 import TimerRing from "./TimerRing.jsx";
 import PomoSettings from "./PomoSettings.jsx";
+import RoundNotes from "./RoundNotes.jsx";
 import AmbientPanel from "./AmbientPanel.jsx";
 import ShortcutsCard from "./ShortcutsCard.jsx";
 import { isHandheld } from "../../utils/device.js";
@@ -10,7 +11,7 @@ import { getAuthUser } from "../../utils/auth.js";
 import { fmtTime, todayStr } from "../../utils/helpers.js";
 import { generateBreakSuggestion } from "../../utils/analytics.js";
 
-export default function TimerPage({ timerState, phone }) {
+export default function TimerPage({ timerState, phone, rec }) {
   const { subjects, activeSubjId, setActiveSubjId, pomoMins, sessionLog } = useApp();
 
   const { mode, setMode, tl, running, toggleTimer, resetTimer, skipMode, total: totalSecs } = timerState;
@@ -106,6 +107,7 @@ export default function TimerPage({ timerState, phone }) {
 
         {/* Sidebar */}
         <div className="sidebar">
+          <RoundNotes rec={rec} />
           <AmbientPanel />
           {!isHandheld() && <ShortcutsCard />}
 

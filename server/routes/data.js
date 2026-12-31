@@ -27,6 +27,7 @@ const ALLOWED_KEYS = new Set([
   "quiz_log",
   "guided",
   "exams",
+  "round_notes",
   "notes_student",
   "notes_office",
   "notes_meeting",
@@ -34,7 +35,7 @@ const ALLOWED_KEYS = new Set([
 ]);
 
 /** Lists whose items can be changed one by one, and how many are kept. Two devices then never overwrite each other. */
-const LISTS = { tasks: 3000, sessions: 20000, distractions: 3000, quiz_log: 3000, exams: 20, notes_student: 30, notes_office: 30, notes_meeting: 30 };
+const LISTS = { tasks: 3000, sessions: 20000, distractions: 3000, quiz_log: 3000, exams: 20, round_notes: 60, notes_student: 30, notes_office: 30, notes_meeting: 30 };
 
 /** Pure: items with the same id are replaced, new ones go to the end, `remove` takes away. */
 export function changeList(list, set = [], remove = [], cap = 3000) {

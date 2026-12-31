@@ -14,6 +14,9 @@ import { rescheduleOverdueTasks } from "../utils/planner.js";
 const AppCtx = createContext(null);
 export const useApp = () => useContext(AppCtx);
 
+// The page a reminder asked for. Read here because App.jsx takes it out of the address before the first drawing.
+const FIRST_PAGE = new URLSearchParams(globalThis.location?.search || "").get("go");
+
 // ── Provider ───────────────────────────────────────────────────────────────
 export function AppProvider({ children }) {
   // ── Core data ────────────────────────────────────────────────────────────
@@ -74,7 +77,7 @@ export function AppProvider({ children }) {
   const [activeSubjId, setActiveSubjId] = useState(null);
 
   // ── Active page ────────────────────────────────────────────────────────────
-  const [page, setPage] = useState(() => { if (isOrgAdmin()) return "team"; const go = new URLSearchParams(window.location.search).get("go"); return ["planner", "revise", "study", "rank"].includes(go) ? go : "home"; });
+  const [page, setPage] = useState(() => { if (isOrgAdmin()) return "team"; const go = FIRST_PAGE; return ["planner", "revise", "study", "rank"].includes(go) ? go : "home"; });
   useEffect(() => {                                             // a reminder was tapped while the app was open
     const h = (e) => { if (["planner", "revise", "study"].includes(e.data?.go) && !isOrgAdmin()) setPage(e.data.go); };
     navigator.serviceWorker?.addEventListener("message", h); return () => navigator.serviceWorker?.removeEventListener("message", h);

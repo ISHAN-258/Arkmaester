@@ -272,13 +272,18 @@ function VoicePlannerCard() {
   const [result, setResult] = useState(null);          // what was just added: { ai, tasks, ids }
 
   const onTasks = ({ tasks, ai }) => setResult({ ai, tasks, ids: addTasks(tasks) });
-  const { listening, thinking, transcript, interimText, error, lang, setLang, start, stop, reset, plan, supported } =
+  const { listening, thinking, transcript, interimText, error, lang, setLang, start, stop, again, reset, plan, supported } =
     useVoicePlanner({ subjects, onTasks });
 
   const undo = () => {
     const ids = new Set(result.ids);
     setTasks((ts) => ts.filter((t) => !ids.has(t.id)));
     setResult(null); reset();
+  };
+  const drop = (i) => {                                 // one task was misheard: only that one goes
+    const id = result.ids[i]; setTasks((ts) => ts.filter((t) => t.id !== id));
+    if (result.ids.length === 1) { setResult(null); reset(); return; }
+    setResult({ ...result, tasks: result.tasks.filter((_, k) => k !== i), ids: result.ids.filter((_, k) => k !== i) });
   };
   const retry = () => {                                 // the AI was unreachable: replace the rough version
     const said = transcript; undo(); plan(said);
@@ -308,6 +313,14 @@ function VoicePlannerCard() {
               <div className="voice-hint">Say everything in one go. AI separates the tasks, sets priority and adds them to your board.</div>
             </div>
           </div>
+
+          {(listening || thinking) && (
+            <div className="voice-actions voice-fix">
+              {listening && <button className="btn-p" onClick={stop}>Done</button>}
+              {listening && <button className="btn-o" onClick={again} disabled={!transcript && !interimText}>Clear and say again</button>}
+              <button className="btn-o" onClick={reset}>Cancel</button>
+            </div>
+          )}
 
           {!listening && !thinking && !result && (
             <div className="voice-lang" role="group" aria-label="Speaking language">
@@ -340,6 +353,7 @@ function VoicePlannerCard() {
                         <small>{t.priority}{t.reason ? `: ${t.reason}` : ""}</small>
                         {meta && <small>{meta}</small>}
                       </div>
+                      <button className="tdl" aria-label="Remove this task" title="Remove this task" onClick={() => drop(i)}>✕</button>
                     </li>
                   );
                 })}

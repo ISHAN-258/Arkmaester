@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { useApp } from "../../context/AppContext.jsx";
+import { canRecord } from "../../hooks/useRoundNotes.js";
 import { fmtDuration } from "../../utils/helpers.js";
 import { exportSessionTxt } from "../../utils/export.js";
 
@@ -79,8 +80,8 @@ export function ReportModal() {
 }
 
 // ── Session notes modal ────────────────────────────────────────────────────
-export function NotesModal() {
-  const { notesModal, setNotesModal, updateSessionNotes, subjects, setReportEntry } = useApp();
+export function NotesModal({ rec }) {
+  const { notesModal, setNotesModal, updateSessionNotes, subjects, setReportEntry, setPage } = useApp();
   const [text,     setText]     = useState("");
   const [expanded, setExpanded] = useState(false);
 
@@ -97,7 +98,7 @@ export function NotesModal() {
     setExpanded(false);
   };
 
-  if (!notesModal) return null;
+  if (!notesModal || rec?.phase === "on") return null;            // already speaking: no second question
   const e    = notesModal.entry;
   const subj = subjects.find((s) => s.id === e?.subjId);
 
@@ -122,8 +123,9 @@ export function NotesModal() {
           {expanded ? "▲ Collapse" : "▼ Expand"}
         </button>
 
-        <div style={{ display:"flex", gap:".5rem", marginTop:".85rem" }}>
+        <div style={{ display:"flex", flexWrap:"wrap", gap:".5rem", marginTop:".85rem" }}>
           <button className="btn-p" style={{ flex:1 }} onClick={handleSave}>Save Note</button>
+          {canRecord() && rec?.phase === "off" && <button className="btn-o" onClick={() => { handleSkip(); setPage("study"); rec.start(); }}>Speak instead</button>}
           <button className="btn-o" onClick={handleSkip}>Skip</button>
           {e && (
             <button

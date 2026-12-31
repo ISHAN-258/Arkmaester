@@ -1,0 +1,26 @@
+# Do the spoken notes and Ask's looking-up work on the live site with the real AI? Started by hand. Uses a computer voice, saves nothing.
+name: voice
+on: workflow_dispatch
+permissions: {}
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: sudo apt-get install -y -qq espeak-ng ffmpeg >/dev/null
+      - shell: bash
+        run: |
+          U=https://arkmaester.vercel.app/api/study; bad=0
+          espeak-ng -v en-us -s 140 -w t.wav "Today I studied the stack. A stack is last in, first out. Push adds an item on the top and pop removes the top item. Browsers use a stack for the back button. I did not understand stack overflow."
+          espeak-ng -v hi -s 130 -w h.wav "आज मैंने डेटाबेस पढ़ा। प्राइमरी की हर रो को अलग पहचान देती है।"
+          ffmpeg -loglevel error -i t.wav -ac 1 -c:a libopus -b:a 16k t.webm; ffmpeg -loglevel error -i t.wav -ac 1 -c:a aac -b:a 24k t.mp4; ffmpeg -loglevel error -i h.wav -ac 1 -c:a libopus -b:a 16k h.webm
+          ffmpeg -loglevel error -f lavfi -i anoisesrc=a=0.002 -t 6 -ac 1 -c:a libopus -b:a 16k quiet.webm
+          for f in t.webm t.mp4 h.webm quiet.webm; do
+            base64 -w0 $f | jq -Rc --arg m "audio/${f##*.}" '{audio:{mime:$m,data:.}}' > b.json
+            curl -s -m 80 -w '\n%{http_code} %{time_total}s' -H 'Content-Type: application/json' -H 'Origin: https://arkmaester.vercel.app' -d @b.json $U/round > o.txt; echo "HEAR $f: $(cat o.txt)"
+            [ $f = quiet.webm ] || grep -q '"words":"..' o.txt || bad=1
+            [ $f = t.webm ] && head -1 o.txt | jq -c '{words,lang:"hinglish",subject:"Data structures",mins:25}' > w.json
+          done
+          curl -s -m 80 -H 'Content-Type: application/json' -H 'Origin: https://arkmaester.vercel.app' -d @w.json $U/round > n.txt; echo "NOTES $(cat n.txt)"; grep -q '"points"' n.txt || bad=1
+          curl -s -m 80 $U/status > s.txt; echo "STATUS $(cat s.txt)"; grep -q '"lookup":"ok' s.txt || bad=1
+          exit $bad

@@ -15,7 +15,7 @@ export function useVoicePlanner({ subjects, onTasks }) {
   const [interimText, setInterimText] = useState("");
   const [error,       setError]       = useState("");
   const [lang,        setLangState]   = useState(savedLang);
-  const rec = useRef(null), said = useRef(""), run = useRef(0);
+  const rec = useRef(null), said = useRef(""), skip = useRef(0), heard = useRef(0), run = useRef(0);
   const latest = useRef({}); latest.current = { subjects, onTasks };
 
   const supported = typeof window !== "undefined" &&
@@ -40,10 +40,11 @@ export function useVoicePlanner({ subjects, onTasks }) {
     const r = new SR();
     r.lang = lang; r.interimResults = true; r.maxAlternatives = 1; r.continuous = true;
     let failed = "";
-    said.current = "";
+    said.current = ""; skip.current = heard.current = 0;
     r.onresult = (e) => {
       const finals = []; let interim = "";
-      for (let i = 0; i < e.results.length; i++) {
+      heard.current = e.results.length;
+      for (let i = skip.current; i < e.results.length; i++) {
         const t = e.results[i][0].transcript;
         if (e.results[i].isFinal) finals.push(t); else interim += t;
       }
@@ -67,6 +68,8 @@ export function useVoicePlanner({ subjects, onTasks }) {
   }, [supported, lang, plan]);
 
   const stop = useCallback(() => rec.current?.stop(), []);
+  /** Said something wrong: forget it, and go on listening. */
+  const again = useCallback(() => { skip.current = heard.current; said.current = ""; setTranscript(""); setInterimText(""); }, []);
   const reset = useCallback(() => {
     const r = rec.current; rec.current = null; run.current++;
     r?.abort?.();
@@ -74,5 +77,5 @@ export function useVoicePlanner({ subjects, onTasks }) {
   }, []);
   useEffect(() => () => { const r = rec.current; rec.current = null; run.current++; r?.abort?.(); }, []);
 
-  return { listening, thinking, transcript, interimText, error, lang, setLang, start, stop, reset, plan, supported };
+  return { listening, thinking, transcript, interimText, error, lang, setLang, start, stop, again, reset, plan, supported };
 }

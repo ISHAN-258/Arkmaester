@@ -584,6 +584,17 @@ const exact = {
   "Tap to speak": "बोलने के लिए दबाओ",
   "Say everything in one go. AI separates the tasks, sets priority and adds them to your board.": "सब एक साथ बोल दो। AI हर काम अलग करके ज़रूरत के हिसाब से लगा देगा।",
   "Speaking language": "बोलने की भाषा",
+  "What is going on with my studies right now?": "मेरी पढ़ाई का अभी क्या हाल है?", "It can look up everything you have saved here, but cannot change it.": "तुमने यहाँ जो सेव किया है वह सब देख सकता है, पर बदल नहीं सकता।",
+  "Done": "हो गया", "Clear and say again": "मिटाओ और फिर बोलो", "Remove this task": "यह काम हटाओ",
+  "Notes by voice": "बोलकर नोट्स", "This browser cannot record sound. Try Chrome.": "इस ब्राउज़र में रिकॉर्डिंग नहीं होती। Chrome में खोलो।",
+  "Listening. Say what you studied.": "सुन रहा है। जो पढ़ा वह बोलो।", "End and make notes": "खत्म करो और नोट्स बनाओ",
+  "Keep this screen on. You can open other pages of ArkMaester meanwhile.": "स्क्रीन चालू रखो। इस बीच ArkMaester के दूसरे पेज खोल सकते हो।",
+  "Writing your notes…": "नोट्स लिखे जा रहे हैं…", "Your recording is still here. Do not close the page.": "रिकॉर्डिंग अभी यहीं है। पेज बंद मत करना।", "Throw away": "हटा दो",
+  "Press start and say what you studied, during the round or after it. AI sorts it into points and saves it here.": "शुरू दबाओ और जो पढ़ा वह बोलो, राउंड के बीच में या बाद में। AI उसे पॉइंट में लगाकर यहीं सेव कर देगा।",
+  "Language of the notes": "नोट्स की भाषा", "Start speaking": "बोलना शुरू करो", "Check in the book": "किताब में देख लो", "Delete for good?": "पक्का डिलीट?", "Speak instead": "बोलकर लिखवाओ",
+  "No speech was heard. Speak a little closer to the mic and try again.": "कोई आवाज़ सुनाई नहीं दी। माइक के थोड़ा पास बोलो और फिर कोशिश करो।",
+  "Nothing about your studies was heard, so no notes were made.": "पढ़ाई की कोई बात सुनाई नहीं दी, इसलिए नोट्स नहीं बने।",
+  "No microphone was found.": "माइक नहीं मिला।", "The notes could not be sent. Check your internet and try again.": "नोट्स भेजे नहीं जा सके। इंटरनेट देखो और फिर कोशिश करो।",
   "task": "काम",
   "tasks": "काम",
   "added, most important first": "जुड़ गए, सबसे ज़रूरी पहले",
@@ -879,6 +890,7 @@ const exact = {
 
 // Sentences with a number or a name in them
 const patterns = [
+    [/^Listening for your notes, ([\d:]+)$/, "नोट्स के लिए सुन रहा है, $1"],
     [/^in (\d+) days$/, "$1 दिन में"], [/^(\d+)% right$/, "$1% सही"], [/^Studying, (\d+) min left$/, "पढ़ रहे हैं, $1 मिनट बाकी"], [/^(?:(\d+)h )?(\d+)m today$/, (_, h, m) => `आज ${h ? `${h} घंटे ` : ""}${m} मिनट`], [/^topics found$/, "टॉपिक मिले"],
     [/^(\d+) tasks cleared$/, "$1 काम हटाए"],
     [/^All (\d+) tasks$/, "सब $1 काम"],
