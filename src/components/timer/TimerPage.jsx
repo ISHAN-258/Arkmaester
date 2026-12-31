@@ -11,7 +11,7 @@ import { getAuthUser } from "../../utils/auth.js";
 import { fmtTime, todayStr } from "../../utils/helpers.js";
 import { generateBreakSuggestion } from "../../utils/analytics.js";
 
-export default function TimerPage({ timerState, phone, rec }) {
+export default function TimerPage({ timerState, phone, rec, cam }) {
   const { subjects, activeSubjId, setActiveSubjId, pomoMins, sessionLog } = useApp();
 
   const { mode, setMode, tl, running, toggleTimer, resetTimer, skipMode, total: totalSecs } = timerState;
@@ -69,7 +69,7 @@ export default function TimerPage({ timerState, phone, rec }) {
 
           {/* Controls */}
           <div className="timer-ctrls">
-            <button className="bti" onClick={resetTimer} title="Reset" aria-label="Reset"><Icon name="reset" size={19} /></button>
+            <button className="bti" onClick={resetTimer} title="Stop and save the time studied" aria-label="Stop and save"><Icon name="reset" size={19} /></button>
             <button className="bti prim" onClick={toggleTimer} aria-label={running ? "Pause" : "Start"}><Icon name={running ? "pause" : "play"} size={24} /></button>
             <button className="bti" onClick={skipMode} title="Skip" aria-label="Skip"><Icon name="skip" size={19} /></button>
           </div>
@@ -77,6 +77,11 @@ export default function TimerPage({ timerState, phone, rec }) {
           {running && mode === "focus" && !isHandheld() && getAuthUser() && (
             <p className="phone-line"><Icon name="phone" size={18} />{phone ? `Phone ${phone.state === "up" ? "is in your hand" : phone.state === "down" ? "is lying still" : "is joined"}. Picked up ${phone.count === 1 ? "once" : `${phone.count} times`}.` : "Open ArkMaester on your phone and lay it on the table. It joins this round by itself."}</p>
           )}
+
+          {!isHandheld() && (cam.active
+            ? <p className="phone-line cam-line"><Icon name="camera" size={18} /><span>{cam.status}</span><button className="link" onClick={cam.stop}>Stop camera</button></p>
+            : <button className="btn-o" onClick={cam.start}><Icon name="camera" size={18} /> <span>Track my posture too</span></button>)}
+          {cam.err && !isHandheld() && <div className="ab bad" role="alert">{cam.err}</div>}
 
           {/* Subject picker */}
           <select aria-label="Subject"

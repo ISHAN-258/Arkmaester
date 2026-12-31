@@ -2,6 +2,8 @@ import { last7Days } from "./helpers.js";
 
 // A week in numbers. The person sees their own; only an organisation's admin can send it on.
 
+/** "25 min", "1.5 h" */
+export const span = (s) => (s < 3600 ? `${Math.round(s / 60)} min` : `${hrs(s)} h`);
 export const hrs = (s) => Math.round((s / 3600) * 10) / 10;
 
 export function buildWeek({ sessionLog = [], subjects = [], tasks = [], distractionLog = [], engineCount = 0 }) {

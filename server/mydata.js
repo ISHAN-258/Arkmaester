@@ -14,11 +14,11 @@ const count = (a, key) => a.reduce((m, x) => { const k = key(x); m[k] = (m[k] ||
 
 export const KINDS = {
   account: [], study_sessions: ["sessions", "subjects"], tasks: ["tasks", "subjects"], exams: ["exams"], practice_results: ["quiz_log"], flashcards: ["cards", "review_log"],
-  chapter_notes: ["notes_student", "notes_office", "notes_meeting"], voice_notes: ["round_notes", "subjects"], distractions: ["distractions"], goals_and_subjects: ["subjects", "daily_goal", "weekly_goal", "sessions"],
+  chapter_notes: ["notes_student", "notes_office", "notes_meeting"], voice_notes: ["round_notes", "subjects"], distractions: ["distractions"], focus_tracker: ["tracker_log"], goals_and_subjects: ["subjects", "daily_goal", "weekly_goal", "sessions"],
 };
 export const TOOL = { functionDeclarations: [{
   name: "read_my_data",
-  description: "Reads the saved ARKMaester data of the person you are talking to, and only theirs. Use it whenever they ask about themselves: what they studied, on which day, how long, tasks (open or finished), exams, marks in practice, flashcards, their notes, distractions, goals, their account. It cannot change anything. Call it more than once for more than one kind.",
+  description: "Reads the saved ARKMaester data of the person you are talking to, and only theirs. Use it whenever they ask about themselves: what they studied, on which day, how long, tasks (open or finished), exams, marks in practice, flashcards, their notes, distractions, posture and what the camera tracker noticed (posture = slouching, focus = looking away, down/up = head), goals, their account. It cannot change anything. Call it more than once for more than one kind.",
   parameters: { type: "OBJECT", properties: {
     kind: { type: "STRING", enum: Object.keys(KINDS), description: "What to read." },
     from: { type: "STRING", description: "First day, YYYY-MM-DD. Leave out for no limit." },
@@ -69,6 +69,7 @@ export function look(kind, data, { from = "", to = "", search = "", user = null,
     return { count: all.length, notes: all.slice(0, 8).map((n) => ({ title: s(n.notes?.title, 90), day: day(n.ts), minutes: n.mins, subject: nameOf(n.subjId), points: list(n.notes?.sections).flatMap((x) => (Array.isArray(x.points) ? x.points : []).map((p) => `${s(x.h, 50)}: ${s(p, 240)}`)).slice(0, 14) })) };
   }
   if (kind === "distractions") { const all = list(data.distractions).filter((x) => within(day(x.ts))); return { count: all.length, by_type: count(all, (x) => s(x.type, 20)), by_day: Object.fromEntries(Object.entries(count(all, (x) => day(x.ts))).slice(-30)) }; }
+  if (kind === "focus_tracker") { const all = list(data.tracker_log).filter((x) => within(day(x.ts))).sort((p, q) => q.ts - p.ts); return { sessions: all.length, latest: all.slice(0, 8).map((x) => ({ day: day(x.ts), time: new Date(Number(x.ts) + IST).toISOString().slice(11, 16), seconds_watched: x.secs, posture_percent: x.posture, facing_screen_percent: x.focus, noticed: list(x.events).slice(0, 15).map((e) => ({ what: s(e.k, 12), time: new Date(Number(e.ts) + IST).toISOString().slice(11, 19), seconds: e.secs })) })) }; }
   if (kind === "goals_and_subjects") {
     const week = list(data.sessions).filter((x) => now - x.ts < 7 * DAY);
     return { daily_goal_hours: Number(data.daily_goal) || 4, weekly_goal_hours: Number(data.weekly_goal) || 20, minutes_today: mins(list(data.sessions).filter((x) => day(x.ts) === istDay(now)).reduce((n, x) => n + (Number(x.secs) || 0), 0)), minutes_last_7_days: mins(week.reduce((n, x) => n + (Number(x.secs) || 0), 0)), subjects: list(data.subjects).slice(0, 30).map((x) => ({ name: s(x.name, 60), target_hours: x.target })) };

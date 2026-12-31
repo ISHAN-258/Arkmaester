@@ -60,6 +60,7 @@ export function AppProvider({ children }) {
 
   // ── Distraction log (for tracker) ────────────────────────────────────────
   const [distractionLog, setDistractionLog] = useState([]);
+  const [tracks, setTracks] = useState([]);
 
   // ── Toast / modals ────────────────────────────────────────────────────────
   const [toast,       setToast]       = useState(null);
@@ -185,6 +186,9 @@ export function AppProvider({ children }) {
     const item = { ...event, id: Date.now() };
     setDistractionLog((prev) => { const next = [...prev, item]; void saveChanges(KEYS.DISTRACTION_LOG, prev, next); return next; });
   }, []);
+  // The camera's record of each session. The same id comes again and again while it runs.
+  useEffect(() => { if (loaded) storageGet(KEYS.TRACKER_LOG, []).then((l) => Array.isArray(l) && setTracks((mine) => [...l.filter((x) => !mine.some((m) => m.id === x.id)), ...mine])); }, [loaded]);
+  const saveTrack = useCallback((entry) => setTracks((prev) => { const next = [...prev.filter((t) => t.id !== entry.id), entry].slice(-120); void saveChanges(KEYS.TRACKER_LOG, prev, next); return next; }), []);
   /** The phone may have added to it from the other side. */
   const reloadDistractions = useCallback(() => { storageGet(KEYS.DISTRACTION_LOG, []).then((l) => Array.isArray(l) && setDistractionLog(l)); }, []);
   /** The person says an alert was wrong: it must not count in their report. */
@@ -238,7 +242,7 @@ export function AppProvider({ children }) {
     // State
     exams, weak, saveExam, removeExam,
     tasks, subjects, subjectsWithHours,
-    sessionLog, studiedDays: allDays, distractionLog,
+    sessionLog, studiedDays: allDays, distractionLog, tracks, saveTrack,
     streak, todayStudiedHrs, dailyGoalPct,
     dailyGoalHrs, weeklyGoalHrs,
     pomoMins, selectedSound,
@@ -260,7 +264,7 @@ export function AppProvider({ children }) {
   }), [
     exams, weak, saveExam, removeExam,
     tasks, subjects, subjectsWithHours,
-    sessionLog, allDays, distractionLog,
+    sessionLog, allDays, distractionLog, tracks, saveTrack,
     streak, todayStudiedHrs, dailyGoalPct,
     dailyGoalHrs, weeklyGoalHrs,
     pomoMins, selectedSound,

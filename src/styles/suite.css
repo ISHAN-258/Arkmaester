@@ -433,3 +433,11 @@ button, [role=button], a { touch-action: manipulation; } button:not(:disabled):a
 .rn-check { border-left: 3px solid var(--amber); padding-left: .8rem; margin: .9rem 0; } .rn-check h5 { margin-top: 0; }
 .update-bar.rn-bar { background: #a81a31; color: #fff; }
 .voice-result .tdl { flex: none; align-self: center; opacity: 1; min-width: 40px; min-height: 40px; }
+
+/* ── what the tracker recorded ── */
+.met-card .alog { max-height: 260px; }
+.tk-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; padding: 0 .9rem .9rem; font-size: .92rem; } .tk-foot span { flex: 1 1 16rem; }
+.cam-line { display: flex; align-items: center; gap: .5rem; } .timer-main .btn-o { display: inline-flex; align-items: center; gap: .45rem; min-height: 42px; }
+.update-bar.cam-bar:not(.phone-up) { background: #14213b; color: #fff; }
+.track-report { grid-column: 1 / -1; } .track-report h4 { margin: 1.3rem 0 .2rem; } .track-report .btn-o { margin-top: .8rem; }
+.track-report details { border-top: 1px solid var(--border); padding: .7rem 0; } .track-report summary { cursor: pointer; } .track-report summary small { color: var(--muted); margin-left: .6rem; font-size: .88rem; } .track-report .tr-sum { margin-top: .8rem; } .track-report details .tk-row:first-of-type { margin-top: .5rem; }

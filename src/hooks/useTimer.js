@@ -14,6 +14,12 @@ export const leftOf = (end, now = Date.now()) => Math.max(0, Math.ceil((end - no
 /** The finished round as it is saved. Its id is the end time, so a round finished in two tabs is one round. */
 export function entryOf({ end, secs, subjId }, extra = {}) { const d = new Date(end); return { id: end, date: toDateStr(d), hour: d.getHours(), subjId: subjId ?? null, secs, ts: end, notes: "", ...extra }; }
 
+/** A focus round that is stopped early: the part that was studied, from one minute on. */
+export function partOf(r, now = Date.now()) {
+  const secs = r.mode === "focus" ? r.secs - (r.running ? leftOf(r.end, now) : r.left) : 0;
+  return secs >= 60 ? { ...r, end: now, secs } : null;
+}
+
 /**
  * The round. It is kept as an end time, not as a count: a slow or sleeping tab, or a reload, does not change it.
  * Calls onSessionComplete(entry) when a focus round is over, also when that happened while the page was closed.
@@ -66,8 +72,12 @@ export function useTimer({ pomoMins = DEF_POMO_MINS, activeSubjId = null, setAct
   // The subject can still be changed while it runs
   useEffect(() => { const r = round.current; if (back.current && r.running && r.subjId !== activeSubjId) { r.subjId = activeSubjId; write(r); } }, [activeSubjId]);
 
-  const setMode = useCallback((m) => put(fresh(m)), [put, fresh]);
-  const resetTimer = useCallback(() => put(fresh(round.current.mode)), [put, fresh]);
+  // Stopped early, by reset, skip or another mode: what was studied until now is saved, not thrown away
+  const keep = useCallback(() => { const r = round.current, p = partOf(r); if (p) now.current.onSessionComplete?.(entryOf({ ...p, subjId: r.subjId ?? now.current.activeSubjId }, takeFocusStats())); }, []);
+  const setMode = useCallback((m) => { if (m === round.current.mode && round.current.running) return; keep(); put(fresh(m)); }, [put, fresh, keep]);
+  const resetTimer = useCallback(() => { keep(); put(fresh(round.current.mode)); }, [put, fresh, keep]);
+  /** The laptop has the same round: this one goes away without being saved. */
+  const dropTimer = useCallback(() => put(fresh(round.current.mode)), [put, fresh]);
   const toggleTimer = useCallback(() => {
     const r = round.current;
     if (r.running) return put({ ...r, running: false, left: Math.max(1, leftOf(r.end)), end: 0 });
@@ -80,5 +90,5 @@ export function useTimer({ pomoMins = DEF_POMO_MINS, activeSubjId = null, setAct
   // New lengths in the settings: only for a round that has not started
   useEffect(() => { const r = round.current; if (back.current && !r.running && r.left >= r.secs) put(fresh(r.mode)); }, [pomoMins, put, fresh]);
 
-  return { mode, setMode, tl, running, toggleTimer, resetTimer, skipMode, total: round.current.secs };
+  return { mode, setMode, tl, running, toggleTimer, resetTimer, dropTimer, skipMode, total: round.current.secs };
 }

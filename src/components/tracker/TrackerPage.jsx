@@ -3,14 +3,14 @@ import Icon from "../common/Icon.jsx";
 import { useApp } from "../../context/AppContext.jsx";
 import { usePhoneGuard } from "../../hooks/usePhoneGuard.js";
 import { auto, live as askLaptop, usePhoneSide } from "../../hooks/useLive.js";
-import { usePoseDetection, SAY } from "../../hooks/usePoseDetection.js";
+import { SAY } from "../../hooks/usePoseDetection.js";
+import { KINDS, howLong } from "../../utils/trackLog.js";
 import { isHandheld } from "../../utils/device.js";
 import { fmtTime } from "../../utils/helpers.js";
 
 const color = (v) => (v >= 75 ? "var(--green)" : v >= 50 ? "var(--amber)" : "var(--red)");
-const SHORT = { away: "Out of the frame", posture: "Slouching", focus: "Looking away" };
 
-export default function TrackerPage({ timerState, phone }) { return isHandheld() ? <PhoneDown timer={timerState} /> : <Tracker phone={phone} />; }
+export default function TrackerPage({ timerState, phone, cam }) { return isHandheld() ? <PhoneDown timer={timerState} /> : <Tracker phone={phone} cam={cam} timer={timerState} />; }
 
 /** On the phone: it lies on the table, shows the time, and notices when it is picked up. */
 function PhoneDown({ timer }) {
@@ -23,8 +23,8 @@ function PhoneDown({ timer }) {
   const { tl, mode, running } = laptop ? { tl: laptop.left, mode: laptop.mode, running: laptop.running } : timer;
   const focusing = running && mode === "focus";
   useEffect(() => { live.current = focusing; }, [focusing]);
-  const { running: ownRunning, resetTimer, toggleTimer } = timer;
-  useEffect(() => { if (laptop && ownRunning) resetTimer(); }, [laptop, ownRunning, resetTimer]);
+  const { running: ownRunning, dropTimer, toggleTimer } = timer;
+  useEffect(() => { if (laptop && ownRunning) dropTimer(); }, [laptop, ownRunning, dropTimer]);
 
   const [joining, setJoining] = useState(false);
   const go = useCallback(async () => {
@@ -63,39 +63,23 @@ function PhoneDown({ timer }) {
   );
 }
 
-function Tracker({ phone }) {
-  const { addDistraction, removeDistraction } = useApp();
-  const { videoRef, active, start, stop, relearn, wrong, met, alert, log, elapsed, state, err } = usePoseDetection({ onDistraction: addDistraction, onUndo: removeDistraction });
-
-  // The screen stays awake while the camera runs
-  useEffect(() => {
-    if (!active) return;
-    let lock, over = false;
-    const wake = () => navigator.wakeLock?.request("screen").then((l) => { if (over) l.release(); else lock = l; }, () => {});
-    const back = () => { if (document.visibilityState === "visible") wake(); };
-    wake(); document.addEventListener("visibilitychange", back);
-    return () => { over = true; lock?.release?.(); document.removeEventListener("visibilitychange", back); };
-  }, [active]);
-
-  const on = state === "on";
-  const status = !active ? "Camera is off"
-    : state === "loading" ? "Getting ready. The first time can take a minute."
-    : state === "failed" ? "The tracker could not load. Check your internet and reload the page."
-    : state === "learning" ? (met.found ? `Sit the way you want to sit. Learning ${met.learned}%` : "Sit so that your head and both shoulders show")
-    : !met.found ? "I can't see you" : met.issue ? SHORT[met.issue] : "All good";
+function Tracker({ phone, cam, timer }) {
+  const { setPage } = useApp();
+  const { view, active, start, stop, relearn, wrong, met, alert, log, elapsed, state, status, err } = cam;
+  const on = state === "on", focusing = timer.running && timer.mode === "focus";
 
   return (
     <div className="page">
       <div className="page-header">
         <h2 className="page-title">Focus Tracker</h2>
-        <p className="page-sub">Notices slouching and looking away. Video stays on this laptop.</p>
+        <p className="page-sub">Notices slouching, looking away, and the head going up or down. Video stays on this laptop.</p>
       </div>
       {err && <div className="ab bad" role="alert" style={{ marginBottom: "1rem" }}>{err}</div>}
 
       <div className="tracker-layout">
         <div className="cam-card">
           <div className="cam-feed">
-            <video ref={videoRef} playsInline muted style={{ display: active ? "block" : "none" }} />
+            <video ref={view} playsInline muted autoPlay style={{ display: active ? "block" : "none" }} />
             {!active && (
               <div className="cam-ph">
                 <div className="icon"><Icon name="camera" size={44} /></div>
@@ -105,6 +89,7 @@ function Tracker({ phone }) {
             )}
           </div>
           {active && <div className="cam-acts"><button className="btn-o" onClick={relearn} disabled={!on}>Learn posture again</button><button className="btn-p" onClick={stop}>Stop</button></div>}
+          {active && <div className="tk-foot"><span>{focusing ? `Timer running, ${fmtTime(timer.tl)} left. You can open other pages; the camera goes on.` : "The timer is not running. Start it to count this as study time."}</span>{!focusing && <button className="btn-o" onClick={timer.toggleTimer}>Start timer</button>}</div>}
         </div>
 
         <div className="met-card">
@@ -117,9 +102,10 @@ function Tracker({ phone }) {
           <div className="tk-row"><span>Phone pick-ups</span><b className={phone?.state === "up" ? "bad" : ""}>{phone ? `${phone.count}${phone.state === "up" ? ", in your hand now" : ""}` : "Start the timer here and open the app on your phone"}</b></div>
 
           <div>
-            <div className="ml" style={{ marginBottom: ".4rem" }}>This session</div>
-            {log.length === 0 ? <p className="log-empty">Nothing to report.</p>
-              : <div className="alog">{log.map((e) => <div key={e.ts} className="tk-row"><span>{SHORT[e.kind]}</span><b>{new Date(e.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</b></div>)}</div>}
+            <div className="ml" style={{ marginBottom: ".4rem" }}>{active || !log.length ? "What was noticed" : "Last session"}</div>
+            {log.length === 0 ? <p className="log-empty">{active ? "Nothing so far. Anything that lasts more than 4 seconds is written here." : "Start the camera and it is written here with the time."}</p>
+              : <div className="alog">{log.map((e) => <div key={`${e.k}${e.ts}`} className="tk-row"><span>{KINDS[e.k]}{e.now ? " (now)" : ""}</span><b>{new Date(e.ts).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", second: "2-digit" })}, {howLong(e.secs)}</b></div>)}</div>}
+            {log.length > 0 && <button className="link" style={{ marginTop: ".6rem" }} onClick={() => setPage("report")}>See it in the report</button>}
           </div>
           <p className="suite-muted">The camera can be mistaken. Press “That's wrong” and it stops saying it for this session, and it won't count in your report.</p>
         </div>

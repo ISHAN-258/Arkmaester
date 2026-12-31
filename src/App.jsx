@@ -1,6 +1,7 @@
 import UpdateBar from "./components/common/UpdateBar.jsx";
 import { useEffect, useRef, useState } from "react";
 import { AppProvider, useApp } from "./context/AppContext.jsx";
+import { usePoseDetection } from "./hooks/usePoseDetection.js";
 import { useRoundNotes } from "./hooks/useRoundNotes.js";
 import { fmtTime } from "./utils/helpers.js";
 import { useTimer } from "./hooks/useTimer.js";
@@ -42,7 +43,7 @@ function LoadingScreen() {
 }
 
 function InnerApp() {
-  const { page, setPage, pomoMins, activeSubjId, setActiveSubjId, handleSessionComplete, tasks, loaded, reloadDistractions, sessionLog, subjects, updateSessionNotes } = useApp();
+  const { page, setPage, pomoMins, activeSubjId, setActiveSubjId, handleSessionComplete, tasks, loaded, reloadDistractions, sessionLog, subjects, updateSessionNotes, addDistraction, removeDistraction, tracks, saveTrack } = useApp();
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [guideAsk, setGuideAsk] = useState(0);
@@ -54,6 +55,7 @@ function InnerApp() {
   const [joining, setJoining] = useState(() => (getAuthUser() && !isOrgAdmin() ? pendingJoin.get() : ""));
   const timerState = useTimer({ pomoMins, activeSubjId, setActiveSubjId, onSessionComplete: handleSessionComplete, ready: loaded });
 
+  const cam = usePoseDetection({ onDistraction: addDistraction, onUndo: removeDistraction, onSession: saveTrack });
   const rec = useRoundNotes({ ready: loaded && !isOrgAdmin(), sessionLog, subjects, activeSubjId, updateSessionNotes });
 
   useEffect(() => { try { if (loaded && getAuthUser() && !isOrgAdmin() && localStorage.getItem("ark:group")) setPage("rank"); } catch {} }, [loaded, setPage]);
@@ -73,6 +75,7 @@ function InnerApp() {
   }, [loaded]);
 
   useEffect(() => { if (loaded) used(page); }, [loaded, page]);
+  const saveCam = cam.save; useEffect(() => { saveCam(); }, [page, saveCam]);           // the report shows the newest state
   // Friends in a group see that a round is running
   const ends = timerState.running && timerState.mode === "focus";
   const told = useRef(false);
@@ -104,6 +107,7 @@ function InnerApp() {
       <UpdateBar />
       {phone?.state === "up" && timerState.running && timerState.mode === "focus" && <div className="update-bar phone-up" role="alert"><span>Your phone is in your hand. Put it back on the table.</span></div>}
       {rec.phase === "on" && page !== "study" && <div className="update-bar rn-bar" role="status"><span>{`Listening for your notes, ${fmtTime(rec.secs)}`}</span><button onClick={() => { rec.end(); setPage("study"); }}>End</button></div>}
+      {cam.active && page !== "tracker" && page !== "study" && <div className={`update-bar cam-bar${cam.alert ? " phone-up" : ""}`} role="status"><span>{`Camera on: ${cam.status}`}</span><button onClick={() => setPage("tracker")}>Open</button></div>}
       <Notices />
 
       <main>
@@ -112,15 +116,15 @@ function InnerApp() {
         {org?.admin && page === "reports" && <MemberReports org={org} picked={picked} setPicked={setPicked} />}
         {org?.admin && page === "notices" && <NoticesPage org={org} reload={reloadOrg} />}
         {org === null && ["team", "reports", "notices"].includes(page) && <div className="page"><div className="suite-card empty"><h3>Your organisation could not be loaded</h3><p>Check your internet and try again.</p><button className="btn-p" onClick={reloadOrg}>Try again</button></div></div>}
-        {page === "study"    && <TimerPage timerState={timerState} phone={phone} rec={rec} />}
-        {page === "tracker"  && <TrackerPage timerState={timerState} phone={phone} />}
+        {page === "study"    && <TimerPage timerState={timerState} phone={phone} rec={rec} cam={cam} />}
+        {page === "tracker"  && <TrackerPage timerState={timerState} phone={phone} cam={cam} />}
         {page === "planner"  && <PlannerPage />}
         {page === "insights" && <InsightsPage />}
         {page === "history"  && <HistoryPage />}
         {page === "chat"     && <AIChatPage />}
         {page === "engine"   && <EnginePage kind="material" />}
         {page === "meeting"  && (mode === "office" ? <EnginePage kind="meeting" /> : <EnginePage kind="material" />)}
-        {page === "report"   && <ReportPage org={org} />}
+        {page === "report"   && <ReportPage org={org} tracks={tracks} timerState={timerState} />}
         {page === "rank"     && !isOrgAdmin() && <RankPage />}
         {page === "revise"   && <RevisePage />}
       </main>

@@ -586,6 +586,12 @@ const exact = {
   "Speaking language": "बोलने की भाषा",
   "What is going on with my studies right now?": "मेरी पढ़ाई का अभी क्या हाल है?", "It can look up everything you have saved here, but cannot change it.": "तुमने यहाँ जो सेव किया है वह सब देख सकता है, पर बदल नहीं सकता।",
   "Done": "हो गया", "Clear and say again": "मिटाओ और फिर बोलो", "Remove this task": "यह काम हटाओ",
+  "Notices slouching, looking away, and the head going up or down. Video stays on this laptop.": "झुककर बैठना, इधर-उधर देखना और सिर ऊपर-नीचे होना नोट करता है। वीडियो इसी लैपटॉप पर रहता है।",
+  "What was noticed": "क्या दिखा", "Last session": "पिछला सेशन", "Head down": "सिर नीचे", "Head up": "सिर ऊपर", "Start timer": "टाइमर शुरू करो", "Stop camera": "कैमरा बंद करो", "Track my posture too": "बैठने का तरीका भी देखो",
+  "Nothing so far. Anything that lasts more than 4 seconds is written here.": "अभी कुछ नहीं। जो 4 सेकंड से ज़्यादा रहेगा वह यहाँ लिखा जाएगा।", "Start the camera and it is written here with the time.": "कैमरा चालू करो, जो दिखेगा वह समय के साथ यहाँ लिखा जाएगा।",
+  "See it in the report": "रिपोर्ट में देखो", "The timer is not running. Start it to count this as study time.": "टाइमर बंद है। पढ़ाई में गिनने के लिए उसे चालू करो।", "Focus tracker": "फ़ोकस ट्रैकर", "watched": "देखा गया", "facing the screen": "स्क्रीन की तरफ़", "posture": "बैठने का तरीका", "When it happened": "कब हुआ", "You sat well the whole time.": "पूरे समय ठीक से बैठे।", "Open the tracker": "ट्रैकर खोलो",
+  "Nothing recorded in the last 7 days. Start the camera on a laptop, and what it notices shows here with the time.": "पिछले 7 दिन में कुछ रिकॉर्ड नहीं हुआ। लैपटॉप पर कैमरा चालू करो, जो दिखेगा वह समय के साथ यहाँ आएगा।",
+  "Head down can also mean that you were reading a book, so it does not count as a distraction.": "सिर नीचे का मतलब किताब पढ़ना भी हो सकता है, इसलिए वह ध्यान भटकने में नहीं गिना जाता।",
   "Notes by voice": "बोलकर नोट्स", "This browser cannot record sound. Try Chrome.": "इस ब्राउज़र में रिकॉर्डिंग नहीं होती। Chrome में खोलो।",
   "Listening. Say what you studied.": "सुन रहा है। जो पढ़ा वह बोलो।", "End and make notes": "खत्म करो और नोट्स बनाओ",
   "Keep this screen on. You can open other pages of ArkMaester meanwhile.": "स्क्रीन चालू रखो। इस बीच ArkMaester के दूसरे पेज खोल सकते हो।",
@@ -890,6 +896,8 @@ const exact = {
 
 // Sentences with a number or a name in them
 const patterns = [
+    [/^A round is going on: (\d+) min so far\. It is added here when it ends or when you stop it\.$/, "एक राउंड चल रहा है: अब तक $1 मिनट। खत्म होने या रोकने पर यहाँ जुड़ेगा।"],
+    [/^Timer running, ([\d:]+) left\. You can open other pages; the camera goes on\.$/, "टाइमर चल रहा है, $1 बाकी। दूसरे पेज खोल सकते हो, कैमरा चलता रहेगा।"],
     [/^Listening for your notes, ([\d:]+)$/, "नोट्स के लिए सुन रहा है, $1"],
     [/^in (\d+) days$/, "$1 दिन में"], [/^(\d+)% right$/, "$1% सही"], [/^Studying, (\d+) min left$/, "पढ़ रहे हैं, $1 मिनट बाकी"], [/^(?:(\d+)h )?(\d+)m today$/, (_, h, m) => `आज ${h ? `${h} घंटे ` : ""}${m} मिनट`], [/^topics found$/, "टॉपिक मिले"],
     [/^(\d+) tasks cleared$/, "$1 काम हटाए"],

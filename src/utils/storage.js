@@ -265,6 +265,7 @@ export const KEYS = {
   GUIDED:          "guided",
   EXAMS:           "exams",
   ROUND_NOTES:     "round_notes",
+  TRACKER_LOG:     "tracker_log",
   NOTES_STUDENT:   "notes_student",
   NOTES_OFFICE:    "notes_office",
   NOTES_MEETING:   "notes_meeting",
