@@ -5,7 +5,6 @@ import chatRoutes from "./routes/chat.js";
 import planRoutes from "./routes/plan.js";
 import roundRoutes from "./routes/round.js";
 import trackRoutes from "./routes/track.js";
-import tokenRoutes from "./routes/tokens.js";
 import studyRoutes from "./routes/study.js";
 import authRoutes from "./routes/auth.js";
 import orgRoutes from "./routes/org.js";
@@ -42,7 +41,7 @@ export function createApp() {
   app.use("/api", limit("api", 4000, 5 * MIN, { shared: false }));
 
   // Study engine uploads (PDF / page photos / audio) need a bigger body than the rest
-  app.use(["/api/study", "/api/chat", "/api/tokens"], express.json({ limit: "4.5mb" }));
+  app.use(["/api/study", "/api/chat"], express.json({ limit: "4.5mb" }));
   app.use(express.json({ limit: "1mb" }));
 
   // The daily cron (vercel.json) adds ?daily=1, which saves a copy of the data. It runs once a day at most.
@@ -112,7 +111,6 @@ export function createApp() {
   app.use("/api/chat", chatRoutes);
   app.use("/api/plan", planRoutes);
   app.use("/api/track", trackRoutes);
-  app.use("/api/tokens", tokenRoutes);
   app.use("/api/study/round", roundRoutes);
   app.use("/api/study", studyRoutes);
 
