@@ -19,7 +19,8 @@ export async function loadMediaPipe(onReady, onFail) {
   try {
     await loadScript(
       "https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js",
-      "__mp_pose_loaded"
+      "__mp_pose_loaded",
+      "sha384-qcJQ+n/ZcF15Xu2EoRupB4Av+GEAGeW0Td1mp2A90u0NdNLzLYQVMUq1Ax1YAHqk"
     );
 
     const PoseClass = window.Pose;
@@ -102,13 +103,13 @@ export function readPose(results) {
   return { found: true, ratio, yaw, nod, landmarks: lm };
 }
 
-// ── Internal helper ───────────────────────────────────────────────────────
-function loadScript(src, flagKey) {
+/** Loads a file of MediaPipe once. hash: refuse the file if the CDN ever serves a different one. */
+export function loadScript(src, flagKey, hash) {
   return new Promise((res, rej) => {
     if (window[flagKey]) { res(); return; }
     const s = document.createElement("script");
     s.crossOrigin = "anonymous";
-    s.integrity = "sha384-qcJQ+n/ZcF15Xu2EoRupB4Av+GEAGeW0Td1mp2A90u0NdNLzLYQVMUq1Ax1YAHqk";   // refuse the file if the CDN ever serves a different one
+    s.integrity = hash;
     s.src = src;
     s.onload  = () => { window[flagKey] = true; res(); };
     s.onerror = rej;

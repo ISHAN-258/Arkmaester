@@ -56,6 +56,9 @@ function InnerApp() {
   const timerState = useTimer({ pomoMins, activeSubjId, setActiveSubjId, onSessionComplete: handleSessionComplete, ready: loaded });
 
   const cam = usePoseDetection({ onDistraction: addDistraction, onUndo: removeDistraction, onSession: saveTrack });
+  // The round is over (finished, skipped or reset, not paused): the camera goes off too
+  const roundOn = timerState.running && timerState.mode === "focus", wasOn = useRef(false), paused = !timerState.running && timerState.mode === "focus" && timerState.tl < timerState.total, stopCam = cam.stop;
+  useEffect(() => { if (roundOn) { wasOn.current = true; return; } if (paused || !wasOn.current) return; wasOn.current = false; if (cam.active) { stopCam(); } }, [roundOn, paused, cam.active, stopCam]);
   const rec = useRoundNotes({ ready: loaded && !isOrgAdmin(), sessionLog, subjects, activeSubjId, updateSessionNotes });
 
   useEffect(() => { try { if (loaded && getAuthUser() && !isOrgAdmin() && localStorage.getItem("ark:group")) setPage("rank"); } catch {} }, [loaded, setPage]);

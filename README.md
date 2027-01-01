@@ -74,6 +74,10 @@ To use **localStorage only** (offline, no Atlas): set `VITE_USE_API=false` in `.
 
 Planner → **Tap to speak**: the browser turns speech into text and `POST /api/plan` sends it to Gemini (`GEMINI_API_KEY`), which separates the tasks, sets priority for a student or office worker, due date, time and subject. They go straight to the Task Board, with Undo. If the AI cannot be reached, simple word rules are used and the card says so.
 
+### Focus tracker
+
+MediaPipe BlazePose (posture, head) and Face Mesh (eyes) run in the browser, once a second. `src/utils/pieces.js` turns that into pieces of 10 seconds with a first judgement. After 2 minutes, then every 5, pieces with something unclear go to `POST /api/track/check` as rows of numbers, never pictures. The AI gives one word per piece (work, desk, off, sleepy, away) and its word replaces the first judgement in the score, the report and the distractions. `server/ask.js` tries Groq, Cloudflare and OpenRouter (when their keys are set), then Gemini. `GET /api/track/status` shows who answered and how many made-up rows were judged right.
+
 ### Who it is for
 
 The first screen shows a short tour, then asks who the account is for. The answer is fixed for that account:

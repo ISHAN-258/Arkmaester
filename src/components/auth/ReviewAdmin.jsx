@@ -3,6 +3,8 @@ import { authFetch } from "../../utils/auth.js";
 
 export default function ReviewAdmin({ onClose }) {
   const [list, setList] = useState(null);
+  const [shown, setShown] = useState([]);              // already on the home page
+  const [sure, setSure] = useState("");
   const [error, setError] = useState("");
 
   async function load() {
@@ -12,6 +14,8 @@ export default function ReviewAdmin({ onClose }) {
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || "Could not load");
       setList(j.reviews);
+      const on = await authFetch("/reviews").then((x) => x.json()).catch(() => null);
+      setShown(Array.isArray(on?.reviews) ? on.reviews : []);
     } catch (e) {
       setError(e.message);
       setList([]);
@@ -24,7 +28,8 @@ export default function ReviewAdmin({ onClose }) {
     const r = how === "approve"
       ? await authFetch(`/reviews/${id}/approve`, { method: "POST" })
       : await authFetch(`/reviews/${id}`, { method: "DELETE" });
-    if (r.ok) setList((l) => l.filter((x) => x.id !== id));
+    setSure("");
+    if (r.ok) { const one = list?.find((x) => x.id === id); setList((l) => l.filter((x) => x.id !== id)); setShown((l) => (how === "approve" && one ? [one, ...l] : l.filter((x) => x.id !== id))); }
     else setError((await r.json().catch(() => ({}))).error || "Failed");
   }
 
@@ -52,6 +57,22 @@ export default function ReviewAdmin({ onClose }) {
             </div>
           ))}
         </div>
+        {shown.length > 0 && <>
+          <h4 style={{ margin: "1.4rem 0 .6rem" }}>On the home page now</h4>
+          <div style={{ display: "flex", flexDirection: "column", gap: ".7rem" }}>
+            {shown.map((r) => (
+              <div key={r.id} className="ra-item">
+                <div className="ra-top"><b>{r.name}</b><span>{"★".repeat(r.rating)}<i>{"★".repeat(5 - r.rating)}</i></span></div>
+                {r.role && <div className="ra-role">{r.role}</div>}
+                <p>{r.text}</p>
+                <div className="ra-actions">
+                  {sure === r.id ? <><button className="btn-p" onClick={() => act(r.id, "delete")}>Yes, delete it</button><button className="btn-o" onClick={() => setSure("")}>Keep it</button></> : <button className="btn-o" onClick={() => setSure(r.id)}>Delete</button>}
+                  <small>{sure === r.id ? "It can't be brought back." : r.date ? new Date(r.date).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : ""}</small>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>}
       </div>
     </div>
   );
