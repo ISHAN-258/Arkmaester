@@ -22,11 +22,8 @@ export default function InsightsPage() {
   const longestStreak = useMemo(() => calcLongestStreak(sessionLog),     [sessionLog]);
   const { best: bestWeek, worst: worstWeek } = useMemo(() => calcBestWorstWeeks(sessionLog), [sessionLog]);
 
-  const { label: healthLabel, color: healthColor } = healthScoreLabel(healthScore);
+  const { label: healthLabel } = healthScoreLabel(healthScore);
   const distrTimeline = useMemo(() => buildDistractionTimeline(distractionLog), [distractionLog]);
-
-  const CIRC = 2 * Math.PI * 42;
-  const healthDash = CIRC * (healthScore / 100);
 
   return (
     <div className="page">
@@ -44,51 +41,12 @@ export default function InsightsPage() {
 
       <Views tabs={[["habits", "Habits"], ["time", "Time"], ["subjects", "Subjects"]]}>
       <div data-in="habits">
-      <div className="ag" style={{ marginBottom:"1.1rem" }}>
-        {[
-          { l:"Longest Streak",    v:`${longestStreak} days`,                         c:"var(--amber)"  },
-          { l:"Optimal Session",   v:optimalMins ? `${optimalMins} min` : "Need data", c:"var(--cyan)"  },
-          { l:"Best Week",         v:bestWeek  ? `${bestWeek.hrs}h`  : "—",           c:"var(--green)"  },
-          { l:"Worst Week",        v:worstWeek ? `${worstWeek.hrs}h` : "—",           c:"var(--purple)" },
-        ].map(({ l,v,c }) => (
-          <div className="as-card" key={l}>
-            <div className="as-l">{l}</div>
-            <div className="as-v" style={{ color:c, fontSize:"1.2rem" }}>{v}</div>
-          </div>
-        ))}
-      </div>
-
-      <div className="stack-sm ins-top">
-        <div className="sc" style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:".65rem", padding:"1.25rem 1.5rem" }}>
-          <div style={{ fontSize:".78rem", color:"var(--muted)", fontFamily:"var(--mono)" }}>Health Score</div>
-          <div className="health-ring">
-            <svg viewBox="0 0 96 96" width="100" height="100">
-              <circle cx="48" cy="48" r="42" fill="none" stroke="var(--border)" strokeWidth="7" />
-              <circle
-                cx="48" cy="48" r="42"
-                fill="none" stroke={healthColor} strokeWidth="7"
-                strokeLinecap="round"
-                strokeDasharray={`${healthDash} ${CIRC}`}
-                style={{ transform:"rotate(-90deg)", transformOrigin:"50% 50%", transition:"stroke-dasharray .8s ease" }}
-              />
-            </svg>
-            <div className="health-ring-label">
-              <span className="health-score-num" style={{ color: healthColor }}>{healthScore}</span>
-              <span className="health-score-lbl">/100</span>
-            </div>
-          </div>
-          <div style={{ fontWeight:700, fontSize:".82rem", color: healthColor }}>{healthLabel}</div>
-        </div>
-
-        <div className="insights-grid">
-          {(sessionLog.length ? [...insights, { type: "", icon: "insights", text: weeklySummary.aiComment }] : insights).map((ins, i) => (
-            <div key={i} className={`insight-card ${ins.type}`} style={{ animationDelay:`${i*.07}s` }}>
-              <span className="insight-icon"><Icon name={ins.icon} size={18} /></span>
-              <span className="insight-text">{ins.text}</span>
-            </div>
-          ))}
-        </div>
-      </div>
+        {sessionLog.length > 0 && <ul className="remarks">{[...insights, { text: weeklySummary.aiComment }].map((r, i) => <li key={i} className={r.type || ""}>{r.text}</li>)}</ul>}
+        {!sessionLog.length && <p className="log-empty">{insights[0]?.text}</p>}
+        <dl className="facts">{[
+          ["Longest streak", `${longestStreak} ${longestStreak === 1 ? "day" : "days"}`], ["Round length that suits you", optimalMins ? `${optimalMins} min` : "Needs more sessions"],
+          ["Best week", bestWeek ? `${bestWeek.hrs}h` : "–"], ["Weakest week", worstWeek ? `${worstWeek.hrs}h` : "–"], ["Study health", `${healthScore} of 100, ${healthLabel.toLowerCase()}`],
+        ].map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{v}</dd></div>)}</dl>
       </div>
 
       <div data-in="time" className="stack-sm ins-time">
@@ -101,7 +59,7 @@ export default function InsightsPage() {
         <Weak />
       {subjectsWithHours.length > 0 && (
         <div className="sc" style={{ marginBottom:"1.1rem" }}>
-          <h4>Subject-wise Analytics</h4>
+          <h4>Hours by subject</h4>
           <div className="sbd">
             {subjectsWithHours.map((s) => {
               const max = Math.max(1, ...subjectsWithHours.map((x) => x.hours));
@@ -123,7 +81,7 @@ export default function InsightsPage() {
 
       {distrTimeline.length > 0 && (
         <div className="sc" style={{ marginBottom:"1.1rem" }}>
-          <h4>Distraction Timeline</h4>
+          <h4>Distractions</h4>
           <div style={{ maxHeight:200, overflowY:"auto" }}>
             {distrTimeline.map((d, i) => (
               <div key={i} className={`distraction-item ${d.type}`}>
@@ -148,7 +106,7 @@ export default function InsightsPage() {
 function FocusHeatmap({ heatmap }) {
   return (
     <div className="sc">
-      <h4>28-Day Focus Heatmap</h4>
+      <h4>The last 28 days</h4>
       <div className="heatmap-grid">
         {heatmap.map((d, i) => (
           <div
@@ -176,7 +134,7 @@ function PeakHoursChart({ peakHours }) {
   const shown = [6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23];
   return (
     <div className="sc">
-      <h4>Peak Study Hours</h4>
+      <h4>Hours of the day</h4>
       <div style={{ display:"flex", alignItems:"flex-end", gap:"2px", height:90 }}>
         {shown.map((h) => {
           const val = peakHours[h] ?? 0;

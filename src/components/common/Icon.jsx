@@ -18,7 +18,7 @@ const PATHS = {
 Object.assign(PATHS, {
   rank: "M7 4h10v5a5 5 0 0 1-10 0zM7 5H3v2a4 4 0 0 0 4 4M17 5h4v2a4 4 0 0 1-4 4M12 14v4M8 21h8M9.5 18h5",
   play: "M7 4.5v15l12-7.5z", pause: "M8 5v14M16 5v14", reset: "M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5", skip: "M5 5v14l10-7zM19 5v14",
-  settings: "M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5", edit: "M4 20h4L19 9l-4-4L4 16z", upload: "M12 16V4M7 9l5-5 5 5M4 16v4h16v-4",
+  settings: "M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5", edit: "M4 20h4L19 9l-4-4L4 16z", save: "M12 4v12M7 11l5 5 5-5M4 20h16", upload: "M12 16V4M7 9l5-5 5 5M4 16v4h16v-4",
   camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z", phone: "M8 2.5h8v19H8zM11 18.5h2", person: "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.5 3-7 8-7s8 2.5 8 7",
 });
 

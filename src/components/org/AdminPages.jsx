@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { memberWeek, reportText, hrs } from "../../utils/report.js";
+import { memberWeek, reportText, hrs, span } from "../../utils/report.js";
 import { loadList, saveList } from "../../utils/mode.js";
 import { csvCell, downloadBlob } from "../../utils/export.js";
 import { todayStr } from "../../utils/helpers.js";
@@ -21,7 +21,7 @@ const quiet = (m) => { const at = m.last ? new Date(m.last) : new Date(m.joinedA
 export function Bars({ week }) {
   const max = Math.max(1, ...week.perDay.map((d) => d.secs));
   if (!week.totalSecs) return <p className="suite-muted">No sessions in the last 7 days.</p>;
-  return <div className="bars" aria-label="Hours per day">{week.perDay.map((d) => <div key={d.str} className="bar-col" title={`${d.label}: ${hrs(d.secs)} h`}><div className="bar" style={{ height: `${(d.secs / max) * 100}%` }} /><small>{d.label}</small></div>)}</div>;
+  return <div className="bars hours" aria-label="Hours per day">{week.perDay.map((d) => <div key={d.str} className="bar-col" title={`${d.label}: ${hrs(d.secs)} h`}><span>{d.secs ? span(d.secs) : ""}</span><div className="bar" style={{ height: `${(d.secs / max) * 72}%` }} /><small>{d.label}</small></div>)}</div>;
 }
 
 function Invite({ org, reload }) {

@@ -19,20 +19,14 @@ export default function ReportPage({ org, tracks, timerState }) {
     <div className="page suite-page">
       <div className="page-header"><h2 className="page-title">{M.reportName}</h2><p className="page-sub">{org ? `Your admin at ${org.name} sees these totals too.` : "Your last 7 days in numbers. Only you see this."}</p></div>
       {timerState?.mode === "focus" && timerState.total - timerState.tl >= 60 && <div className="ab warn" role="status" style={{ marginBottom: "1rem" }}>{`A round is going on: ${Math.floor((timerState.total - timerState.tl) / 60)} min so far. It is added here when it ends or when you stop it.`}</div>}
+      <p className="says">{w.totalSecs ? <><b>{span(w.totalSecs)}</b> <span>{mode === "office" ? `of focused work on ${w.activeDays} of 7 days.` : `studied on ${w.activeDays} of 7 days.`}</span></> : <span>No sessions in the last 7 days.</span>} <span>{`${w.done} ${w.done === 1 ? "task" : "tasks"} done, ${w.distractions} ${w.distractions === 1 ? "distraction" : "distractions"}.`}</span></p>
       <div className="report-grid">
-        <div className="suite-card">
-          <div className="stat-row">
-            <div><span>{span(w.totalSecs)}</span><small>{mode === "office" ? "focused work" : "studied"}</small></div><div><span>{w.activeDays}/7</span><small>active days</small></div>
-            <div><span>{w.done}</span><small>tasks done</small></div><div><span>{w.distractions}</span><small>distractions</small></div>
-          </div>
-          <WeeklyGoal hours={+hrs(w.totalSecs)} />
-          <Bars week={w} />
-        </div>
-        <div className="suite-card">
+        <section className="week-chart">{w.totalSecs > 0 && <Bars week={w} />}<WeeklyGoal hours={+hrs(w.totalSecs)} /></section>
+        <section>
           <h3>{mode === "office" ? "Where the time went" : "Time by subject"}</h3>
-          {w.subjRows.length ? <ul className="suite-list">{w.subjRows.map((s) => <li key={s.name}>{s.name}: {span(s.secs)}</li>)}</ul> : <p className="suite-muted">Finish a timer session and it shows here.</p>}
+          {w.subjRows.length ? <ul className="lines">{w.subjRows.map((s) => <li key={s.name}><span>{s.name}</span><b>{span(s.secs)}</b></li>)}</ul> : <p className="suite-muted">Finish a timer session and it shows here.</p>}
           {w.engineCount > 0 && <p className="suite-muted">{w.engineCount} {mode === "office" ? (w.engineCount === 1 ? "document read with AI" : "documents read with AI") : (w.engineCount === 1 ? "chapter turned into notes" : "chapters turned into notes")} this week.</p>}
-        </div>
+        </section>
         <TrackerReport tracks={tracks} />
       </div>
     </div>

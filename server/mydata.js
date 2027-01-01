@@ -84,11 +84,11 @@ export async function readMyData(user, args = {}, read = reader(`acct:${user._id
   const text = JSON.stringify(out); return text.length <= MOST ? out : { cut: true, data: text.slice(0, MOST) };
 }
 
-/** The AI asks for data, gets it, and answers. At most four rounds of looking up. */
+/** The AI asks for data, gets it, and answers. At most three rounds of looking up. */
 export async function answerWithData(gen, { contents, config }, user, read) {
   const talk = [...contents], seen = [];
-  for (let i = 0; i < 4; i++) {
-    const r = await gen({ contents: talk, config: { ...config, tools: [TOOL], ...(i === 3 ? { toolConfig: { functionCallingConfig: { mode: "NONE" } } } : {}) } });
+  for (let i = 0; i < 3; i++) {
+    const r = await gen({ contents: talk, config: { ...config, tools: [TOOL], ...(i === 2 ? { toolConfig: { functionCallingConfig: { mode: "NONE" } } } : {}) } });
     const calls = (r.functionCalls || []).slice(0, 5); if (!calls.length) return { text: r.text || "", seen };
     talk.push(r.candidates[0].content);                        // kept as it came: it carries the model's own signature
     const answers = await Promise.all(r.functionCalls.map(async (c, k) => { const found = k < 5 && c.name === "read_my_data" ? await readMyData(user, c.args, read).catch((e) => { console.error("[arkmaester] read_my_data:", e.message); return { error: "Could not be read right now" }; }) : { error: "Not available" }; if (!found.error) seen.push(c.args.kind); return { functionResponse: { ...(c.id ? { id: c.id } : {}), name: c.name, response: { result: found } } }; }));

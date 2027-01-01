@@ -38,7 +38,7 @@ export function buildHeatmapData(sessionLog) {
   return days.map(({ str, label, date }) => {
     const secs = sessionLog.filter((e) => e.date === str).reduce((a, e) => a + e.secs, 0);
     const hours = +(secs / 3600).toFixed(1);
-    return { date: str, label, hours, intensity: Math.min(4, Math.floor(hours / 0.75)) };
+    return { date: str, label, hours, intensity: Math.min(4, Math.ceil(secs / 2700)) };
   });
 }
 
@@ -81,7 +81,7 @@ export function generateInsights({ peakHours, weeklyData, sessionLog, streak, di
     const period   = peakHour < 5 ? "night" : peakHour < 12 ? "morning" : peakHour < 17 ? "afternoon" : "night";
     insights.push({
       icon: "timer",
-      text: `Arkmaester has observed: you focus best during the ${period} - peak hour is ${peakHour}:00-${(peakHour + 1) % 24}:00.`,
+      text: `You study most in the ${period}, between ${peakHour}:00 and ${(peakHour + 1) % 24}:00. Put the hard chapter there.`,
       type: "positive",
     });
   }
@@ -94,34 +94,34 @@ export function generateInsights({ peakHours, weeklyData, sessionLog, streak, di
   const bestDayIdx = dayTotals.indexOf(Math.max(...dayTotals));
   const dayNames   = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
   if (dayTotals[bestDayIdx] > 0)
-    insights.push({ icon: "planner", text: `Arkmaester notes: your best study day is ${dayNames[bestDayIdx]}.`, type: "positive" });
+    insights.push({ icon: "planner", text: `Your best day is ${dayNames[bestDayIdx]}.`, type: "positive" });
 
   if (streak >= 7)
-    insights.push({ icon: "revise", text: `Arkmaester notes: ${streak}-day streak! Consistency is your superpower.`, type: "positive" });
+    insights.push({ icon: "revise", text: `${streak} days in a row without a gap.`, type: "positive" });
   else if (streak === 0)
-    insights.push({ icon: "notice", text: "Arkmaester recommends: no study activity today. Start a session to keep your streak alive.", type: "warning" });
+    insights.push({ icon: "notice", text: "Nothing studied yet today. One round keeps the chain going.", type: "warning" });
 
   if (distractionLog.length >= 3) {
     const phoneEvents   = distractionLog.filter((d) => d.type === "phone").length;
     const postureEvents = distractionLog.filter((d) => d.type === "posture").length;
     if (phoneEvents > postureEvents)
-      insights.push({ icon: "phone", text: `Arkmaester recommends: phone distractions are your #1 issue (${phoneEvents} events). Try placing phone face-down.`, type: "warning" });
+      insights.push({ icon: "phone", text: `The phone pulled you away ${phoneEvents} times, more than anything else. Lay it face down.`, type: "warning" });
     else if (postureEvents > 0)
       insights.push({ icon: "person", text: "The tracker often saw you slouching. Sit up when a round starts, and stretch in the break.", type: "warning" });
   }
 
   const thisWeek = weeklyData.reduce((a, d) => a + d.hours, 0);
   if (thisWeek >= 10)
-    insights.push({ icon: "insights", text: `Arkmaester observes: strong week - ${thisWeek.toFixed(1)}h logged. Keep the momentum.`, type: "positive" });
+    insights.push({ icon: "insights", text: `${thisWeek.toFixed(1)}h this week. That is a strong week.`, type: "positive" });
   else if (thisWeek < 2 && sessionLog.length > 0)
-    insights.push({ icon: "insights", text: `Arkmaester recommends: only ${thisWeek.toFixed(1)}h this week. Try adding one more 25-min session daily.`, type: "warning" });
+    insights.push({ icon: "insights", text: `Only ${thisWeek.toFixed(1)}h this week. One more round of 25 minutes a day adds three hours.`, type: "warning" });
 
   const longSessions = sessionLog.filter((e) => e.secs >= 45 * 60);
   if (longSessions.length >= 3)
     insights.push({ icon: "person", text: "Many of your rounds are 45 minutes or longer. If you feel tired by the end, try shorter ones.", type: "info" });
 
   if (insights.length === 0)
-    insights.push({ icon: "engine", text: "Arkmaester needs more session data - complete more sessions to unlock personalised AI insights.", type: "info" });
+    insights.push({ icon: "engine", text: "Finish a few rounds and this page tells you when and how you study best.", type: "info" });
 
   return insights;
 }
@@ -181,10 +181,10 @@ export function generateWeeklySummary({ weeklyData, sessionLog, subjects, streak
     distractions: distracts,
     rating:      totalHrs >= 15 ? "Excellent" : totalHrs >= 8 ? "Good" : totalHrs >= 3 ? "Fair" : "Low",
     aiComment: totalHrs >= 15
-      ? "Arkmaester says: Outstanding consistency! Maintain this rhythm."
+      ? "Keep this rhythm, it works."
       : totalHrs >= 8
-      ? "Arkmaester says: Solid effort. Push for one extra session next week."
-      : "Arkmaester recommends: Increase daily sessions to hit your study goals.",
+      ? "Next week, try one round more than this week."
+      : "To reach your weekly goal, add one round to every day.",
   };
 }
 

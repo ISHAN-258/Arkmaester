@@ -13,13 +13,13 @@ export default class ErrorBoundary extends Component {
         <div style={{ fontFamily:"var(--mono)", color:"var(--cyan)", fontSize:".78rem", marginBottom:"1rem" }}>ARKMAESTER // SYSTEM ERROR</div>
         <h2 style={{ fontSize:"1.4rem", fontWeight:800, letterSpacing:"-.5px", marginBottom:".65rem" }}>Something crashed.</h2>
         <p style={{ color:"var(--text2)", fontSize:".82rem", maxWidth:400, lineHeight:1.7, marginBottom:"1.5rem" }}>
-          Arkmaester encountered an unexpected error. Your session data is safe in local storage.
+          Something broke on this page. Your saved work is still there.
         </p>
         <div style={{ background:"var(--card)", border:"1px solid rgba(255,69,96,.3)", borderRadius:"var(--r-sm)", padding:".85rem 1.1rem", fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--red)", maxWidth:480, textAlign:"left", marginBottom:"1.5rem", wordBreak:"break-all" }}>
           {this.state.error.message}
         </div>
         <button className="btn-p" onClick={() => { this.setState({ error:null }); window.location.reload(); }}>
-          Restart Arkmaester
+          Open it again
         </button>
       </div>
     );

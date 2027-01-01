@@ -34,12 +34,12 @@ export function createApp() {
   // AI calls cost money: limited per person, before the body is even read
   const MIN = 60e3, slow = "That is a lot of AI requests. Please wait a few minutes and try again.";
   app.use("/api/study", limit("study", 12, 10 * MIN, { who, message: slow }), limit("study-day", 60, 1440 * MIN, { who, message: "Daily limit for Study AI reached. Come back tomorrow." }));
-  app.use("/api/chat", limit("chat", 30, 10 * MIN, { who, message: slow }), limit("chat-day", 250, 1440 * MIN, { who, message: "Daily chat limit reached. Come back tomorrow." }));
+  app.use("/api/chat", limit("chat", 15, 10 * MIN, { who, message: slow })); // and FREE.asks a day
   app.use("/api/plan", limit("plan", 20, 10 * MIN, { who, message: slow }), limit("plan-day", 120, 1440 * MIN, { who, message: "Daily voice planner limit reached. Come back tomorrow." }));
   app.use("/api", limit("api", 4000, 5 * MIN, { shared: false }));
 
   // Study engine uploads (PDF / page photos / audio) need a bigger body than the rest
-  app.use(["/api/study", "/api/chat"], express.json({ limit: "4.5mb" }));
+  app.use("/api/study", express.json({ limit: "4.5mb" }));
   app.use(express.json({ limit: "1mb" }));
 
   // The daily cron (vercel.json) adds ?daily=1, which saves a copy of the data. It runs once a day at most.

@@ -39,15 +39,38 @@ const within = (p, ms) => {
   return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error("slow")), ms); })]).finally(() => clearTimeout(t));
 };
 
+// addresses and emails are stored only as a hash
+const idOf = (name, key, slot) => `${name}:${crypto.createHash("sha256").update(`${name}|${key}`).digest("base64url").slice(0, 24)}:${slot}`;
 /** Count one hit. Returns seconds to wait when over the limit, otherwise 0. */
 export async function hit(name, key, max, windowMs, { shared = true } = {}) {
-  const now = Date.now(), slot = Math.floor(now / windowMs), expireAt = (slot + 1) * windowMs;
-  // addresses and emails are stored only as a hash
-  const id = `${name}:${crypto.createHash("sha256").update(`${name}|${key}`).digest("base64url").slice(0, 24)}:${slot}`;
+  const now = Date.now(), slot = Math.floor(now / windowMs), expireAt = (slot + 1) * windowMs, id = idOf(name, key, slot);
   let n = countLocal(id, expireAt);
   if (shared && n <= max) n = Math.max(n, await within(countShared(id, expireAt), 2500).catch(() => 0));
   return n > max ? Math.max(1, Math.ceil((expireAt - now) / 1000)) : 0;
 }
+
+// ── So many a day ───────────────────────────────────────────────────────────
+// A day ends at midnight in India. A try that failed is given back, so only what the person really got is counted.
+const DAY = 864e5, IST = 5.5 * 36e5;
+export const daily = {
+  id: (name, key, now = Date.now()) => { const slot = Math.floor((now + IST) / DAY); return { id: idOf(name, key, `d${slot}`), expireAt: (slot + 1) * DAY - IST }; },
+  /** Takes one of today's `max`. Returns how many are left afterwards, or -1 when there was none. */
+  async take(name, key, max) {
+    const { id, expireAt } = this.id(name, key); let n = countLocal(id, expireAt);
+    n = Math.max(n, await within(countShared(id, expireAt), 2500).catch(() => 0));
+    if (n > max) { await this.back(name, key); return -1; }
+    return max - n;
+  },
+  async back(name, key) {
+    const { id } = this.id(name, key), l = local.get(id); if (l) l.n = Math.max(0, l.n - 1);
+    await within(connectDb().then((db) => db.collection("ratelimits").updateOne({ _id: id, n: { $gt: 0 } }, { $inc: { n: -1 } })), 2500).catch(() => {});
+  },
+  async left(name, key, max) {
+    const { id } = this.id(name, key), here = local.get(id)?.n || 0;
+    const doc = await within(connectDb().then((db) => db.collection("ratelimits").findOne({ _id: id })), 2500).catch(() => null);
+    return Math.max(0, max - Math.max(here, doc?.n || 0));
+  },
+};
 
 /**
  * `who`: names the signed-in person ("" for a guest). Each person then has their own allowance, because a hostel's

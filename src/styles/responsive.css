@@ -4,29 +4,18 @@
   .timer-layout   { grid-template-columns: 1fr !important; }
   .tracker-layout { grid-template-columns: 1fr !important; }
   .plan-layout    { grid-template-columns: 1fr !important; }
-  .ag             { grid-template-columns: 1fr 1fr !important; }
   .sbd            { grid-template-columns: 1fr !important; }
-  .insights-grid  { grid-template-columns: 1fr !important; }
   .heatmap-grid   { gap: 2px !important; }
-  .hero           { padding: 5.5rem 1rem 3rem !important; }
-  .feat-grid      { grid-template-columns: 1fr 1fr !important; }
-  .rev-grid       { grid-template-columns: 1fr !important; }
-  .hero-grid      { grid-template-columns: 1fr !important; }
-  .hero-grid-right{ order: -1; margin-bottom: 2rem; }
-  .mini-cards     { grid-template-columns: 1fr 1fr !important; }
   .modal          { padding: 1.35rem; }
   .timer-main     { padding: 1.35rem; }
   .nav-links      { display: none; }
   .nav-hamburger  { display: flex; }
-  .stats-row      { gap: 1.5rem; }
   .routine-row    { flex-direction: column; gap: .5rem; }
-  .insights-grid  { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 480px) {
 
   .page-title     { font-size: 1.5rem !important; }
-  .feat-grid      { grid-template-columns: 1fr !important; }
 }
 
 @media (min-width: 681px) {

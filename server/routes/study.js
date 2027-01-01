@@ -3,6 +3,8 @@ import { GoogleGenAI } from "@google/genai";
 import { generate, MODELS, THINK } from "../gemini.js";
 import { parseJson } from "../json.js";
 import { answerWithData } from "../mydata.js";
+import { FREE } from "../free.js";
+import { daily, whose } from "../whose.js";
 
 // AI engine shared by both modes:
 //   kind "material" + mode "student" → Study AI. Several small requests at the same time (see studyMaterial):
@@ -13,9 +15,8 @@ import { answerWithData } from "../mydata.js";
 // The user never writes a prompt: ARKMaester writes it for them.
 
 const router = Router();
-const MAX_FILES = 24; // photos, or the pages of a scanned PDF
 const MAX_TOTAL_B64 = 4_200_000; // Vercel request cap is ~4.5 MB
-const MAX_TEXT = 120_000; // extracted PDF text arrives as Markdown
+const MAX_TEXT = 80_000; // extracted PDF text arrives as Markdown; 20 full pages are about 60,000
 const ALLOWED = /^(application\/pdf|image\/(jpeg|png|webp)|audio\/(mpeg|mp3|mp4|m4a|x-m4a|wav|webm|ogg|aac))$/;
 
 const LANG = {
@@ -244,15 +245,24 @@ router.get("/status", async (_req, res) => {
   res.json(seen);
 });
 
+/** Pages in what was sent: page marks in the text, photos, and pages of a PDF that came as it is. */
+export function pagesOf(files, text) {
+  const pdf = (d) => (Buffer.from(d, "base64").toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length || 1;
+  return (String(text || "").match(/<!-- page \d+ -->/g) || []).length + files.reduce((n, f) => n + (/pdf/.test(f?.mime) ? pdf(String(f.data || "")) : /^image/.test(f?.mime) ? 1 : 0), 0);
+}
+/** GET /api/study/left — how many notes this person can still make today. */
+router.get("/left", async (req, res, next) => { try { res.json({ left: await daily.left("notes", await whose(req), FREE.notes), of: FREE.notes, pages: FREE.pages }); } catch (e) { next(e); } });
+
 /** POST /api/study — { kind, mode, lang, files:[{mime,data}], text } */
 router.post("/", async (req, res, next) => {
+  let taken = null;
   try {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return res.status(500).json({ error: "The AI is not set up yet." });
 
     const { kind = "material", mode = "student", lang = "en", files = [], text = "", want = "", asked = [] } = req.body || {};
     if (!["material", "meeting"].includes(kind)) return res.status(400).json({ error: "Unknown kind" });
-    if (!Array.isArray(files) || files.length > MAX_FILES) return res.status(400).json({ error: `Up to ${MAX_FILES} files` });
+    if (!Array.isArray(files) || files.length > FREE.pages) return res.status(400).json({ error: `Up to ${FREE.pages} pages at once.` });
 
     let total = 0;
     const parts = [];
@@ -268,6 +278,14 @@ router.post("/", async (req, res, next) => {
     const cleanText = String(text || "").slice(0, MAX_TEXT).trim();
     if (!parts.length && !cleanText) return res.status(400).json({ error: "Upload a file or paste some text." });
 
+    if (kind === "material" && pagesOf(files, text) > FREE.pages) return res.status(413).json({ error: `Up to ${FREE.pages} pages at once. Split the PDF and make notes of one part at a time.` });
+
+    // The free plan: so many a day. A try that fails is given back below.
+    const [name, most, full] = want === "questions" ? ["more", FREE.more, `You got more questions ${FREE.more} times today. More tomorrow. Until then, practise the old ones in Revise.`] : ["notes", FREE.notes, `You made ${FREE.notes} sets of notes today, that is the free limit. You can make new ones after midnight.`];
+    const key = await whose(req), left = await daily.take(name, key, most);
+    if (left < 0) return res.status(429).json({ error: full, left: 0, limit: true });
+    taken = [name, key];
+
     const ai = new GoogleGenAI({ apiKey });
     const BUDGET = 52_000; // answer before even a 60 s platform limit (vercel.json asks for 120 s)
     const result = want === "questions"
@@ -275,8 +293,9 @@ router.post("/", async (req, res, next) => {
       : kind === "material" && mode !== "office"
       ? await studyMaterial(ai, { files: parts, text: cleanText, lang }, BUDGET)
       : await ask(ai, [...parts, ...(cleanText ? [{ text: `Material (Markdown text taken from the uploaded files and/or pasted by the user):\n${cleanText}` }] : [])], buildPrompt(kind, mode, lang), null, BUDGET);
-    res.json({ kind, mode, lang, result, createdAt: new Date().toISOString() });
+    taken = null; res.json({ kind, mode, lang, result, createdAt: new Date().toISOString(), ...(name === "notes" ? { left } : {}) });
   } catch (err) {
+    if (taken) await daily.back(...taken);
     next(err);
   }
 });

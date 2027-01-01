@@ -2,7 +2,6 @@
 // Photos are resized to ~1600px JPEG so 8–10 pages fit under the server limit.
 
 const MAX_TOTAL = 3_000_000; // bytes before base64
-const MAX_PARTS = 24;        // the server takes no more files than this
 const inTime = (job, ms) => { let t; return Promise.race([job, new Promise((_, no) => { t = setTimeout(() => no(new Error("too slow")), ms); })]).finally(() => clearTimeout(t)); };
 const MAX_SIDE = 1600;
 
@@ -14,9 +13,6 @@ function readAsBase64(blob) {
     r.readAsDataURL(blob);
   });
 }
-
-/** One photo for the tutor: small enough to send, as base64. */
-export async function photoFor(file) { if (!/^image\//.test(file?.type || "")) throw new Error("Choose a picture."); const b = await shrinkImage(file).catch(() => { throw new Error("This picture cannot be opened here. Try a JPG or PNG."); }); if (b.type !== "image/jpeg") throw new Error("This picture cannot be opened here. Try a JPG or PNG."); return { mime: "image/jpeg", data: await readAsBase64(b), url: URL.createObjectURL(b) }; }
 
 async function shrinkImage(file) {
   const url = URL.createObjectURL(file);
@@ -34,45 +30,46 @@ async function shrinkImage(file) {
   }
 }
 
-import { pdfToMarkdown, pdfToPhotos } from "./pdfText.js";
+import { TooManyPages, readPdf } from "./pdfText.js";
 
-const MAX_TEXT = 120_000; // characters of extracted text (~30k tokens)
+const MAX_TEXT = 80_000; // characters of extracted text (~20k tokens)
+export const MAX_PAGES = 20; // in one go, over all files; the server checks it too
+const TOO_MANY = (n) => `That is ${n} pages. Up to ${MAX_PAGES} pages at once: split the PDF and make notes of one part at a time.`;
 
-// Returns { parts, text }: files that still need Gemini to look at them, and
-// text pulled out of text-based PDFs (sent as Markdown, much cheaper).
-export async function prepareFiles(fileList) {
-  const files = [...fileList];
-  const parts = [];
-  const texts = [];
-  let total = 0;
+/**
+ * Returns { parts, text }: pages the AI has to look at, as photos, and the text pulled out of the other pages
+ * (sent as Markdown, much cheaper).
+ */
+export async function prepareFiles(fileList, { pages: most = MAX_PAGES } = {}) {
+  const files = [...fileList], parts = [], texts = [];
+  let total = 0, pages = 0;
+  const add = async (name, blob, mime) => { total += blob.size; parts.push({ name, mime, data: await readAsBase64(blob) }); };
   for (const f of files) {
-    let blob = f, mime = f.type;
+    const mime = f.type === "audio/x-m4a" ? "audio/mp4" : f.type;
     if (mime === "application/pdf" || /\.pdf$/i.test(f.name)) {
-      try {
-        const r = await inTime(pdfToMarkdown(f), 45_000);
-        if (!r.scanned) {
-          texts.push(`# ${f.name}${r.truncated ? ` (first ${r.pages} pages)` : ""}\n\n${r.markdown}`);
-          continue;
-        }
-      } catch (e) { console.warn("PDF text read failed, sending the file", e); }
-      mime = "application/pdf";
-      if (total + f.size > MAX_TOTAL) {                       // a big scan: send its pages as small photos instead
-        let shots = null;
-        try { shots = await inTime(pdfToPhotos(f, { most: Math.max(1, Math.min(20, MAX_PARTS - parts.length)), room: Math.max(400_000, MAX_TOTAL - total) }), 90_000); } catch (e) { console.warn("PDF pages could not be drawn", e); }
-        if (!shots) throw new Error(`"${f.name}" is too large to read here. Split it, or take photos of the pages.`);
-        for (const [i, b] of shots.blobs.entries()) { total += b.size; parts.push({ name: `${f.name} page ${i + 1}`, mime: "image/jpeg", data: await readAsBase64(b) }); }
-        if (shots.total > shots.blobs.length) texts.push(`(Only the first ${shots.blobs.length} of ${shots.total} pages of ${f.name} are attached.)`);
-        continue;
+      let r = null;
+      try { r = await inTime(readPdf(f, { most: most - pages, room: Math.max(300_000, MAX_TOTAL - total) }), 120_000); }
+      catch (e) {
+        if (e instanceof TooManyPages) throw new Error(TOO_MANY(pages + Number(e.message)));
+        if (/password/i.test(`${e?.name} ${e?.message}`)) throw new Error(`"${f.name}" is locked with a password. Save it without one and try again.`);
+        console.warn("PDF could not be read here, sending the file", e);
       }
+      if (!r) {                                                  // this browser can't open it: Google's own reader gets the file
+        if (total + f.size > MAX_TOTAL) throw new Error(`"${f.name}" cannot be read here. Take photos of the pages instead.`);
+        pages++; await add(f.name, f, "application/pdf"); continue;
+      }
+      pages += r.total;
+      if (r.text) texts.push(`# ${f.name}\n\n${r.text}`);
+      for (const p of r.photos) await add(`${f.name} page ${p.n}`, p.blob, "image/jpeg");
+      if (r.photos.length && r.text) texts.push(`(Pages ${r.photos.map((p) => p.n).join(", ")} of ${f.name} are attached as photos, in this order.)`);
+      continue;
     }
-    if (/^image\//.test(mime)) { blob = await shrinkImage(f); mime = "image/jpeg"; }
-    else if (mime === "audio/x-m4a") mime = "audio/mp4";
-    if (!/^(application\/pdf|image\/jpeg|audio\/)/.test(mime)) throw new Error(`"${f.name}" is not a PDF, photo or audio file.`);
-    total += blob.size;
-    if (total > MAX_TOTAL) throw new Error("Too large. Scanned PDFs and photos must stay under 3 MB in total (fewer pages or photos).");
-    if (parts.length >= MAX_PARTS) throw new Error(`Up to ${MAX_PARTS} pages at once. Make the rest in a second go.`);
-    parts.push({ name: f.name, mime, data: await readAsBase64(blob) });
+    if (/^image\//.test(mime)) { pages++; await add(f.name, await shrinkImage(f), "image/jpeg"); }
+    else if (/^audio\//.test(mime)) await add(f.name, f, mime);
+    else throw new Error(`"${f.name}" is not a PDF, photo or audio file.`);
+    if (pages > most) throw new Error(TOO_MANY(pages));
   }
+  if (total > MAX_TOTAL * 1.05) throw new Error("Too large. Photos and scans must stay under 3 MB in total (fewer pages or photos).");
   let text = texts.join("\n\n");
   if (text.length > MAX_TEXT) text = text.slice(0, MAX_TEXT) + "\n\n[…rest cut to keep it short]";
   return { parts, text };
@@ -86,9 +83,12 @@ export async function callEngine(body) {
   let j = {};
   try { j = await res.json(); } catch {}
   if (!res.ok) {
-    if (j.error) throw new Error(j.error);
+    if (j.error) throw Object.assign(new Error(j.error), { limit: !!j.limit });
     if (res.status === 504) throw new Error("The AI took too long. Try again, or upload fewer pages at once.");
     throw new Error(`Server error (${res.status}). Please try again.`);
   }
   return j;
 }
+
+/** How many notes can still be made today: { left, of } or null when the server does not say. */
+export async function notesLeft() { try { const r = await fetch("/api/study/left"), j = r.ok ? await r.json() : null; return Number.isInteger(j?.left) ? j : null; } catch { return null; } }

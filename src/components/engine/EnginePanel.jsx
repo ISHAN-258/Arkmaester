@@ -1,12 +1,12 @@
 import Icon from "../common/Icon.jsx";
 import { uiLang } from "../../i18n/lang.js";
 import { useRef, useState } from "react";
-import { prepareFiles, callEngine } from "../../utils/upload.js";
+import { MAX_PAGES, prepareFiles, callEngine } from "../../utils/upload.js";
 
 const STEPS = ["Reading pages…", "Checking unclear pages…", "Writing notes…", "Making questions…", "Putting it together…"];
 
 // Upload / paste box shared by the Study Engine, Doc Reader and Meeting to Tasks.
-export default function EnginePanel({ kind, mode, accept, hint, allowText, textPlaceholder, buttonLabel, onResult }) {
+export default function EnginePanel({ kind, mode, accept, hint, allowText, textPlaceholder, buttonLabel, onResult, left = null, onLimit, onClose }) {
   const inputRef = useRef(null);
   const [files, setFiles] = useState([]);
   const [text, setText] = useState("");
@@ -19,7 +19,7 @@ export default function EnginePanel({ kind, mode, accept, hint, allowText, textP
   const pickLang = (l) => { setLang(l); try { localStorage.setItem("ark:lang", l); } catch {} };
   const addFiles = (list) => {
     const picked = [...list];                              // copy now: the file box is emptied right after this, and React may run the line below later
-    setErr(""); setFiles((f) => [...f, ...picked].slice(0, 20));
+    setErr(""); setFiles((f) => [...f, ...picked].slice(0, MAX_PAGES));
   };
 
   async function run() {
@@ -35,7 +35,7 @@ export default function EnginePanel({ kind, mode, accept, hint, allowText, textP
       onResult({ ...out, material, id: Date.now(), source: files.map((f) => f.name).join(", ") || "Pasted text" });
       setFiles([]); setText("");
     } catch (e) {
-      setErr(e.message || "The server did not answer. Wait a minute and try again.");
+      if (e.limit) onLimit?.(); setErr(e.message || "The server did not answer. Wait a minute and try again.");
     } finally {
       clearInterval(timer); setBusy(false);
     }
@@ -79,8 +79,9 @@ export default function EnginePanel({ kind, mode, accept, hint, allowText, textP
             <button key={id} className={lang === id ? "on" : ""} onClick={() => pickLang(id)}>{l}</button>
           ))}
         </div>
-        <button className="btn-p" onClick={run} disabled={busy}>{busy ? STEPS[step] : buttonLabel}</button>
+        <button className="btn-p" onClick={run} disabled={busy || left?.left === 0}>{busy ? STEPS[step] : buttonLabel}</button>{onClose && !busy && <button className="btn-o" onClick={onClose}>Cancel</button>}
       </div>
+      {left && !busy && <p className="suite-muted left-today">{left.left === 0 ? "No new notes left today. The next ones after midnight." : `${left.left} of ${left.of} left today`}</p>}
       {busy && <div className="engine-progress"><span style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} /></div>}
       {err && <div className="ab bad" style={{ marginTop: ".8rem" }}>{err}</div>}
     </div>

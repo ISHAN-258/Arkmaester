@@ -27,5 +27,15 @@ jobs:
           T
           jq -n --rawfile t c.txt '{kind:"material",mode:"student",lang:"en",text:$t}' > b.json
           curl -s -m 110 -w '\nTIME %{time_total} CODE %{http_code}\n' "${H[@]}" -d @b.json $U/api/study > n.txt; tail -1 n.txt; head -n -1 n.txt > n.json; head -c 9000 n.json; echo
-          curl -s -m 60 -w ' TIME %{time_total} CODE %{http_code}\n' "${H[@]}" -d '{"messages":[{"role":"user","content":"R(A,B,C,D), A->B, C->D. What is the candidate key? Is it in 2NF? Answer in 3 lines."}]}' $U/api/chat
-          grep -q '"lookup":"ok' s.txt && grep -q 'superkey\|super key' n.json
+          ask() { jq -n --arg q "$1" '{messages:[{role:"user",content:$q}],data:"Studied today 1.5h of 4h; open tasks (1): Finish DBMS assignment"}' | curl -s -m 60 -w ' TIME %{time_total} CODE %{http_code}\n' "${H[@]}" -d @- $U/api/chat | tee -a a.txt; }
+          ask "How much did I study today, and what is open?"; ask "Who was the first prime minister of India?"; ask "Explain BCNF with an example"; ask "20 page se bada PDF kaise daalu?"
+          # a scanned page: only a picture, no text in it
+          sudo apt-get install -y -q imagemagick fonts-dejavu-core > /dev/null 2>&1 || true
+          printf 'Photosynthesis\n\nGreen plants make glucose from carbon dioxide and water.\nIt happens in the chloroplast.\n\nLight reaction: in the thylakoid. Water splits,\noxygen, ATP and NADPH are made.\n\nDark reaction (Calvin cycle): in the stroma.\nCO2 is fixed by the enzyme RuBisCO.\n\nLimiting factors: light, CO2, temperature.' > t.txt
+          convert -size 1131x1600 xc:'#e9e4d8' -font DejaVu-Sans -pointsize 32 -fill '#444' -annotate +90+160 "$(cat t.txt)" -rotate 1 -blur 0x0.7 -quality 60 scan.jpg
+          base64 -w0 scan.jpg > scan.b64; jq -n --rawfile d scan.b64 '{kind:"material",mode:"student",lang:"en",text:"",files:[{mime:"image/jpeg",data:$d}]}' > c.json
+          curl -s -m 110 -w '\nTIME %{time_total} CODE %{http_code}\n' "${H[@]}" -d @c.json $U/api/study > p.txt; tail -1 p.txt; head -c 2500 p.txt; echo
+          # 21 pages are refused
+          jq -n '{kind:"material",mode:"student",lang:"en",text:([range(1;22)|"<!-- page \(.) -->\nsome text of this page that is long enough"]|join("\n"))}' | curl -s -m 30 -w ' CODE %{http_code}\n' "${H[@]}" -d @- $U/api/study
+          curl -s $U/api/study/left; echo
+          grep -q '"lookup":"ok' s.txt && grep -q 'superkey\|super key' n.json && grep -qi 'rubisco' p.txt && ! grep -qi 'nehru\|candidate key' a.txt

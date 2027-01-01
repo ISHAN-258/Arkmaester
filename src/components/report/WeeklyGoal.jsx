@@ -1,14 +1,14 @@
 import { useState } from "react";
+import Ruler from "../common/Ruler.jsx";
 import Icon from "../common/Icon.jsx";
 import { useApp } from "../../context/AppContext.jsx";
 
 export default function WeeklyGoal({ hours }) {
   const { weeklyGoalHrs, setWeeklyGoalHrs } = useApp();
-  const pct = Math.min(100, Math.round((hours / weeklyGoalHrs) * 100));
   return (
     <div className="week-goal">
-      <div><span>Weekly Goal</span><b>{hours}h / {weeklyGoalHrs}h</b><WeeklyGoalEdit weeklyGoalHrs={weeklyGoalHrs} setWeeklyGoalHrs={setWeeklyGoalHrs} /></div>
-      <div className="weekly-goal-bar"><div className="weekly-goal-fill" style={{ width: `${pct}%`, background: pct >= 100 ? "var(--green)" : "var(--mark)" }} /></div>
+      <div><span>Weekly Goal</span><b>{`${hours}h of ${weeklyGoalHrs}h`}</b><WeeklyGoalEdit weeklyGoalHrs={weeklyGoalHrs} setWeeklyGoalHrs={setWeeklyGoalHrs} /></div>
+      <Ruler value={hours} max={weeklyGoalHrs} big={weeklyGoalHrs > 40 ? 10 : weeklyGoalHrs > 12 ? 5 : 1} label="Weekly Goal" />
     </div>
   );
 }

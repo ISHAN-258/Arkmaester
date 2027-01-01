@@ -57,7 +57,7 @@ function SubjectTracker() {
 
   return (
     <div className="pc">
-      <h3>Subject Tracker</h3>
+      <h3>Subjects</h3>
       {subjectsWithHours.map((s) => {
         const pct = Math.min(100, Math.round((s.hours / (s.target || 1)) * 100));
         return (
@@ -102,7 +102,7 @@ function SubjectTracker() {
             <option key={c} value={c} style={{ background:c }}>{'█'}</option>
           ))}
         </select>
-        <button className="ba" type="submit">+</button>
+        <button className="ba" type="submit">Add</button>
       </form>
     </div>
   );
@@ -169,10 +169,10 @@ function TaskBoard() {
   return (
     <div className="pc">
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:".85rem" }}>
-        <h3 style={{ margin:0 }}>Task Board</h3>
+        <h3 style={{ margin:0 }}>Tasks</h3>
         <div className="wide-only" style={{ gap:".3rem", alignItems:"center" }}>
-          <button className="export-btn" onClick={exportTasks}>↓ CSV</button>
-          <button className="export-btn" onClick={() => exportSessionCSV(sessionLog, subjects)}>↓ Sessions</button>
+          <button className="export-btn" onClick={exportTasks}>Tasks as CSV</button>
+          <button className="export-btn" onClick={() => exportSessionCSV(sessionLog, subjects)}>Sessions as CSV</button>
         </div>
       </div>
 
@@ -194,7 +194,7 @@ function TaskBoard() {
           {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
         <input type="date" className="ai task-due" aria-label="Due date" title="Due date" min={todayStr()} value={due} onChange={(e) => setDue(e.target.value)} />
-        <button className="ba" type="submit">+</button>
+        <button className="ba" type="submit">Add</button>
       </form>
 
       {/* Auto-detect hint */}
@@ -292,7 +292,7 @@ function VoicePlannerCard() {
 
   return (
     <div className="sc voice-card">
-      <h4>AI Voice Planner</h4>
+      <h4>Say your tasks</h4>
       {!supported ? (
         <p className="voice-hint">Voice does not work in this browser. Try Chrome.</p>
       ) : (
@@ -389,7 +389,7 @@ function RoutineCard() {
   return (
     <div className="sc">
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:".85rem" }}>
-        <h4 style={{ margin:0 }}>Smart Routine</h4>
+        <h4 style={{ margin:0 }}>Plan for the day</h4>
         <div style={{ display:"flex", alignItems:"center", gap:".4rem", fontSize:".78rem", color:"var(--muted)" }}>
           Free time:
           <input
@@ -415,7 +415,7 @@ function RoutineCard() {
       )}
 
       <div style={{ fontSize:".78rem", color:"var(--muted)", marginTop:".55rem", fontFamily:"var(--mono)" }}>
-        Peak study hour detected: {peakHour}:00
+        {`You usually study most around ${peakHour}:00.`}
       </div>
     </div>
   );

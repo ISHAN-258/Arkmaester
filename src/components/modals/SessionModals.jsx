@@ -43,7 +43,7 @@ export function ReportModal() {
     <div className="modal-bg" onClick={() => setReportEntry(null)}>
       <div className="modal" onClick={(ev) => ev.stopPropagation()}>
         <button className="modal-close" onClick={() => setReportEntry(null)}>✕</button>
-        <h4>Arkmaester Session Report</h4>
+        <h4>Session report</h4>
 
         {[
           ["Subject",   subj ? subj.name : "Untagged"],
@@ -106,9 +106,9 @@ export function NotesModal({ rec }) {
     <div className="modal-bg" onClick={handleSkip}>
       <div className="modal notes-modal" onClick={(ev) => ev.stopPropagation()}>
         <button className="modal-close" onClick={handleSkip}>✕</button>
-        <h4>Arkmaester — Session Reflection</h4>
+        <h4>How did it go?</h4>
         <p style={{ fontSize:".78rem", color:"var(--muted)", marginBottom:".85rem", lineHeight:1.6 }}>
-          Arkmaester commends your effort!{subj ? ` Subject: ${subj.name}.` : ""} Take a moment to reflect on this session.
+          {subj ? `Subject: ${subj.name}. ` : ""}One line about what you studied helps you later.
         </p>
 
         <textarea

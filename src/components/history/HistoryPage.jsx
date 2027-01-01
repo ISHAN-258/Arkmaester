@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useApp } from "../../context/AppContext.jsx";
-import { fmtDuration } from "../../utils/helpers.js";
+import Icon from "../common/Icon.jsx";
+import { span } from "../../utils/report.js";
 import { exportSessionCSV, exportSessionTxt } from "../../utils/export.js";
 
 export default function HistoryPage() {
@@ -38,6 +39,8 @@ export default function HistoryPage() {
   const totalPages = Math.ceil(filtered.length / PER_PAGE);
   const paginated  = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
 
+  const byDay = []; for (const e of paginated) { const d = new Date(e.ts).toDateString(); if (byDay.at(-1)?.[0] === d) byDay.at(-1)[1].push(e); else byDay.push([d, [e]]); }
+
   const totalHrs  = useMemo(() => sessionLog.reduce((a, e) => a + e.secs, 0) / 3600, [sessionLog]);
   const avgMins   = useMemo(() => sessionLog.length > 0 ? Math.round(sessionLog.reduce((a, e) => a + e.secs, 0) / sessionLog.length / 60) : 0, [sessionLog]);
 
@@ -48,22 +51,10 @@ export default function HistoryPage() {
         <p className="page-sub">Every session you have finished.</p>
       </div>
 
-      {/* Summary row */}
-      <div className="ag" style={{ marginBottom: "1.1rem" }}>
-        {[
-          { l: "Total Sessions", v: sessionLog.length,           c: "var(--cyan)"  },
-          { l: "Total Hours",    v: `${totalHrs.toFixed(1)}h`,   c: "var(--green)" },
-          { l: "Avg Duration",   v: `${avgMins} min`,            c: "var(--amber)" },
-        ].map(({ l, v, c }) => (
-          <div className="as-card" key={l}>
-            <div className="as-l">{l}</div>
-            <div className="as-v" style={{ color: c }}>{v}</div>
-          </div>
-        ))}
-      </div>
+      {sessionLog.length > 0 && <p className="says"><b>{`${totalHrs.toFixed(1)}h`}</b> <span>{`in ${sessionLog.length} ${sessionLog.length === 1 ? "session" : "sessions"}, ${avgMins} min each on average.`}</span></p>}
 
       {/* Controls */}
-      <div style={{ display: "flex", gap: ".5rem", flexWrap: "wrap", marginBottom: "1rem", alignItems: "center" }}>
+      <div className="hist-find">
         <input
           className="ti" style={{ flex: 1, minWidth: 150 }}
           placeholder="Search notes…"
@@ -79,67 +70,19 @@ export default function HistoryPage() {
           <option value="longest">Longest first</option>
           <option value="shortest">Shortest first</option>
         </select>
-        <button className="export-btn" onClick={() => exportSessionCSV(sessionLog, subjects)}>↓ CSV</button>
-        {sessionLog.length > 0 && (
-          <button
-            className="export-btn"
-            style={{ color: "var(--red)", borderColor: "var(--red)" }}
-            onClick={() => { if (confirm("Clear ALL session history?")) clearSessionLog(); }}
-          >
-            Clear
-          </button>
-        )}
       </div>
 
-      {/* Table */}
-      {filtered.length === 0 ? (
-        <p className="log-empty">No sessions found.</p>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: ".4rem" }}>
-          {paginated.map((e, i) => {
-            const subj = subjects.find((s) => s.id === e.subjId);
-            const d    = new Date(e.ts);
-            return (
-              <div
-                key={e.id ?? i}
-                className="sc"
-                style={{ padding: ".75rem 1rem", display: "flex", alignItems: "center", gap: ".75rem", cursor: "pointer", transition: "border-color .2s" }}
-                onClick={() => setReportEntry(e)}
-                onMouseEnter={(el) => el.currentTarget.style.borderColor = "rgba(var(--accent-rgb),.35)"}
-                onMouseLeave={(el) => el.currentTarget.style.borderColor = "var(--border)"}
-              >
-                <div style={{ fontFamily: "var(--mono)", fontSize:".78rem", color: "var(--muted)", minWidth: 90, flexShrink: 0 }}>
-                  {d.toLocaleDateString([], { month: "short", day: "numeric" })}<br />
-                  <span style={{ fontSize:".78rem" }}>{d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: ".4rem" }}>
-                    {subj && <span style={{ width: 8, height: 8, borderRadius: 2, background: subj.color, flexShrink: 0 }} />}
-                    <span style={{ fontSize: ".8rem", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {subj?.name ?? "Untagged"}
-                    </span>
-                  </div>
-                  {e.notes && (
-                    <div style={{ fontSize:".78rem", color: "var(--muted)", marginTop: ".15rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {e.notes}
-                    </div>
-                  )}
-                </div>
-                <div style={{ fontFamily: "var(--mono)", fontSize: ".8rem", color: "var(--cyan)", flexShrink: 0 }}>
-                  {fmtDuration(e.secs)}
-                </div>
-                <button
-                  className="export-btn"
-                  style={{ flexShrink: 0 }}
-                  onClick={(ev) => { ev.stopPropagation(); exportSessionTxt(e, subjects); }}
-                >
-                  ↓
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      )}
+      {filtered.length === 0 ? <p className="log-empty">No sessions found.</p> : byDay.map(([day, list]) => (
+        <section className="hist-day" key={day}>
+          <h3>{new Date(list[0].ts).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}<small>{span(list.reduce((n, e) => n + e.secs, 0))}</small></h3>
+          <ul className="lines">{list.map((e, i) => { const subj = subjects.find((s) => s.id === e.subjId); return (
+            <li key={e.id ?? i}>
+              <time>{new Date(e.ts).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</time>
+              <button onClick={() => setReportEntry(e)}><b style={{ "--c": subj?.color || "var(--muted2)" }} translate={subj ? "no" : undefined}>{subj?.name ?? "No subject"}</b>{e.notes && <span translate="no">{e.notes}</span>}</button>
+              <strong>{span(e.secs)}</strong>
+              <button className="link" aria-label="Save as a text file" title="Save as a text file" onClick={() => exportSessionTxt(e, subjects)}><Icon name="save" size={17} /></button>
+            </li>); })}</ul>
+        </section>))}
 
       {/* Pagination */}
       {totalPages > 1 && (
@@ -155,6 +98,10 @@ export default function HistoryPage() {
           ))}
         </div>
       )}
+      {sessionLog.length > 0 && <div className="hist-end">
+        <button className="link" onClick={() => exportSessionCSV(sessionLog, subjects)}>Download all as CSV</button>
+        <button className="link bad" onClick={() => { if (confirm("Clear ALL session history?")) clearSessionLog(); }}>Delete the history</button>
+      </div>}
     </div>
   );
 }

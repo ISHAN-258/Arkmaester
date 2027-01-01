@@ -34,7 +34,7 @@ import RevisePage     from "./components/revise/RevisePage.jsx";
 import Mark from "./components/common/Mark.jsx";
 import RankPage from "./components/rank/RankPage.jsx";
 import Guide from "./components/onboarding/Guide.jsx";
-import { useLang } from "./i18n/lang.js";
+import { uiLang, useLang } from "./i18n/lang.js";
 import { useMode }    from "./utils/mode.js";
 import { SessionToast, ReportModal, NotesModal } from "./components/modals/SessionModals.jsx";
 
@@ -111,9 +111,9 @@ function InnerApp() {
       {phone?.state === "up" && timerState.running && timerState.mode === "focus" && <div className="update-bar phone-up" role="alert"><span>Your phone is in your hand. Put it back on the table.</span></div>}
       {rec.phase === "on" && page !== "study" && <div className="update-bar rn-bar" role="status"><span>{`Listening for your notes, ${fmtTime(rec.secs)}`}</span><button onClick={() => { rec.end(); setPage("study"); }}>End</button></div>}
       {cam.active && page !== "tracker" && page !== "study" && <div className={`update-bar cam-bar${cam.alert ? " phone-up" : ""}`} role="status"><span>{`Camera on: ${cam.status}`}</span><button onClick={() => setPage("tracker")}>Open</button></div>}
-      <Notices />
-
       <main>
+        <p className="sheet-date"><span>Date</span> <b translate="no">{new Date().toLocaleDateString(uiLang() === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" })}</b></p>
+        <Notices />
         {page === "home"     && <HomePage org={org} onOpenHelp={() => setShowHelp(true)} />}
         {org?.admin && page === "team"    && <TeamPage org={org} reload={reloadOrg} openReport={(id) => { setPicked(id); setPage("reports"); }} />}
         {org?.admin && page === "reports" && <MemberReports org={org} picked={picked} setPicked={setPicked} />}

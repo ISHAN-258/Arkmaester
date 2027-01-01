@@ -1,11 +1,10 @@
 import Icon from "../common/Icon.jsx";
 import { useState, useMemo } from "react";
 import { useApp } from "../../context/AppContext.jsx";
-import TimerRing from "./TimerRing.jsx";
+import Ruler from "../common/Ruler.jsx";
 import PomoSettings from "./PomoSettings.jsx";
 import RoundNotes from "./RoundNotes.jsx";
 import AmbientPanel from "./AmbientPanel.jsx";
-import ShortcutsCard from "./ShortcutsCard.jsx";
 import { isHandheld } from "../../utils/device.js";
 import { getAuthUser } from "../../utils/auth.js";
 import { fmtTime, todayStr } from "../../utils/helpers.js";
@@ -35,44 +34,31 @@ export default function TimerPage({ timerState, phone, rec, cam }) {
         <p className="page-sub">One thing at a time. The break is part of the work.</p>
       </div>
 
-      {/* Break suggestion banner */}
-      {breakHint && (
-        <div className="nb" style={{ marginBottom:"1rem" }}>
-          <span>{breakHint.msg}</span>
-        </div>
-      )}
+      {breakHint && <p className="nb">{breakHint.msg}</p>}
 
       <div className="timer-layout">
-        {/* Timer main */}
         <div className="timer-main">
-          {/* Mode buttons */}
           <div className="mode-btns">
             {["focus","short","long"].map((m) => (
-              <button key={m} className={`mb${mode===m?" active":""}`} onClick={() => setMode(m)}>
-                {m === "focus" ? "Focus" : m === "short" ? "Short" : "Long"}
-                <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--muted)", marginLeft:".3rem" }}>
-                  {pomoMins[m]}m
-                </span>
-              </button>
+              <button key={m} className={`mb${mode===m?" active":""}`} aria-pressed={mode === m} onClick={() => setMode(m)}>{m === "focus" ? "Focus" : m === "short" ? "Short" : "Long"} <span>{`${pomoMins[m]}m`}</span></button>
             ))}
-            <button className="pomo-settings" onClick={() => setShowSettings((s) => !s)} title="Settings" aria-label="Timer settings"><Icon name="settings" /></button>
+            <button className="pomo-settings" onClick={() => setShowSettings((s) => !s)} title="Settings" aria-label="Timer settings" aria-expanded={showSettings}><Icon name="settings" /></button>
           </div>
+          {showSettings && <div className="timer-set"><PomoSettings onClose={() => setShowSettings(false)} /></div>}
 
-          {showSettings && (
-            <div style={{ width:"100%", background:"var(--bg2)", border:"1px solid var(--border)", borderRadius:6, padding:"1rem" }}>
-              <PomoSettings onClose={() => setShowSettings(false)} />
-            </div>
-          )}
+          <p className={`clock${running ? " on" : ""}${tl <= 10 && mode === "focus" ? " end" : ""}`} role="timer">{fmtTime(tl)}</p>
+          <Ruler value={elapsedMins} max={totalSecs / 60} big={totalSecs > 2400 ? 10 : 5} label="Time of this round" tone={mode === "focus" ? "" : "rest"} />
 
-          {/* Ring */}
-          <TimerRing tl={tl} totalSecs={totalSecs} mode={mode} running={running} />
-
-          {/* Controls */}
           <div className="timer-ctrls">
-            <button className="bti" onClick={resetTimer} title="Stop and save the time studied" aria-label="Stop and save"><Icon name="reset" size={19} /></button>
-            <button className="bti prim" onClick={toggleTimer} aria-label={running ? "Pause" : "Start"}><Icon name={running ? "pause" : "play"} size={24} /></button>
-            <button className="bti" onClick={skipMode} title="Skip" aria-label="Skip"><Icon name="skip" size={19} /></button>
+            <button className="btn-p" onClick={toggleTimer} aria-label={running ? "Pause" : "Start"}><Icon name={running ? "pause" : "play"} size={20} /><span>{running ? "Pause" : "Start"}</span></button>
+            <button className="btn-o" onClick={resetTimer} title="Stop and save the time studied">Stop and save</button>
+            <button className="btn-o" onClick={skipMode}>Skip</button>
+            <select aria-label="Subject" className="subj-picker" value={activeSubjId ?? ""} onChange={(e) => setActiveSubjId(e.target.value ? +e.target.value : null)}>
+              <option value="">No subject</option>
+              {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
           </div>
+          <p className="timer-sum">{todaySessions === 0 ? "No round finished today yet." : todaySessions === 1 ? "1 round finished today." : `${todaySessions} rounds finished today.`}</p>
 
           {running && mode === "focus" && !isHandheld() && getAuthUser() && (
             <p className="phone-line"><Icon name="phone" size={18} />{phone ? `Phone ${phone.state === "up" ? "is in your hand" : phone.state === "down" ? "is lying still" : "is joined"}. Picked up ${phone.count === 1 ? "once" : `${phone.count} times`}.` : "Open ArkMaester on your phone and lay it on the table. It joins this round by itself."}</p>
@@ -83,39 +69,13 @@ export default function TimerPage({ timerState, phone, rec, cam }) {
             : <button className="btn-o" onClick={cam.start}><Icon name="camera" size={18} /> <span>Track my posture too</span></button>)}
           {cam.err && !isHandheld() && <div className="ab bad" role="alert">{cam.err}</div>}
 
-          {/* Subject picker */}
-          <select aria-label="Subject"
-            className="subj-picker"
-            value={activeSubjId ?? ""}
-            onChange={(e) => setActiveSubjId(e.target.value ? +e.target.value : null)}
-          >
-            <option value="">No subject</option>
-            {subjects.map((s) => (
-              <option key={s.id} value={s.id}>{s.name}</option>
-            ))}
-          </select>
-
-          {/* Session stats */}
-          <div style={{ display:"flex", gap:"1.4rem", marginTop:".2rem" }}>
-            {[
-              ["Today",    `${todaySessions} sessions`],
-              ["Elapsed",  fmtTime(elapsedSecs)],
-              ["Mode",     mode === "focus" ? "Focus" : "Break"],
-            ].map(([l, v]) => (
-              <div key={l} style={{ textAlign:"center" }}>
-                <div style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--muted)" }}>{l}</div>
-                <div style={{ fontFamily:"var(--mono)", fontSize:".88rem", fontWeight:600, color:"var(--cyan)", marginTop:".18rem" }}>{v}</div>
-              </div>
-            ))}
-          </div>
+          {!isHandheld() && <p className="keys">Keys: <kbd>Space</kbd> start or pause, <kbd>R</kbd> stop, <kbd>S</kbd> skip, <kbd>1</kbd> to <kbd>7</kbd> open a page.</p>}
         </div>
 
         {/* Sidebar */}
         <div className="sidebar">
           <RoundNotes rec={rec} />
           <AmbientPanel />
-          {!isHandheld() && <ShortcutsCard />}
-
         </div>
       </div>
     </div>

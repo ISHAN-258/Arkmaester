@@ -15,18 +15,6 @@
 @keyframes float     { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-6px); } }
 
 /* ── Utility classes ─────────────────────────────── */
-.fade-up   { animation: fadeUp   .45s var(--ease) both; }
-.fade-in   { animation: fadeIn   .3s  ease both; }
-.slide-inL { animation: slideInL .35s var(--ease) both; }
-.slide-inR { animation: slideInR .35s var(--ease) both; }
-.spin      { animation: spin 1s linear infinite; }
 .pulse     { animation: pulse 1.8s ease infinite; }
-.float     { animation: float 3s ease-in-out infinite; }
 
 /* ── Shimmer skeleton ────────────────────────────── */
-.skeleton {
-  background: linear-gradient(90deg, var(--border) 25%, var(--border2) 50%, var(--border) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-  border-radius: var(--r-sm);
-}

@@ -81,6 +81,8 @@ const NAV_ALL = [
 ];
 const BOTTOM = { true: ["team", "reports", "notices", "engine", "planner", "chat"], false: ["home", "study", "engine", "planner", "revise", "meeting", "report"] };
 
+// What belongs together stands together: today's work, learning, looking back.
+const GROUPS = [["home", "team", "reports", "notices", "study", "planner"], ["engine", "meeting", "revise", "chat"], ["tracker", "report", "insights", "history", "rank"]];
 /** Everyone sees only their own version: student or office, member or admin. */
 const navFor = (mode, admin) => NAV_ALL
   .filter((n) => (n.admin === undefined || n.admin === admin) && (!n.mode || n.mode === mode))
@@ -92,6 +94,7 @@ export default function Navbar({ timerState, onOpenHelp, org, onOrgChange }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [mode] = useMode(), admin = isOrgAdmin();
   const NAV = navFor(mode, admin);
+  const groups = GROUPS.map((ids) => ids.map((id) => NAV.find((n) => n.id === id)).filter(Boolean)).filter((g) => g.length);
   const { tl, running } = timerState;
 
   const goTo = useCallback((id) => { setPage(id); setDrawerOpen(false); }, [setPage]);
@@ -108,11 +111,9 @@ export default function Navbar({ timerState, onOpenHelp, org, onOrgChange }) {
 
       {/* Desktop links */}
       <div className="nav-links">
-        {NAV.map((item) => (
-          <button key={item.id} data-guide={item.id} className={`nav-btn${page===item.id?" active":""}`} onClick={() => goTo(item.id)} title={item.label} aria-label={item.label}>
-            <span className="nav-icon" aria-hidden="true"><Icon name={item.icon} /></span><span>{item.label}</span>
-          </button>
-        ))}
+        {groups.map((g) => <div className="nav-group" key={g[0].id}>{g.map((item) => (
+          <button key={item.id} data-guide={item.id} className={`nav-btn${page===item.id?" active":""}`} aria-current={page === item.id ? "page" : undefined} onClick={() => goTo(item.id)}><span>{item.label}</span></button>
+        ))}</div>)}
         <button className={`timer-pill${running?" running":""}`} onClick={() => goTo("study")} title="Timer">
           {fmtTime(tl)}
         </button>
@@ -131,9 +132,9 @@ export default function Navbar({ timerState, onOpenHelp, org, onOrgChange }) {
 
       {/* Mobile drawer */}
       <div className={`nav-drawer${drawerOpen?" open":""}`}>
-        {NAV.map((item) => (
-          <button key={item.id} className={`nav-btn${page===item.id?" active":""}`} onClick={() => goTo(item.id)}><span className="nav-icon" aria-hidden="true"><Icon name={item.icon} /></span><span>{item.label}</span></button>
-        ))}
+        {groups.map((g) => <div className="nav-group" key={g[0].id}>{g.map((item) => (
+          <button key={item.id} className={`nav-btn${page===item.id?" active":""}`} aria-current={page === item.id ? "page" : undefined} onClick={() => goTo(item.id)}><span>{item.label}</span></button>
+        ))}</div>)}
         <button className={`timer-pill${running?" running":""}`} onClick={() => goTo("study")}>{fmtTime(tl)}</button>
         <button className="nav-help-btn" onClick={() => { onOpenHelp?.(); setDrawerOpen(false); }} style={{ width:"100%", borderRadius:8, marginTop:".4rem" }}>
           ? How It Works
