@@ -1,5 +1,6 @@
-// MediaPipe Face Mesh: eyes open or closed, where the eyes look, how far the face is. Runs on this laptop, like the pose model.
+// MediaPipe Face Mesh: where the head points, eyes open or closed, where the eyes look, how far the face is. Runs on this laptop, like the pose model.
 // If it can't load, the tracker goes on without the eyes.
+import { headAngles } from "./head.js";
 import { loadScript } from "./mediapipe.js";
 
 const BASE = "https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/";
@@ -32,12 +33,13 @@ export function inferFace(canvas) {
 /**
  * open: height of the eye opening by its width. About 0.3 open, 0.1 closed.
  * side: where the iris stands between the corners of the eyes, 0 = left end of the picture, 1 = right end.
- * size: distance between the eyes in picture widths, so bigger = closer to the screen.
+ * size: distance between the eyes in picture widths, so bigger = closer to the screen. yaw, pitch: see head.js.
  */
 export function readFace(results, w = 640, h = 480) {
   const lm = results?.multiFaceLandmarks?.[0];
   if (!lm || lm.length < 478) return null;
   const d = (a, b) => Math.hypot((lm[a].x - lm[b].x) * w, (lm[a].y - lm[b].y) * h) || 1e-6;
+  const wide = (a, b) => Math.hypot(d(a, b), ((lm[a].z || 0) - (lm[b].z || 0)) * w);      // a turned eye is as wide as before
   const at = (iris, from, to) => { const u = (lm[to].x - lm[from].x) * w, v = (lm[to].y - lm[from].y) * h; return ((lm[iris].x - lm[from].x) * w * u + (lm[iris].y - lm[from].y) * h * v) / (u * u + v * v || 1e-6); };
-  return { open: (d(159, 145) / d(33, 133) + d(386, 374) / d(362, 263)) / 2, side: (at(468, 33, 133) + at(473, 362, 263)) / 2, size: d(33, 263) / w };
+  return { open: ((d(159, 145) + d(160, 144) + d(158, 153)) / wide(33, 133) + (d(386, 374) + d(385, 380) + d(387, 373)) / wide(362, 263)) / 6, side: (at(468, 33, 133) + at(473, 362, 263)) / 2, ...headAngles(lm, w, h) };
 }

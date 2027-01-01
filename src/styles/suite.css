@@ -442,4 +442,3 @@ button, [role=button], a { touch-action: manipulation; } button:not(:disabled):a
 .track-report { grid-column: 1 / -1; } .track-report h4 { margin: 1.3rem 0 .2rem; } .track-report .btn-o { margin-top: .8rem; }
 .track-report details { border-top: 1px solid var(--border); padding: .7rem 0; } .track-report summary { cursor: pointer; } .track-report summary small { color: var(--muted); margin-left: .6rem; font-size: .88rem; } .track-report .tr-sum { margin-top: .8rem; } .track-report details .tk-row:first-of-type { margin-top: .5rem; }
 
-.tk-ai { display: flex; gap: .6rem; align-items: flex-start; font-size: .9rem; line-height: 1.45; cursor: pointer; } .tk-ai input { margin-top: .2rem; width: 18px; height: 18px; flex: none; accent-color: var(--accent); }

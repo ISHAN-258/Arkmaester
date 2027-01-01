@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { GoogleGenAI } from "@google/genai";
-import { generate, MODELS } from "../gemini.js";
+import { generate, MODELS, THINK } from "../gemini.js";
 import { parseJson } from "../json.js";
 import { answerWithData } from "../mydata.js";
 
@@ -153,7 +153,7 @@ export function onlyNew(list, asked) {
   return out.slice(0, 10);
 }
 export async function moreQuestions(ai, { files, text, lang, asked }, budgetMs) {
-  const got = await ask(ai, [...files, ...(text ? [{ text: `Material (Markdown text of the chapter):\n${text}` }] : [])], morePrompt(lang, asked), MORE, budgetMs, "MEDIUM");
+  const got = await ask(ai, [...files, ...(text ? [{ text: `Material (Markdown text of the chapter):\n${text}` }] : [])], morePrompt(lang, asked), MORE, budgetMs);
   return { questions: onlyNew(cleanPractice(got).questions, asked) };
 }
 
@@ -184,12 +184,12 @@ export function cleanPractice(p) {
 }
 
 /** One request. If the answer stops in the middle, it is asked once more and the longer one is used. */
-const ask = async (ai, parts, prompt, schema, budgetMs, thinking = "LOW") => {
+const ask = async (ai, parts, prompt, schema, budgetMs, thinking = THINK) => {
   const end = Date.now() + budgetMs; let best = null, failed = null;
   for (let i = 0; i < 2 && (i === 0 || end - Date.now() > 15_000); i++) {
     const info = {};
     try {
-      const r = await once(ai, parts, prompt, schema, end - Date.now(), i ? "LOW" : thinking, i ? 0.6 : 0.3), data = parseJson(r.text, info);
+      const r = await once(ai, parts, prompt, schema, end - Date.now(), thinking, i ? 0.6 : 0.3), data = parseJson(r.text, info);
       if (!best || r.text.length > best.size) best = { data, size: r.text.length };
       if (!info.cut) break;
       console.warn("[arkmaester] study answer cut:", r.reason, r.text.length);
@@ -207,7 +207,7 @@ const once = (ai, parts, prompt, schema, budgetMs, thinking, temperature) => gen
 /** Notes for each part and the practice questions, all at the same time. Whatever succeeds is returned. */
 export async function studyMaterial(ai, { files, text, lang }, budgetMs) {
   const chunks = text ? splitText(text) : [""], doc = (t) => (t ? [{ text: `Material (Markdown text of the chapter):\n${t}` }] : []);
-  const jobs = chunks.map((t, i) => ask(ai, [...(i === 0 ? files : []), ...doc(t)], notesPrompt(lang, { part: i + 1, parts: chunks.length, heads: headings(t) }), NOTES, budgetMs, "MEDIUM"));
+  const jobs = chunks.map((t, i) => ask(ai, [...(i === 0 ? files : []), ...doc(t)], notesPrompt(lang, { part: i + 1, parts: chunks.length, heads: headings(t) }), NOTES, budgetMs));
   jobs.push(ask(ai, [...files, ...doc(text.slice(0, 70_000))], practicePrompt(lang), PRACTICE, budgetMs));
   const done = await Promise.allSettled(jobs), practice = done.pop();
   const notes = done.filter((d) => d.status === "fulfilled").map((d) => d.value), sections = joinNotes(notes);
@@ -235,7 +235,7 @@ router.get("/status", async (_req, res) => {
     const lookup = async () => {
       const t = Date.now(), demo = { subjects: [{ id: 1, name: "DBMS" }], tasks: [{ id: 1, text: "Zebra worksheet", priority: "high", subjId: 1 }] };
       try {
-        const r = await answerWithData((p) => generate(ai, p, { waits: [1000], budgetMs: 20_000 }), { contents: [{ role: "user", parts: [{ text: "Which tasks do I have open? Look them up." }] }], config: { maxOutputTokens: 1000, thinkingConfig: { thinkingLevel: "LOW" } } }, { _id: "demo" }, async () => demo);
+        const r = await answerWithData((p) => generate(ai, p, { waits: [1000], budgetMs: 20_000 }), { contents: [{ role: "user", parts: [{ text: "Which tasks do I have open? Look them up." }] }], config: { maxOutputTokens: 1000, thinkingConfig: { thinkingLevel: THINK } } }, { _id: "demo" }, async () => demo);
         return `${r.seen.includes("tasks") && /zebra/i.test(r.text) ? "ok" : "wrong answer"} ${Date.now() - t} ms`;
       } catch (e) { return `${e?.status || e?.name || "error"}`; }
     };

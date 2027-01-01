@@ -81,26 +81,28 @@ export function inferPose(canvasEl) {
 }
 
 // ── Reading the pose ──────────────────────────────────────────────────────
-const NOSE = 0, L_EAR = 7, R_EAR = 8, L_SHOULDER = 11, R_SHOULDER = 12;
+const NOSE = 0, L_EYE = 2, R_EYE = 5, L_EAR = 7, R_EAR = 8, L_SHOULDER = 11, R_SHOULDER = 12;
 const vis = (p) => p?.visibility ?? 1;
 
 /**
  * found: a face is there. Shoulders are often half hidden by the desk edge or a shawl, so they do not decide that.
- * ratio: how high the head is above the shoulders, in shoulder widths; null when the shoulders can't be trusted.
+ * ratio: how high the eyes are above the shoulders, in shoulder widths; null when the shoulders can't be trusted.
+ * tilt:  how much one shoulder hangs lower, in degrees.
  * nod:   how far the nose is below the ears, in half head widths; null when the head is turned away. Down is more.
  * yaw:   0 = nose midway between the ears, about 1 = head turned far to one side. The sign is the side.
  */
 export function readPose(results) {
   const lm = results?.poseLandmarks;
-  const none = { found: false, ratio: null, yaw: 0, nod: null, landmarks: undefined };
+  const none = { found: false, ratio: null, tilt: null, yaw: 0, nod: null, landmarks: undefined };
   if (!lm || lm.length < 17 || vis(lm[NOSE]) < 0.5) return none;
   const nose = lm[NOSE], le = lm[L_EAR], re = lm[R_EAR], ls = lm[L_SHOULDER], rs = lm[R_SHOULDER];
   const half = Math.max(0.02, Math.abs(le.x - re.x) / 2);
   const yaw = Math.max(-2, Math.min(2, (nose.x - (le.x + re.x) / 2) / half));
   const nod = Math.abs(yaw) > 0.9 ? null : ((nose.y - (le.y + re.y) / 2) * 0.75) / half;   // the picture is 4:3
   const width = Math.abs(ls.x - rs.x);
-  const ratio = vis(ls) < 0.25 || vis(rs) < 0.25 || width < 0.04 ? null : ((ls.y + rs.y) / 2 - nose.y) / width;
-  return { found: true, ratio, yaw, nod, landmarks: lm };
+  const ratio = vis(ls) < 0.25 || vis(rs) < 0.25 || width < 0.04 ? null : ((ls.y + rs.y) / 2 - (lm[L_EYE].y + lm[R_EYE].y) / 2) / width;
+  const tilt = ratio === null ? null : (Math.atan2((ls.y - rs.y) * 0.75, width) * 180) / Math.PI;
+  return { found: true, ratio, tilt, yaw, nod, landmarks: lm };
 }
 
 /** Loads a file of MediaPipe once. hash: refuse the file if the CDN ever serves a different one. */

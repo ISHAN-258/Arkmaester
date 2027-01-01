@@ -11,10 +11,10 @@ export class FocusJudge {
   mute(kind) { this.muted.add(kind); delete this.since[kind]; }
 
   /** @returns {{ issue: string|null, say: string|null }} issue: what is true now. say: what to announce now. */
-  update({ found, posture, focus, open }, now = Date.now()) {
+  update({ found, posture, focus, asleep }, now = Date.now()) {
     if (now - this.last > GAP_MS) this.since = {};
     this.last = now;
-    const signs = { away: !found, posture: posture != null && posture < 65, focus: focus != null && focus < 50, sleepy: !!found && open != null && open < 45 };
+    const signs = { away: !found, posture: posture != null && posture < 65, focus: focus != null && focus < 50, sleepy: !!found && !!asleep };
     for (const k of ORDER) { if (!signs[k] || this.muted.has(k)) delete this.since[k]; else this.since[k] ??= now; }
     const issue = ORDER.find((k) => this.since[k] !== undefined && now - this.since[k] >= HOLD_MS[k]) ?? null;
     if (!issue || now - (this.said[issue] ?? -Infinity) < REPEAT_MS) return { issue, say: null };

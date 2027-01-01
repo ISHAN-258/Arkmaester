@@ -76,7 +76,7 @@ Planner → **Tap to speak**: the browser turns speech into text and `POST /api/
 
 ### Focus tracker
 
-MediaPipe BlazePose (posture, head) and Face Mesh (eyes) run in the browser, once a second. `src/utils/pieces.js` turns that into pieces of 10 seconds with a first judgement. After 2 minutes, then every 5, pieces with something unclear go to `POST /api/track/check` as rows of numbers, never pictures. The AI gives one word per piece (work, desk, off, sleepy, away) and its word replaces the first judgement in the score, the report and the distractions. `server/ask.js` tries Groq, Cloudflare and OpenRouter (when their keys are set), then Gemini. `GET /api/track/status` shows who answered and how many made-up rows were judged right.
+MediaPipe BlazePose (shoulders) and Face Mesh (head, eyes) run in the browser, once a second. Nothing is sent to an AI. `src/utils/head.js` gets the direction of the head in degrees from 14 points (forehead, chin, cheeks, temples, eye corners, mouth). `src/utils/sitter.js` learns how the person sits and compares every look with that: gaze = head plus iris, slouching with the nod taken out, closed eyes, leaning in. `src/utils/pieces.js` gives every 10 seconds one word (work, desk, off, sleepy, away) and reads it with its neighbours.
 
 ### Who it is for
 

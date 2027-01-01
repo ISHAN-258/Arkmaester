@@ -4,7 +4,6 @@ import dataRoutes from "./routes/data.js";
 import chatRoutes from "./routes/chat.js";
 import planRoutes from "./routes/plan.js";
 import roundRoutes from "./routes/round.js";
-import trackRoutes from "./routes/track.js";
 import studyRoutes from "./routes/study.js";
 import authRoutes from "./routes/auth.js";
 import orgRoutes from "./routes/org.js";
@@ -37,7 +36,6 @@ export function createApp() {
   app.use("/api/study", limit("study", 12, 10 * MIN, { who, message: slow }), limit("study-day", 60, 1440 * MIN, { who, message: "Daily limit for Study AI reached. Come back tomorrow." }));
   app.use("/api/chat", limit("chat", 30, 10 * MIN, { who, message: slow }), limit("chat-day", 250, 1440 * MIN, { who, message: "Daily chat limit reached. Come back tomorrow." }));
   app.use("/api/plan", limit("plan", 20, 10 * MIN, { who, message: slow }), limit("plan-day", 120, 1440 * MIN, { who, message: "Daily voice planner limit reached. Come back tomorrow." }));
-  app.use("/api/track", limit("track", 8, 10 * MIN, { who, message: slow }), limit("track-day", 80, 1440 * MIN, { who, message: "Daily limit of AI checks reached." }));
   app.use("/api", limit("api", 4000, 5 * MIN, { shared: false }));
 
   // Study engine uploads (PDF / page photos / audio) need a bigger body than the rest
@@ -110,7 +108,6 @@ export function createApp() {
 
   app.use("/api/chat", chatRoutes);
   app.use("/api/plan", planRoutes);
-  app.use("/api/track", trackRoutes);
   app.use("/api/study/round", roundRoutes);
   app.use("/api/study", studyRoutes);
 

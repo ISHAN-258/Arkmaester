@@ -4,6 +4,8 @@
 const PRIMARY = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const BACKUPS = (process.env.GEMINI_FALLBACK_MODELS || "gemini-3.1-flash-lite,gemini-3.6-flash,gemini-3.5-flash")
   .split(",").map((s) => s.trim()).filter(Boolean);
+// How long the model may think before it answers notes, questions and chat. Thinking is paid like answer text. LOW or MEDIUM brings it back.
+export const THINK = (process.env.GEMINI_THINKING || "MINIMAL").trim().toUpperCase();
 export const MODELS = [...new Set([PRIMARY, ...BACKUPS])];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

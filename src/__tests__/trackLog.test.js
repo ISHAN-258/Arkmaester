@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { Stretches, howLong, trackWeek } from "../utils/trackLog.js";
 import { partOf } from "../hooks/useTimer.js";
 
-const T = 1_800_000_000_000, fine = { found: true, posture: 98, focus: 95, nod: 0 };
+const T = 1_800_000_000_000, fine = { found: true, posture: 98, focus: 95 };
 const run = (s, from, secs, m) => { for (let i = 0; i < secs; i++) s.update({ ...fine, ...m }, from + i * 1000); return from + secs * 1000; };
 describe("the record of the tracker", () => {
   it("writes down what lasted, with time and length", () => {
     const s = new Stretches(); let t = run(s, T, 10, {}); const slouch = t;
-    t = run(s, t, 9, { posture: 50 }); t = run(s, t, 5, {}); t = run(s, t, 6, { nod: 0.8, posture: 60 }); t = run(s, t, 5, {}); t = run(s, t, 7, { nod: -0.7 }); run(s, t, 5, {});
+    t = run(s, t, 9, { posture: 50 }); t = run(s, t, 5, {}); t = run(s, t, 6, { down: true, posture: 60 }); t = run(s, t, 5, {}); t = run(s, t, 7, { up: true }); run(s, t, 5, {});
     expect(s.list().map((e) => [e.k, e.secs])).toEqual([["up", 6], ["down", 5], ["posture", 8]]);
     expect(s.list().at(-1).ts).toBe(slouch);
     const e = s.entry(T); expect(e.secs).toBe(46); expect(e.posture).toBeGreaterThan(80); expect(e.events).toHaveLength(3);

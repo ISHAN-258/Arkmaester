@@ -588,10 +588,7 @@ const exact = {
   "Done": "हो गया", "Clear and say again": "मिटाओ और फिर बोलो", "Remove this task": "यह काम हटाओ",
   "Notices slouching, looking away, closed eyes, and the head going up or down. Video stays on this laptop.": "झुककर बैठना, इधर-उधर देखना, आँखें बंद होना और सिर ऊपर-नीचे होना नोट करता है। वीडियो इसी लैपटॉप पर रहता है।",
   "Focused so far": "अब तक ध्यान", "focused": "ध्यान", "Right now": "अभी", "Eyes": "आँखें", "Open": "खुली", "Closed": "बंद", "To the side": "बगल में", "Eyes closed": "आँखें बंद",
-  "Measured on this laptop, every 10 seconds.": "हर 10 सेकंड में इसी लैपटॉप पर नापा जाता है।", "Nothing was unclear, so the AI was not asked.": "कुछ भी उलझा हुआ नहीं था, इसलिए AI से नहीं पूछा।", "The AI could not answer. What this laptop measured counts.": "AI जवाब नहीं दे पाया। लैपटॉप ने जो नापा वही गिना जाएगा।",
-  "Counted every 10 seconds. The AI goes over it after 2 minutes, then every 5.": "हर 10 सेकंड में गिना जाता है। AI 2 मिनट बाद जाँचता है, फिर हर 5 मिनट में।",
-  "Let the AI check it. It gets numbers such as “head turned” or “eyes open”, never a picture.": "AI को जाँचने दो। उसे बस नंबर मिलते हैं, जैसे “सिर घूमा” या “आँखें खुली”, तस्वीर कभी नहीं।",
-  "The AI went over the numbers, and its answer counts more than the first guess of the laptop.": "AI ने नंबर जाँचे हैं, और उसका जवाब लैपटॉप के पहले अंदाज़े से ज़्यादा गिना जाता है।",
+  "Measured on this laptop, every 10 seconds.": "हर 10 सेकंड में इसी लैपटॉप पर नापा जाता है।",
   "Your eyes have been closed for a while. Take a short break or stretch.": "काफ़ी देर से आँखें बंद हैं। छोटा ब्रेक लो या थोड़ा हिल-डुल लो।",
   "On the home page now": "अभी होम पेज पर", "Yes, delete it": "हाँ, हटाओ", "Keep it": "रहने दो", "It can't be brought back.": "यह वापस नहीं आएगा।",
   "What was noticed": "क्या दिखा", "Last session": "पिछला सेशन", "Head down": "सिर नीचे", "Head up": "सिर ऊपर", "Start timer": "टाइमर शुरू करो", "Stop camera": "कैमरा बंद करो", "Track my posture too": "बैठने का तरीका भी देखो",
@@ -903,7 +900,6 @@ const exact = {
 
 // Sentences with a number or a name in them
 const patterns = [
-    [/^Checked by AI until (.+)$/, "$1 तक AI ने जाँचा"],
     [/^A round is going on: (\d+) min so far\. It is added here when it ends or when you stop it\.$/, "एक राउंड चल रहा है: अब तक $1 मिनट। खत्म होने या रोकने पर यहाँ जुड़ेगा।"],
     [/^Timer running, ([\d:]+) left\. You can open other pages; the camera goes on\.$/, "टाइमर चल रहा है, $1 बाकी। दूसरे पेज खोल सकते हो, कैमरा चलता रहेगा।"],
     [/^Listening for your notes, ([\d:]+)$/, "नोट्स के लिए सुन रहा है, $1"],

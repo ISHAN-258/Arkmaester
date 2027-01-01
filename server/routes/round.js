@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { GoogleGenAI } from "@google/genai";
-import { generate } from "../gemini.js";
+import { generate, THINK } from "../gemini.js";
 import { parseJson } from "../json.js";
 
 // Spoken notes of a focus round, in two separate steps:
@@ -51,11 +51,11 @@ export function cleanWords(raw) {
 }
 
 export async function hear(ai, { mime, data }, opts = { budgetMs: 50_000 }) {
-  const r = await generate(ai, { stream: true, contents: [{ role: "user", parts: [{ inlineData: { mimeType: mime, data } }, { text: HEAR }] }], config: { temperature: 0, thinkingConfig: { thinkingLevel: "LOW" }, maxOutputTokens: 12_000 } }, opts);
+  const r = await generate(ai, { stream: true, contents: [{ role: "user", parts: [{ inlineData: { mimeType: mime, data } }, { text: HEAR }] }], config: { temperature: 0, thinkingConfig: { thinkingLevel: THINK }, maxOutputTokens: 12_000 } }, opts);
   return cleanWords(r.text);
 }
 export async function arrange(ai, { words, lang, subject, mins }, opts = { budgetMs: 50_000 }) {
-  const r = await generate(ai, { stream: true, contents: [{ role: "user", parts: [{ text: `What the student said:\n${words}` }, { text: arrangePrompt(lang, subject, mins) }] }], config: { responseMimeType: "application/json", responseSchema: NOTES, temperature: 0.2, thinkingConfig: { thinkingLevel: "LOW" }, maxOutputTokens: 16_000 } }, opts);
+  const r = await generate(ai, { stream: true, contents: [{ role: "user", parts: [{ text: `What the student said:\n${words}` }, { text: arrangePrompt(lang, subject, mins) }] }], config: { responseMimeType: "application/json", responseSchema: NOTES, temperature: 0.2, thinkingConfig: { thinkingLevel: THINK }, maxOutputTokens: 16_000 } }, opts);
   return cleanRound(parseJson(r.text));
 }
 

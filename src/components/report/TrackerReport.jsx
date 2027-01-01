@@ -21,10 +21,9 @@ export default function TrackerReport({ tracks }) {
           {w.week.slice(0, 10).map((t, i) => (
             <details key={t.id} open={i === 0}>
               <summary><b>{new Date(t.ts).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}, {at(t.ts)}</b><small>{howLong(t.secs)}{t.kept != null ? `, focused ${t.kept}%` : ""}{t.posture != null ? `, posture ${t.posture}%` : ""}</small></summary>
-              {t.events.length ? t.events.slice(0, 40).map((e, j) => <div key={j} className="tk-row"><span>{KINDS[e.k]}{e.ai ? " (AI)" : ""}</span><b>{at(e.ts)}, {howLong(e.secs)}</b></div>) : <p className="suite-muted">You sat well the whole time.</p>}
+              {t.events.length ? t.events.slice(0, 40).map((e, j) => <div key={j} className="tk-row"><span>{KINDS[e.k]}</span><b>{at(e.ts)}, {howLong(e.secs)}</b></div>) : <p className="suite-muted">You sat well the whole time.</p>}
             </details>
           ))}
-          {w.week.some((t) => t.checked) && <p className="suite-muted">The AI went over the numbers, and its answer counts more than the first guess of the laptop.</p>}
           <p className="suite-muted">Head down can also mean that you were reading a book, so it does not count as a distraction.</p>
         </>
       )}

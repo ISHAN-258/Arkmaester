@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { GoogleGenAI } from "@google/genai";
-import { generate } from "../gemini.js";
+import { generate, THINK } from "../gemini.js";
 import { connectDb } from "../db.js";
 import { currentUser } from "../auth.js";
 import { answerWithData, istDay } from "../mydata.js";
@@ -84,7 +84,7 @@ router.post("/", async (req, res, next) => {
     const ai = new GoogleGenAI({ apiKey });
     const today = `Today is ${istDay()} (${new Date().toLocaleDateString("en-US", { weekday: "long", timeZone: "Asia/Kolkata" })}) in India.`;
     const end = Date.now() + 50_000, gen = (p) => generate(ai, p, { budgetMs: Math.max(5000, end - Date.now()) });
-    const config = { systemInstruction: `${GUARD}\n\n${today}`, maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: "LOW" } };
+    const config = { systemInstruction: `${GUARD}\n\n${today}`, maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: THINK } };
 
     // Logged in: it may look up this person's own saved data, reading only (see mydata.js)
     const user = await connectDb().then(() => currentUser(req)).catch(() => null);

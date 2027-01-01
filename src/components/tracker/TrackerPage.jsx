@@ -4,7 +4,6 @@ import { useApp } from "../../context/AppContext.jsx";
 import { usePhoneGuard } from "../../hooks/usePhoneGuard.js";
 import { auto, live as askLaptop, usePhoneSide } from "../../hooks/useLive.js";
 import { SAY } from "../../hooks/usePoseDetection.js";
-import { aiCheck } from "../../utils/trackAi.js";
 import { KINDS, howLong } from "../../utils/trackLog.js";
 import { isHandheld } from "../../utils/device.js";
 import { fmtTime } from "../../utils/helpers.js";
@@ -66,8 +65,7 @@ function PhoneDown({ timer }) {
 
 function Tracker({ phone, cam, timer }) {
   const { setPage } = useApp();
-  const { view, active, start, stop, relearn, wrong, met, alert, log, elapsed, state, status, err, ai } = cam;
-  const [check, setCheck] = useState(aiCheck.on);
+  const { view, active, start, stop, relearn, wrong, met, alert, log, elapsed, state, status, err } = cam;
   const on = state === "on", focusing = timer.running && timer.mode === "focus";
 
   return (
@@ -100,7 +98,7 @@ function Tracker({ phone, cam, timer }) {
           {alert && <div className="tk-alert" role="alert"><b>{SAY[alert.kind]}</b><button className="btn-o" onClick={wrong}>That's wrong</button></div>}
 
           <Metric label="Focused so far" value={met.kept} show={on} />
-          <p className="suite-muted" role="status" style={{ marginTop: "-.5rem" }}>{!check ? "Measured on this laptop, every 10 seconds." : ai.state === "done" ? `Checked by AI until ${new Date(ai.at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}` : ai.state === "clear" ? "Nothing was unclear, so the AI was not asked." : ai.state === "failed" ? "The AI could not answer. What this laptop measured counts." : "Counted every 10 seconds. The AI goes over it after 2 minutes, then every 5."}</p>
+          <p className="suite-muted" style={{ marginTop: "-.5rem" }}>Measured on this laptop, every 10 seconds.</p>
           <div className="ml">Right now</div>
           <Metric label="Posture" value={met.posture} show={on} />
           <Metric label="Facing the screen" value={met.focus} show={on} />
@@ -110,10 +108,9 @@ function Tracker({ phone, cam, timer }) {
           <div>
             <div className="ml" style={{ marginBottom: ".4rem" }}>{active || !log.length ? "What was noticed" : "Last session"}</div>
             {log.length === 0 ? <p className="log-empty">{active ? "Nothing so far. Anything that lasts more than 4 seconds is written here." : "Start the camera and it is written here with the time."}</p>
-              : <div className="alog">{log.map((e) => <div key={`${e.k}${e.ts}`} className="tk-row"><span>{KINDS[e.k]}{e.now ? " (now)" : e.ai ? " (AI)" : ""}</span><b>{new Date(e.ts).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", second: "2-digit" })}, {howLong(e.secs)}</b></div>)}</div>}
+              : <div className="alog">{log.map((e) => <div key={`${e.k}${e.ts}`} className="tk-row"><span>{KINDS[e.k]}{e.now ? " (now)" : ""}</span><b>{new Date(e.ts).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", second: "2-digit" })}, {howLong(e.secs)}</b></div>)}</div>}
             {log.length > 0 && <button className="link" style={{ marginTop: ".6rem" }} onClick={() => setPage("report")}>See it in the report</button>}
           </div>
-          <label className="tk-ai"><input type="checkbox" checked={check} onChange={(e) => { aiCheck.set(e.target.checked); setCheck(e.target.checked); }} /><span>Let the AI check it. It gets numbers such as “head turned” or “eyes open”, never a picture.</span></label>
           <p className="suite-muted">The camera can be mistaken. Press “That's wrong” and it stops saying it for this session, and it won't count in your report.</p>
         </div>
       </div>
