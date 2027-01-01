@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 
 const calls = [];
-vi.mock("../utils/auth.js", () => ({ authFetch: async (url, o) => { calls.push(`${o?.method || "GET"} ${url}`); const reviews = url === "/reviews" ? [{ id: "a1", name: "Asha", role: "", text: "Helps me plan", rating: 4, kind: "review" }] : []; return { ok: true, json: async () => ({ reviews }) }; } }));
+vi.mock("../utils/auth.js", () => ({ authFetch: async (url, o) => { calls.push(`${o?.method || "GET"} ${url}`); const reviews = url === "/reviews" ? [{ id: "a1", name: "Asha", role: "", text: "Helps me plan", rating: 4, kind: "review" }] : []; return { ok: url !== "/usage", json: async () => ({ reviews }) }; } }));
 const { default: ReviewAdmin } = await import("../components/auth/ReviewAdmin.jsx");
 
 it("an approved review can be deleted, after asking once", async () => {
