@@ -12,11 +12,12 @@ import { answerWithData } from "../mydata.js";
 
 const router = Router();
 const OK = /^gemini-[a-z0-9.-]{3,40}$/;
-function counting(real, model, log) {
+function counting(real, model, log, think) {
+  const low = (p) => (think && p.config?.thinkingConfig ? { ...p, config: { ...p.config, thinkingConfig: { thinkingLevel: think } } } : p);
   const note = (u, t) => u && log.push({ in: u.promptTokenCount || 0, audio: u.promptTokensDetails?.find((d) => d.modality === "AUDIO")?.tokenCount || 0, image: u.promptTokensDetails?.find((d) => d.modality === "IMAGE")?.tokenCount || 0, tool: u.toolUsePromptTokenCount || 0, cached: u.cachedContentTokenCount || 0, think: u.thoughtsTokenCount || 0, out: u.candidatesTokenCount || 0, ms: Date.now() - t });
   return { models: {
-    generateContent: async (p) => { const t = Date.now(), r = await real.models.generateContent({ ...p, model }); note(r.usageMetadata, t); return r; },
-    generateContentStream: async function (p) { const t = Date.now(), s = await real.models.generateContentStream({ ...p, model }); return (async function* () { let u; for await (const c of s) { u = c.usageMetadata || u; yield c; } note(u, t); })(); },
+    generateContent: async (p) => { const t = Date.now(), r = await real.models.generateContent({ ...low(p), model }); note(r.usageMetadata, t); return r; },
+    generateContentStream: async function (p) { const t = Date.now(), s = await real.models.generateContentStream({ ...low(p), model }); return (async function* () { let u; for await (const c of s) { u = c.usageMetadata || u; yield c; } note(u, t); })(); },
   } };
 }
 const text = (t) => [{ role: "user", parts: [{ text: t }] }];
@@ -40,7 +41,7 @@ router.post("/:what", async (req, res) => {
   const run = RUN[req.params.what], model = String(req.body?.model || ""), log = [], t = Date.now();
   if (!run || !OK.test(model)) return res.status(400).json({ error: "bad" });
   if (await hit("tok-probe", "all", 260, 864e5)) return res.status(429).json({ error: "enough" });
-  try { const made = await run(counting(new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }), model, log), req.body); res.json({ what: req.params.what, model, made: typeof made === "object" ? made?.text ? made.text.length : made?.sections ? made : Array.isArray(made) ? made.length : null : made, calls: log, ms: Date.now() - t }); }
+  try { const made = await run(counting(new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }), model, log, ["MINIMAL", "LOW"].includes(req.body.think) ? req.body.think : ""), req.body); res.json({ what: req.params.what, model, made: typeof made === "object" ? made?.text ? made.text.length : made?.sections ? made : Array.isArray(made) ? made.length : null : made, calls: log, ms: Date.now() - t }); }
   catch (e) { res.json({ what: req.params.what, model, failed: e.status || e.name, why: String(e.message).slice(0, 120), calls: log, ms: Date.now() - t }); }
 });
 export default router;

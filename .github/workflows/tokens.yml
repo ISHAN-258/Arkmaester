@@ -5,6 +5,7 @@ on:
     inputs:
       models: { default: "gemini-3.5-flash-lite gemini-3.1-flash-lite gemini-2.5-flash-lite gemini-3.8-flash gemini-4-hydrogen" }
       only: { default: "" }
+      think: { default: "" }
       pause: { default: "7" }
 permissions: {}
 jobs:
@@ -14,7 +15,7 @@ jobs:
     steps:
       - run: sudo apt-get install -y -qq espeak-ng ffmpeg imagemagick fonts-dejavu >/dev/null
       - shell: python
-        env: { MODELS: "${{ inputs.models }}", ONLY: "${{ inputs.only }}", PAUSE: "${{ inputs.pause }}" }
+        env: { MODELS: "${{ inputs.models }}", ONLY: "${{ inputs.only }}", THINK: "${{ inputs.think }}", PAUSE: "${{ inputs.pause }}" }
         run: |
           import os, re, json, time, base64, subprocess as sp, urllib.request as u, urllib.error
           B = "https://raw.githubusercontent.com/progit/progit2/main/book/03-git-branching/sections/"
@@ -43,7 +44,7 @@ jobs:
           for m in os.environ["MODELS"].split():
             for w, b in body.items():
               if os.environ["ONLY"] and w not in os.environ["ONLY"].split(): continue
-              try: r = u.urlopen(u.Request(api + w, json.dumps({**b, "model": m}).encode(), H), timeout=125).read().decode()
+              try: r = u.urlopen(u.Request(api + w, json.dumps({**b, "model": m, "think": os.environ["THINK"]}).encode(), H), timeout=125).read().decode()
               except urllib.error.HTTPError as e: r = f"HTTP {e.code} {e.read()[:200]}"
               except Exception as e: r = repr(e)
               print("RUN", m, w, r, flush=True); time.sleep(float(os.environ["PAUSE"]) * (3 if w in ("study", "chat") else 1))
