@@ -1,0 +1,31 @@
+# Do notes, questions and chat still come out right on the live site? Started by hand. One short made-up chapter.
+name: study
+on: workflow_dispatch
+permissions: {}
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - shell: bash
+        run: |
+          U=https://arkmaester.vercel.app; H=(-H 'Content-Type: application/json' -H "Origin: $U")
+          curl -s -m 60 $U/api/study/status | tee s.txt; echo
+          cat > c.txt <<'T'
+          # Normalization
+          Normalization arranges the columns of a relation so that each fact is stored once. A relation with repeated facts has update, insertion and deletion anomalies.
+          ## First normal form
+          A relation is in 1NF when every attribute holds one atomic value. A phone column with "98765, 91234" breaks 1NF.
+          ## Second normal form
+          A relation is in 2NF when it is in 1NF and no non-prime attribute depends on a part of a candidate key. In ENROL(student_id, course_id, course_name, marks) the key is (student_id, course_id). course_name depends on course_id alone, so it is a partial dependency. Split it into ENROL(student_id, course_id, marks) and COURSE(course_id, course_name).
+          ## Third normal form
+          A relation is in 3NF when it is in 2NF and no non-prime attribute depends on another non-prime attribute. In STUDENT(student_id, dept_id, hod) the chain student_id -> dept_id -> hod is a transitive dependency.
+          ## BCNF
+          A relation is in BCNF when for every non-trivial dependency X -> Y, X is a superkey. Every BCNF relation is in 3NF, but not every 3NF relation is in BCNF. Example: R(A,B,C) with AB -> C and C -> B is in 3NF, not in BCNF. A BCNF split is always lossless but may lose dependencies.
+          ## Closure
+          The closure of X is the set of all attributes that X determines. For R(A,B,C,D) with A -> B, B -> C, C -> D: A+ = {A,B,C,D}, so A is a candidate key.
+          T
+          jq -n --rawfile t c.txt '{kind:"material",mode:"student",lang:"en",text:$t}' > b.json
+          curl -s -m 110 -w '\nTIME %{time_total} CODE %{http_code}\n' "${H[@]}" -d @b.json $U/api/study > n.txt; tail -1 n.txt; head -n -1 n.txt > n.json; head -c 9000 n.json; echo
+          curl -s -m 60 -w ' TIME %{time_total} CODE %{http_code}\n' "${H[@]}" -d '{"messages":[{"role":"user","content":"R(A,B,C,D), A->B, C->D. What is the candidate key? Is it in 2NF? Answer in 3 lines."}]}' $U/api/chat
+          grep -q '"lookup":"ok' s.txt && grep -q 'superkey\|super key' n.json
