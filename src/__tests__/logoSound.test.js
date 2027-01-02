@@ -5,7 +5,7 @@ const fake = () => { const starts = []; const p = () => ({ value: 0, setValueAtT
 describe("logo sound", () => {
   it("plays each note at its moment, and leaves out the ones that are over", () => {
     const a = fake(); schedule(a); expect(new Set(a.starts)).toEqual(new Set(NOTES.map((n) => 5 + n[0])));
-    const b = fake(); schedule(b, 1); expect(b.starts).toHaveLength(4 * 3); expect(Math.min(...b.starts)).toBeCloseTo(5.345);
+    const b = fake(); schedule(b, 1); expect(b.starts).toHaveLength(3 * 3); expect(Math.min(...b.starts)).toBeCloseTo(5.62);
   });
   it("is silent when switched off or when the browser has no sound", () => {
     let made = 0; window.AudioContext = class { constructor() { made++; } };

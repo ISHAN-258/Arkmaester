@@ -1,16 +1,15 @@
 // The sound of the logo: soft wooden notes, one for each time something touches the ground in the animation.
-// The times belong to the movement in styles/desk.css (aDrop, mUp, aLean); change both together.
+// The times belong to the movement in styles/desk.css (mRise, aLand, lineDraw); change both together.
 // at (seconds), note (Hz), loudness, how long it rings
 export const NOTES = [
-  [0.275, 196.0, 0.85, 0.45],    // A lands            G3
-  [0.68,  293.66, 0.45, 0.35],   // M touches, rolling D4
-  [1.345, 392.0, 0.7, 0.5],      // M bumps the A      G4
-  [1.905, 493.88, 0.5, 0.9],     // M's happy landing, the name is there: B4 + D5 + G5
-  [1.935, 587.33, 0.45, 1.0],
-  [1.97,  783.99, 0.32, 1.1],
+  [0.5,   196.0, 0.6, 0.45],     // M is up            G3
+  [0.845, 293.66, 0.85, 0.5],    // A lands on it      D4
+  [1.62,  493.88, 0.5, 0.9],     // the line is there, the name comes: B4 + D5 + G5
+  [1.65,  587.33, 0.45, 1.0],
+  [1.685, 783.99, 0.32, 1.1],
 ];
-// the bump turns the page inside the A (aPage): a soft brush of paper
-export const PAGE = [1.45, 0.17];
+// the line is drawn: a soft stroke of a pen on paper
+export const PAGE = [1.12, 0.48];
 const KEY = "ark:logo-sound";
 export const logoSoundOn = () => { try { return localStorage.getItem(KEY) !== "off"; } catch { return false; } };
 export const setLogoSound = (on) => { try { localStorage.setItem(KEY, on ? "on" : "off"); } catch { /* private window */ } };
