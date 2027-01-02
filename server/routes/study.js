@@ -281,7 +281,7 @@ router.post("/", async (req, res, next) => {
     if (kind === "material" && pagesOf(files, text) > FREE.pages) return res.status(413).json({ error: `Up to ${FREE.pages} pages at once. Split the PDF and make notes of one part at a time.` });
 
     // The free plan: so many a day. A try that fails is given back below.
-    const [name, most, full] = want === "questions" ? ["more", FREE.more, `You got more questions ${FREE.more} times today. More tomorrow. Until then, practise the old ones in Revise.`] : ["notes", FREE.notes, `You made ${FREE.notes} sets of notes today, that is the free limit. You can make new ones after midnight.`];
+    const [name, most, full] = want === "questions" ? ["more", FREE.more, `You got more questions ${FREE.more} times today. More tomorrow. Until then, practise the old ones in Flashcards.`] : ["notes", FREE.notes, `You made ${FREE.notes} sets of notes today, that is the free limit. You can make new ones after midnight.`];
     const key = await whose(req), left = await daily.take(name, key, most);
     if (left < 0) return res.status(429).json({ error: full, left: 0, limit: true });
     taken = [name, key];

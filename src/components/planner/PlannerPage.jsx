@@ -3,6 +3,7 @@ import { useState, useMemo, useCallback, useRef } from "react";
 import { useApp } from "../../context/AppContext.jsx";
 import { useVoicePlanner } from "../../hooks/useVoicePlanner.js";
 import { sortTasksSmart } from "../../utils/planner.js";
+import Ruler from "../common/Ruler.jsx";
 import ExamCard from "./ExamCard.jsx";
 import { todayStr } from "../../utils/helpers.js";
 import Views from "../common/Views.jsx";
@@ -17,20 +18,11 @@ const PRIORITY_COLORS = { high:"var(--red)", medium:"var(--amber)", low:"var(--c
 export default function PlannerPage() {
   return (
     <div className="page planner">
-      <div className="page-header">
-        <h2 className="page-title">Planner</h2>
-        <p className="page-sub">Say or type what you have to do. It is sorted for you.</p>
-      </div>
-      <Views tabs={[["tasks", "Tasks"], ["exam", "Exam"], ["day", "Day plan"], ["subjects", "Subjects"]]} className="plan-layout">
-        <div className="plan-side">
-          <div data-in="exam"><ExamCard /></div>
-          <div data-in="subjects"><SubjectTracker /></div>
-          <div data-in="day"><RoutineCard /></div>
-        </div>
-        <div className="plan-main" data-in="tasks">
-          <VoicePlannerCard />
-          <TaskBoard />
-        </div>
+      <Views tabs={[["tasks", "Tasks"], ["exam", "Exams"], ["day", "Day"], ["subjects", "Subjects"]]}>
+        <div data-in="tasks"><TaskBoard /></div>
+        <div data-in="exam"><ExamCard /></div>
+        <div data-in="day"><RoutineCard /></div>
+        <div data-in="subjects"><SubjectTracker /></div>
       </Views>
     </div>
   );
@@ -43,11 +35,6 @@ function SubjectTracker() {
   const [colorPick, setColorPick] = useState(SUBJ_COLORS[0]);
   const [editingId, setEditingId] = useState(null);
 
-  const maxHrs = useMemo(
-    () => Math.max(1, ...subjectsWithHours.map((s) => s.target || 1)),
-    [subjectsWithHours]
-  );
-
   const handleAdd = (e) => {
     e.preventDefault();
     if (!newSubj.trim()) return;
@@ -57,9 +44,8 @@ function SubjectTracker() {
 
   return (
     <div className="pc">
-      <h3>Subjects</h3>
+      {!subjectsWithHours.length && <div className="first"><h2>What do you study?</h2><p>With subjects, every round shows where the time went.</p></div>}
       {subjectsWithHours.map((s) => {
-        const pct = Math.min(100, Math.round((s.hours / (s.target || 1)) * 100));
         return (
           <div className="sr-row" key={s.id}>
             <div className="sr-left">
@@ -77,16 +63,11 @@ function SubjectTracker() {
               )}
             </div>
             <div className="sr-right">
-              <span className="sh">{s.hours.toFixed(1)}h /</span>
-              <input
-                className="ei"
-                type="number" min="1" max="200" value={s.target}
-                onChange={(e) => updateSubject(s.id, "target", +e.target.value)}
-                title="Target hours"
-              />
-              <div className="sp"><div className="spf" style={{ width:`${pct}%`, background:s.color }} /></div>
-              <button className="bsm dng" onClick={() => deleteSubject(s.id)} title="Delete">✕</button>
+              <span className="sh">{`${s.hours.toFixed(1)}h of`}</span>
+              <input className="ei" type="number" min="1" max="200" value={s.target} aria-label="Target hours" title="Target hours" onChange={(e) => updateSubject(s.id, "target", +e.target.value)} />
+              <button className="tdl" onClick={() => deleteSubject(s.id)} aria-label="Delete" title="Delete">✕</button>
             </div>
+            <Ruler value={s.hours} max={s.target || 1} big={s.target > 40 ? 20 : s.target > 12 ? 5 : 1} label={s.name} />
           </div>
         );
       })}
@@ -94,7 +75,7 @@ function SubjectTracker() {
       <form className="add-row" onSubmit={handleAdd}>
         <input className="ai" placeholder="New subject…" value={newSubj} onChange={(e) => setNewSubj(e.target.value)} />
         <select aria-label="Subject colour"
-          style={{ background:"var(--bg2)", border:"1px solid var(--border)", borderRadius:4, padding:".3rem .4rem", color:"var(--text)", cursor:"pointer" }}
+          className="ai subj-colour" style={{ color: colorPick }}
           value={colorPick}
           onChange={(e) => setColorPick(e.target.value)}
         >
@@ -116,14 +97,14 @@ function TaskBoard() {
   const [subjTag,    setSubjTag]    = useState("");
   const [due,        setDue]        = useState("");
   const [filter,     setFilter]     = useState("all");
-  const [autoDetect, setAutoDetect] = useState(true);
   const dragId = useRef(null);
+  const said = useVoice();
 
   // Auto-detect subject while typing
   const detected = useMemo(() => {
-    if (!autoDetect || !newTask.trim()) return null;
+    if (!newTask.trim()) return null;
     return detectSubjectLabel(newTask, subjects);
-  }, [newTask, subjects, autoDetect]);
+  }, [newTask, subjects]);
 
   const sorted = useMemo(() => sortTasksSmart(tasks), [tasks]);
   const visible = useMemo(() => {
@@ -134,9 +115,9 @@ function TaskBoard() {
   const handleAdd = (e) => {
     e.preventDefault();
     if (!newTask.trim()) return;
-    const subjId = subjTag ? +subjTag : (autoDetect && detected ? detected.id : null);
+    const subjId = subjTag === "none" ? null : subjTag ? +subjTag : detected?.id ?? null;
     addTask(newTask.trim(), { priority, subjId, ...(due ? { dueDate: due } : {}) });
-    setNewTask(""); setDue("");
+    setNewTask(""); setDue(""); setSubjTag("");
   };
 
   // Drag handlers
@@ -168,50 +149,24 @@ function TaskBoard() {
 
   return (
     <div className="pc">
-      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:".85rem" }}>
-        <h3 style={{ margin:0 }}>Tasks</h3>
-        <div className="wide-only" style={{ gap:".3rem", alignItems:"center" }}>
-          <button className="export-btn" onClick={exportTasks}>Tasks as CSV</button>
-          <button className="export-btn" onClick={() => exportSessionCSV(sessionLog, subjects)}>Sessions as CSV</button>
-        </div>
-      </div>
-
-      {/* Filter */}
-      <div style={{ display:"flex", gap:".25rem", flexWrap:"wrap", marginBottom:".75rem" }}>
-        {["all","high","medium","low"].map((f) => (
-          <button key={f} className={`mb${filter===f?" active":""}${"" }`} onClick={() => setFilter(f)} style={{ fontSize:".78rem", padding:".2rem .5rem" }}>{f}</button>
-        ))}
-      </div>
-
-      {/* Add task */}
-      <form className="task-add" style={{ display:"flex", gap:".3rem", marginBottom:".35rem", flexWrap:"wrap" }} onSubmit={handleAdd}>
-        <input className="ai" style={{ flex:1, minWidth:120 }} placeholder="Add task…" value={newTask} onChange={(e) => setNewTask(e.target.value)} />
-        <select aria-label="Priority" className="ai" style={{ width:"auto" }} value={priority} onChange={(e) => setPriority(e.target.value)}>
-          {TASK_PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
-        </select>
-        <select aria-label="Subject" className="ai" style={{ width:"auto" }} value={subjTag} onChange={(e) => setSubjTag(e.target.value)}>
-          <option value="">No subject</option>
-          {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </select>
-        <input type="date" className="ai task-due" aria-label="Due date" title="Due date" min={todayStr()} value={due} onChange={(e) => setDue(e.target.value)} />
-        <button className="ba" type="submit">Add</button>
+      <form className="write" onSubmit={handleAdd}>
+        <input placeholder={said.supported ? "Write a task, or say them all" : "Write a task"} aria-label="Add a task" maxLength={200} value={newTask} onChange={(e) => setNewTask(e.target.value)} />
+        {newTask.trim() ? <button className="btn-p" type="submit">Add</button> : said.supported && (
+          <button type="button" className={`write-mic${said.listening ? " on" : ""}`} onClick={said.listening ? said.stop : said.speak} disabled={said.thinking} aria-label={said.listening ? "Stop and make tasks" : "Speak your tasks"}><Icon name={said.listening ? "pause" : "mic"} size={22} /></button>)}
+        {newTask.trim() && <div className="write-more">
+          <select aria-label="Priority" className="ai" value={priority} onChange={(e) => setPriority(e.target.value)}>{TASK_PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}</select>
+          <select aria-label="Subject" className="ai" value={subjTag || (detected ? "" : "none")} onChange={(e) => setSubjTag(e.target.value)}>
+            {detected && <option value="">{detected.name}</option>}<option value="none">No subject</option>
+            {subjects.filter((x) => x.id !== detected?.id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </select>
+          <input type="date" className="ai" aria-label="Due date" title="Due date" min={todayStr()} value={due} onChange={(e) => setDue(e.target.value)} />
+        </div>}
       </form>
+      <VoiceSaid said={said} />
 
-      {/* Auto-detect hint */}
-      <div style={{ display:"flex", alignItems:"center", gap:".5rem", marginBottom:".65rem" }}>
-        {detected && !subjTag && (
-          <div style={{ fontSize:".78rem", color: detected.color, fontFamily:"var(--mono)", display:"flex", alignItems:"center", gap:".35rem" }}>
-            <span style={{ width:8, height:8, borderRadius:2, background:detected.color, display:"inline-block" }} />
-            Auto-detected: {detected.name}
-          </div>
-        )}
-        <label className="wide-only" style={{ fontSize:".78rem", color:"var(--muted)", cursor:"pointer", marginLeft:"auto", alignItems:"center", gap:".3rem" }}>
-          <input type="checkbox" checked={autoDetect} onChange={(e) => setAutoDetect(e.target.checked)} style={{ accentColor:"var(--cyan)" }} />
-          Auto-detect subject
-        </label>
-      </div>
+      {tasks.filter((t) => !t.done).length > 6 && <select className="ai task-filter" aria-label="Show" value={filter} onChange={(e) => setFilter(e.target.value)}>{[["all", "All tasks"], ["high", "High priority"], ["medium", "Medium priority"], ["low", "Low priority"]].map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select>}
 
-      {visible.length === 0 && <p className="log-empty">{filter !== "all" ? "No tasks for this filter." : tasks.some((t) => t.done && !t.cleared) ? "Everything is done. Well done!" : "No tasks yet. Add one above."}</p>}
+      {visible.length === 0 && (filter !== "all" ? <p className="suite-muted">No tasks for this filter.</p> : tasks.some((t) => t.done && !t.cleared) ? <p className="suite-muted">Everything is done. Well done!</p> : <div className="first"><h2>Nothing to do yet</h2><p>Say everything in one go, like “DBMS assignment tomorrow, then revise deadlocks”. It is split and sorted for you.</p></div>)}
 
       {visible.map((t) => {
         const subj = subjects.find((s) => s.id === t.subjId);
@@ -225,7 +180,7 @@ function TaskBoard() {
             onDrop={() => onDrop(t.id)}
           >
             <span className="drag-handle" title="Drag to reorder">⣿</span>
-            <div className={`tck${t.done?" done":""}`} onClick={() => togTask(t.id)}>{t.done && "✓"}</div>
+            <button type="button" className="tck" aria-label="It is done" title="It is done" onClick={() => togTask(t.id)} />
             <span className="priority-dot" style={{ background: PRIORITY_COLORS[t.priority] ?? "var(--muted)" }} />
             <span className={`ttx${t.done?" done":""}`} style={{ flex:1 }}>
               <span translate="no">{t.text}</span>
@@ -236,11 +191,12 @@ function TaskBoard() {
             <select aria-label="Priority" className="ei" style={{ width:68, fontSize:".78rem" }} value={t.priority} onChange={(e) => updateTask(t.id, { priority:e.target.value })}>
               {TASK_PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
-            <button className="tdl" onClick={() => delTask(t.id)}>✕</button>
+            <button className="tdl" aria-label="Remove this task" title="Remove this task" onClick={() => delTask(t.id)}>✕</button>
           </div>
         );
       })}
       <DoneTasks tasks={tasks} togTask={togTask} clearDone={clearDone} bringBack={bringBack} />
+      {tasks.length > 0 && <p className="wide-only csv"><button className="link" onClick={exportTasks}>Tasks as CSV</button>{sessionLog.length > 0 && <button className="link" onClick={() => exportSessionCSV(sessionLog, subjects)}>Sessions as CSV</button>}</p>}
     </div>
   );
 }
@@ -266,14 +222,14 @@ function DoneTasks({ tasks, togTask, clearDone, bringBack }) {
   );
 }
 
-// ── Voice planner card ────────────────────────────────────────────────────
-function VoicePlannerCard() {
+// ── Tasks by voice ────────────────────────────────────────────────────
+/** Listening, sorting and what came out of it. The button for it stands in the line where tasks are written. */
+function useVoice() {
   const { subjects, addTasks, setTasks } = useApp();
   const [result, setResult] = useState(null);          // what was just added: { ai, tasks, ids }
 
   const onTasks = ({ tasks, ai }) => setResult({ ai, tasks, ids: addTasks(tasks) });
-  const { listening, thinking, transcript, interimText, error, lang, setLang, start, stop, again, reset, plan, supported } =
-    useVoicePlanner({ subjects, onTasks });
+  const voice = useVoicePlanner({ subjects, onTasks }), { transcript, start, reset, plan } = voice;
 
   const undo = () => {
     const ids = new Set(result.ids);
@@ -290,49 +246,25 @@ function VoicePlannerCard() {
   };
   const speak = () => { setResult(null); start(); };
 
+  return { ...voice, subjects, result, undo, drop, retry, speak };
+}
+function VoiceSaid({ said }) {
+  const { listening, thinking, transcript, interimText, error, lang, setLang, stop, again, reset, supported, subjects, result, undo, drop, retry } = said;
+  if (!supported) return null;
   return (
-    <div className="sc voice-card">
-      <h4>Say your tasks</h4>
-      {!supported ? (
-        <p className="voice-hint">Voice does not work in this browser. Try Chrome.</p>
-      ) : (
-        <>
-          <div className="voice-row">
-            <button
-              className={`voice-btn${listening ? " listening" : ""}`}
-              onClick={listening ? stop : speak}
-              disabled={thinking}
-              aria-label={listening ? "Stop and make tasks" : "Speak your tasks"}
-            >
-              <Icon name={listening ? "pause" : "mic"} size={24} />
-            </button>
-            <div>
-              <div className="voice-state" aria-live="polite">
-                {listening ? "Listening… tap when done" : thinking ? "AI is sorting your tasks…" : "Tap to speak"}
-              </div>
-              <div className="voice-hint">Say everything in one go. AI separates the tasks, sets priority and adds them to your board.</div>
+    <div className="voice-card">
+      {!listening && !thinking && !result && <label className="voice-lang">The mic hears <select className="ai" value={lang} onChange={(e) => setLang(e.target.value)}>{[["hi-IN", "Hindi + English"], ["en-IN", "English"]].map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>}
+      {(listening || thinking) && <div className="voice-state" role="status">{listening ? "Listening. Say everything in one go." : "AI is sorting your tasks…"}</div>}
+          {(transcript || interimText) && (
+            <div className="voice-transcript">
+              {transcript} {interimText && <span className="voice-interim">{interimText}</span>}
             </div>
-          </div>
-
+          )}
           {(listening || thinking) && (
             <div className="voice-actions voice-fix">
               {listening && <button className="btn-p" onClick={stop}>Done</button>}
               {listening && <button className="btn-o" onClick={again} disabled={!transcript && !interimText}>Clear and say again</button>}
               <button className="btn-o" onClick={reset}>Cancel</button>
-            </div>
-          )}
-
-          {!listening && !thinking && !result && (
-            <div className="voice-lang" role="group" aria-label="Speaking language">
-              {[["hi-IN", "Hindi + English"], ["en-IN", "English"]].map(([id, label]) => (
-                <button key={id} className={`mb${lang === id ? " active" : ""}`} aria-pressed={lang === id} onClick={() => setLang(id)}>{label}</button>
-              ))}
-            </div>
-          )}
-
-          {(transcript || interimText) && (
-            <div className="voice-transcript">
-              {transcript} {interimText && <span className="voice-interim">{interimText}</span>}
             </div>
           )}
           {error && <div className="ab warn" role="alert">{error}</div>}
@@ -364,8 +296,6 @@ function VoicePlannerCard() {
               </div>
             </div>
           )}
-        </>
-      )}
     </div>
   );
 }
@@ -378,45 +308,31 @@ function RoutineCard() {
   const peakHour = useMemo(() => {
     const arr = new Array(24).fill(0);
     sessionLog.forEach((e) => { if (e.hour >= 0 && e.hour < 24) arr[e.hour] += e.secs; });
-    return arr.indexOf(Math.max(...arr)) || 10;
+    const most = Math.max(...arr);
+    return most > 0 ? arr.indexOf(most) : null;         // nothing studied yet: nothing is known, and nothing is claimed
   }, [sessionLog]);
 
   const routine = useMemo(
-    () => generateRoutine(tasks, freeHours, peakHour),
+    () => generateRoutine(tasks, freeHours, peakHour ?? undefined),
     [tasks, freeHours, peakHour]
   );
 
   return (
     <div className="sc">
-      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:".85rem" }}>
-        <h4 style={{ margin:0 }}>Plan for the day</h4>
-        <div style={{ display:"flex", alignItems:"center", gap:".4rem", fontSize:".78rem", color:"var(--muted)" }}>
-          Free time:
-          <input
-            aria-label="Free hours" className="goal-input" type="number" min="1" max="16" value={freeHours}
-            onChange={(e) => setFreeHours(+e.target.value)}
-            style={{ width:44 }}
-          />
-          hrs
-        </div>
-      </div>
-
-      {routine.length === 0 ? (
-        <p className="log-empty">Add pending tasks to generate a routine.</p>
-      ) : (
-        routine.map((r, i) => (
-          <div key={i} className={`routine-row${r.isPeak?" routine-peak":""}`}>
-            <span className="routine-time">{r.label}</span>
-            <span className="routine-task" translate="no">{r.task.text}</span>
-            {r.isPeak && <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--cyan)", whiteSpace:"nowrap" }}>peak</span>}
-            <span className="routine-dur">{r.durationMins}m</span>
-          </div>
-        ))
+      {routine.length === 0 ? <div className="first"><h2>Write a task first</h2><p>Then the day is laid out here, the hardest one at your best hour.</p></div> : (
+        <>
+          <label className="free">Free today <input aria-label="Free hours" className="goal-input" type="number" min="1" max="16" value={freeHours} onChange={(e) => setFreeHours(+e.target.value)} /> hours</label>
+          {routine.map((r, i) => (
+            <div key={i} className="routine-row">
+              <span className="routine-time">{r.label}</span>
+              <span className="routine-task" translate="no">{r.task.text}</span>
+              {r.isPeak && peakHour !== null && <small>your best hour</small>}
+              <span className="routine-dur">{r.durationMins}m</span>
+            </div>
+          ))}
+          {peakHour !== null && <p className="suite-muted">{`You usually study most around ${peakHour}:00.`}</p>}
+        </>
       )}
-
-      <div style={{ fontSize:".78rem", color:"var(--muted)", marginTop:".55rem", fontFamily:"var(--mono)" }}>
-        {`You usually study most around ${peakHour}:00.`}
-      </div>
     </div>
   );
 }

@@ -1,5 +1,7 @@
 import { useState, useMemo } from "react";
 import { useApp } from "../../context/AppContext.jsx";
+import PageTabs from "../common/PageTabs.jsx";
+import FirstRound from "../common/FirstRound.jsx";
 import Icon from "../common/Icon.jsx";
 import { span } from "../../utils/report.js";
 import { exportSessionCSV, exportSessionTxt } from "../../utils/export.js";
@@ -46,15 +48,11 @@ export default function HistoryPage() {
 
   return (
     <div className="page">
-      <div className="page-header">
-        <h2 className="page-title">History</h2>
-        <p className="page-sub">Every session you have finished.</p>
-      </div>
+      <PageTabs />
 
       {sessionLog.length > 0 && <p className="says"><b>{`${totalHrs.toFixed(1)}h`}</b> <span>{`in ${sessionLog.length} ${sessionLog.length === 1 ? "session" : "sessions"}, ${avgMins} min each on average.`}</span></p>}
 
-      {/* Controls */}
-      <div className="hist-find">
+      {sessionLog.length > 5 && <div className="hist-find">
         <input
           className="ti" style={{ flex: 1, minWidth: 150 }}
           placeholder="Search notes…"
@@ -70,9 +68,9 @@ export default function HistoryPage() {
           <option value="longest">Longest first</option>
           <option value="shortest">Shortest first</option>
         </select>
-      </div>
+      </div>}
 
-      {filtered.length === 0 ? <p className="log-empty">No sessions found.</p> : byDay.map(([day, list]) => (
+      {!sessionLog.length ? <FirstRound>No finished rounds yet</FirstRound> : filtered.length === 0 ? <p className="log-empty">No sessions found.</p> : byDay.map(([day, list]) => (
         <section className="hist-day" key={day}>
           <h3>{new Date(list[0].ts).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}<small>{span(list.reduce((n, e) => n + e.secs, 0))}</small></h3>
           <ul className="lines">{list.map((e, i) => { const subj = subjects.find((s) => s.id === e.subjId); return (

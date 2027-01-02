@@ -26,9 +26,7 @@ export default function StreakCalendar() {
     <div className="cc2">
       <h3>
         {today.toLocaleString("default",{month:"long"})} {today.getFullYear()}
-        <span style={{ fontFamily:"var(--mono)", fontSize:".78rem", color:"var(--cyan)", marginLeft:".6rem" }}>
-          {inMonth} day{inMonth!==1?"s":""} studied
-        </span>
+        {inMonth > 0 && <small>{inMonth} day{inMonth!==1?"s":""} studied</small>}
       </h3>
 
       <div style={{ display:"grid", gridTemplateColumns:"repeat(7, 1fr)", gap:".3rem" }}>

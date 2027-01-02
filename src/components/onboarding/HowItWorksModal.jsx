@@ -4,9 +4,9 @@ const FLOW = [
   ["mic", "Say your day", "Open Planner and speak. The tasks are written down for you."],
   ["planner", "See what comes first", "The most important task is on top. Change it if you disagree."],
   ["timer", "Work in rounds", "25 minutes of work, 5 minutes of rest. Pick your subject before you start."],
-  ["tracker", "Keep the phone away", "Put the phone on the table with Tracker open. It notices when you pick it up. On a laptop, the camera notices slouching."],
-  ["revise", "Revise before you forget", "Flashcards come back just when you are about to forget them."],
-  ["report", "Look at your week", "Hours, subjects and distractions. Share it with a parent or your office."],
+  ["tracker", "Keep the phone away", "Open Timer, then Phone down, and put the phone on the table. It notices when you pick it up. On a laptop, the camera notices slouching."],
+  ["revise", "Revise before you forget", "Flashcards are in Study AI. They come back just when you are about to forget them."],
+  ["report", "Look at your week", "Open Progress. Every round stands on the scale, at the hour you studied."],
 ];
 export default function HowItWorksModal({ onClose, onGuide }) {
   return (

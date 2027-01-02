@@ -4,6 +4,7 @@ import { useMode } from "../../utils/mode.js";
 import { loadNotes, notesHere, notesKey, saveNotes, trim } from "../../utils/notes.js";
 import { notesLeft } from "../../utils/upload.js";
 import { used } from "../../utils/usage.js";
+import PageTabs from "../common/PageTabs.jsx";
 import EnginePanel from "./EnginePanel.jsx";
 import { StudentResult, OfficeResult, MeetingResult } from "./Results.jsx";
 
@@ -11,7 +12,7 @@ import { StudentResult, OfficeResult, MeetingResult } from "./Results.jsx";
 // kind="meeting":  Meeting to Tasks (office)
 export default memo(EnginePage);   // the timer redraws the app every second; this page is heavy and must not go along
 function EnginePage({ kind = "material" }) {
-  const [mode, , M] = useMode();
+  const [mode] = useMode();
   const key = notesKey(kind, mode);
   const [saved, setSaved] = useState(() => notesHere(key));
   const [openId, setOpenId] = useState(() => notesHere(key)[0]?.id ?? null);
@@ -36,17 +37,9 @@ function EnginePage({ kind = "material" }) {
   const [form, setForm] = useState(false), [left, setLeft] = useState(null), count = useCallback(() => { notesLeft().then((l) => l && setLeft(l)); }, []);
   const meeting = kind === "meeting";
   useEffect(() => { if (!meeting) count(); }, [meeting, count]);
-  const title = meeting ? "AI Meeting to Tasks" : M.engineTitle;
-  const sub = meeting
-    ? "Upload the meeting recording or paste the notes. Get the decisions and a task list with owners and deadlines — no more meetings that end without a next step."
-    : M.engineSub;
-
   return (
     <div className="page suite-page">
-      <div className="page-header">
-        <h2 className="page-title">{title}</h2>
-        <p className="page-sub">{sub}</p>
-      </div>
+      <PageTabs />
 
       <div className={`desk-cols${saved.length ? " has" : ""}`}>
       <div className="desk-side">
@@ -55,7 +48,8 @@ function EnginePage({ kind = "material" }) {
           kind={kind}
           mode={meeting ? "office" : mode}
           accept={meeting ? "audio/*,.m4a,.mp3,.wav" : "application/pdf,image/*"}
-          hint={meeting ? "Audio up to ~3 MB (about 3–5 minutes), or paste the notes below" : "PDF, scan or photos of the pages. Up to 20 pages at once."}
+          head={meeting ? "Put the recording here" : mode === "office" ? "Put a document here" : "Put a chapter here"}
+          hint={meeting ? "Audio of 3 to 5 minutes. You get the decisions and who does what by when." : mode === "office" ? "PDF or photos, up to 20 pages. You get a summary, the dates, what to do and the risks." : "PDF or photos, up to 20 pages. You get notes, a mind map, key terms and 10 questions."}
           allowText
           textPlaceholder={meeting ? "Or paste meeting notes / WhatsApp discussion here…" : mode === "student" ? "Or paste the chapter text here…" : "Or paste the document text here…"}
           buttonLabel={meeting ? "Get tasks" : mode === "office" ? "Read document" : "Make study material"}
@@ -78,11 +72,6 @@ function EnginePage({ kind = "material" }) {
         </article>
       )}
 
-      {!saved.length && (
-        <div className="suite-empty">
-          {meeting ? "Your meeting summaries will appear here." : mode === "office" ? "Your document summaries will appear here." : "Your notes, mind maps and practice questions will appear here."}
-        </div>
-      )}
       </div>
     </div>
   );

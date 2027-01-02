@@ -6,7 +6,7 @@ import { MAX_PAGES, prepareFiles, callEngine } from "../../utils/upload.js";
 const STEPS = ["Reading pages…", "Checking unclear pages…", "Writing notes…", "Making questions…", "Putting it together…"];
 
 // Upload / paste box shared by the Study Engine, Doc Reader and Meeting to Tasks.
-export default function EnginePanel({ kind, mode, accept, hint, allowText, textPlaceholder, buttonLabel, onResult, left = null, onLimit, onClose }) {
+export default function EnginePanel({ kind, mode, accept, head, hint, allowText, textPlaceholder, buttonLabel, onResult, left = null, onLimit, onClose }) {
   const inputRef = useRef(null);
   const [files, setFiles] = useState([]);
   const [text, setText] = useState("");
@@ -14,7 +14,7 @@ export default function EnginePanel({ kind, mode, accept, hint, allowText, textP
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
   const [err, setErr] = useState("");
-  const [drag, setDrag] = useState(false);
+  const [drag, setDrag] = useState(false), [typing, setTyping] = useState(false);
 
   const pickLang = (l) => { setLang(l); try { localStorage.setItem("ark:lang", l); } catch {} };
   const addFiles = (list) => {
@@ -52,9 +52,9 @@ export default function EnginePanel({ kind, mode, accept, hint, allowText, textP
         role="button" tabIndex={0}
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") inputRef.current?.click(); }}
       >
-        <div className="drop-icon" aria-hidden="true"><Icon name="upload" size={22} /></div>
-        <div className="drop-title">Tap to upload, or drop files here</div>
-        <div className="suite-muted">{hint}</div>
+        <h2 className="drop-title">{head}</h2>
+        <p>{hint}</p>
+        <b className="btn-o"><Icon name="upload" size={18} /> <span>{files.length ? "Add more" : "Choose files"}</span></b>
         <input ref={inputRef} type="file" multiple accept={accept} hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
       </div>
 
@@ -69,8 +69,9 @@ export default function EnginePanel({ kind, mode, accept, hint, allowText, textP
         </div>
       )}
 
-      {allowText && (
-        <textarea className="suite-text" rows={5} placeholder={textPlaceholder} value={text} onChange={(e) => setText(e.target.value)} maxLength={60000} />
+      {allowText && !typing && !text && <button className="link" onClick={() => setTyping(true)}>Paste text instead</button>}
+      {allowText && (typing || !!text) && (
+        <textarea autoFocus className="suite-text" rows={5} placeholder={textPlaceholder} value={text} onChange={(e) => setText(e.target.value)} maxLength={60000} />
       )}
 
       <div className="engine-row">

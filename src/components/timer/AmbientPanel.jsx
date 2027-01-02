@@ -5,8 +5,7 @@ export default function AmbientPanel() {
   const { active, volume, play, setVolume } = useAmbientSound();
   return (
     <section className="sound-row">
-      <h4>Background sound</h4>
-      <div>{Object.entries(SOUNDS).map(([id, { label }]) => <button key={id} className={`mb${active === id ? " active" : ""}`} aria-pressed={active === id} onClick={() => play(id)}>{label}</button>)}</div>
+      <label>Background sound<select className="ai" value={active} onChange={(e) => play(e.target.value)}>{Object.entries(SOUNDS).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}</select></label>
       {active !== "off" && <input type="range" min="0" max="1" step="0.05" value={volume} aria-label="Volume" onChange={(e) => setVolume(+e.target.value)} className="volume-slider" />}
     </section>
   );

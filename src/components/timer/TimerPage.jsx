@@ -1,6 +1,7 @@
 import Icon from "../common/Icon.jsx";
 import { useState, useMemo } from "react";
 import { useApp } from "../../context/AppContext.jsx";
+import PageTabs from "../common/PageTabs.jsx";
 import Ruler from "../common/Ruler.jsx";
 import PomoSettings from "./PomoSettings.jsx";
 import RoundNotes from "./RoundNotes.jsx";
@@ -29,11 +30,7 @@ export default function TimerPage({ timerState, phone, rec, cam }) {
 
   return (
     <div className="page timer-page">
-      <div className="page-header">
-        <h2 className="page-title">Focus Timer</h2>
-        <p className="page-sub">One thing at a time. The break is part of the work.</p>
-      </div>
-
+      <PageTabs />
       {breakHint && <p className="nb">{breakHint.msg}</p>}
 
       <div className="timer-layout">
@@ -51,14 +48,14 @@ export default function TimerPage({ timerState, phone, rec, cam }) {
 
           <div className="timer-ctrls">
             <button className="btn-p" onClick={toggleTimer} aria-label={running ? "Pause" : "Start"}><Icon name={running ? "pause" : "play"} size={20} /><span>{running ? "Pause" : "Start"}</span></button>
-            <button className="btn-o" onClick={resetTimer} title="Stop and save the time studied">Stop and save</button>
-            <button className="btn-o" onClick={skipMode}>Skip</button>
+            {(running || tl < totalSecs) && <><button className="btn-o" onClick={resetTimer} title="Stop and save the time studied">Stop and save</button>
+            <button className="btn-o" onClick={skipMode}>Skip</button></>}
             <select aria-label="Subject" className="subj-picker" value={activeSubjId ?? ""} onChange={(e) => setActiveSubjId(e.target.value ? +e.target.value : null)}>
               <option value="">No subject</option>
               {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </div>
-          <p className="timer-sum">{todaySessions === 0 ? "No round finished today yet." : todaySessions === 1 ? "1 round finished today." : `${todaySessions} rounds finished today.`}</p>
+          {todaySessions > 0 && <p className="timer-sum">{todaySessions === 1 ? "1 round finished today." : `${todaySessions} rounds finished today.`}</p>}
 
           {running && mode === "focus" && !isHandheld() && getAuthUser() && (
             <p className="phone-line"><Icon name="phone" size={18} />{phone ? `Phone ${phone.state === "up" ? "is in your hand" : phone.state === "down" ? "is lying still" : "is joined"}. Picked up ${phone.count === 1 ? "once" : `${phone.count} times`}.` : "Open ArkMaester on your phone and lay it on the table. It joins this round by itself."}</p>
@@ -66,10 +63,10 @@ export default function TimerPage({ timerState, phone, rec, cam }) {
 
           {!isHandheld() && (cam.active
             ? <p className="phone-line cam-line"><Icon name="camera" size={18} /><span>{cam.status}</span><button className="link" onClick={cam.stop}>Stop camera</button></p>
-            : <button className="btn-o" onClick={cam.start}><Icon name="camera" size={18} /> <span>Track my posture too</span></button>)}
+            : running && mode === "focus" && <button className="link cam-link" onClick={cam.start}>Track my posture too</button>)}
           {cam.err && !isHandheld() && <div className="ab bad" role="alert">{cam.err}</div>}
 
-          {!isHandheld() && <p className="keys">Keys: <kbd>Space</kbd> start or pause, <kbd>R</kbd> stop, <kbd>S</kbd> skip, <kbd>1</kbd> to <kbd>7</kbd> open a page.</p>}
+          {!isHandheld() && <p className="keys">Keys: <kbd>Space</kbd> start or pause, <kbd>R</kbd> stop, <kbd>S</kbd> skip, <kbd>1</kbd> to <kbd>5</kbd> open a page.</p>}
         </div>
 
         {/* Sidebar */}

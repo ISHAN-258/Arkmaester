@@ -37,9 +37,9 @@ export default function RoundNotes({ rec }) {
         </>
       ) : (
         <>
-          <p className="voice-hint">Press start and say what you studied, during the round or after it. AI sorts it into points and saves it here.</p>
-          <div className="voice-lang" role="group" aria-label="Language of the notes">{LANGS.map(([id, l]) => <button key={id} className={`mb${lang === id ? " active" : ""}`} aria-pressed={lang === id} onClick={() => pick(id)}>{l}</button>)}</div>
-          <div className="rn-acts"><button className="btn-p" onClick={start}><Icon name="mic" size={18} /> <span>Start speaking</span></button></div>
+          <p className="voice-hint">Say what you studied. It is written down in points.</p>
+          <div className="rn-acts"><button className="btn-o" onClick={start}><Icon name="mic" size={18} /> <span>Start speaking</span></button>
+            <select className="ai" aria-label="Language of the notes" value={lang} onChange={(e) => pick(e.target.value)}>{LANGS.map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select></div>
           {error && <div className="ab warn" role="alert">{error}</div>}
         </>
       )}

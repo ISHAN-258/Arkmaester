@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "../../context/AppContext.jsx";
 import { useMode } from "../../utils/mode.js";
-import { isHandheld } from "../../utils/device.js";
 import { getAuthUser, isOrgAdmin } from "../../utils/auth.js";
 import { KEYS, storageGet, storageSet } from "../../utils/storage.js";
 
@@ -9,13 +8,10 @@ export const AFTER_MS = 5e3, QUIET_MS = 1200;   // so long after Home opens, but
 const STEPS = {
   engine: { student: ["Want notes from a chapter?", "Click here. Give it a PDF or photos of the pages and you get notes, flashcards and questions."], office: ["Have a long document?", "Click here. You get a summary, the dates and what to do."] },
   planner: ["Want to plan your day?", "Click here and say it out loud. Your tasks are written down for you."],
-  study: ["Want to start working?", "Click here. The timer runs 25 minutes, then you rest for 5."],
-  revise: ["Exam coming up?", "Click here for flashcards. They come back just before you would forget them."],
-  meeting: ["Just had a meeting?", "Click here. The recording or your notes become a list of tasks."],
-  tracker: { phone: ["Phone keeps pulling you away?", "Click here, then lay it on the table. It notices when you pick it up."], laptop: ["Slouching or looking away?", "Click here. The camera tells you, and the video stays on this laptop."] },
-  rank: ["Want to see your rank?", "Click here. You get points for time and answers. You decide if others can see you."],
+  study: ["Want to start working?", "Click here. The timer runs 25 minutes, then you rest for 5. Your phone or the camera can watch along."],
+  report: ["Want to see your week?", "Click here. Seven days on one scale, your habits, every session and your rank."],
 };
-const ORDER = { student: ["engine", "planner", "study", "revise", "tracker", "rank"], office: ["engine", "meeting", "planner", "study", "tracker", "rank"] };
+const ORDER = ["study", "planner", "engine", "report"];
 
 /** The place on the screen to point at. The same page can have a button in the menu and one on Home: the one in the menu comes first. */
 const find = (id) => [...document.querySelectorAll(`[data-guide="${id}"]`)].find((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden" && !el.closest(".nav-drawer"); });
@@ -28,7 +24,7 @@ export default function Guide({ ready, ask }) {
   const { page, setPage } = useApp(), [mode] = useMode();
   const [on, setOn] = useState(false), [i, setI] = useState(0), [spot, setSpot] = useState(null);
   const next = useRef(null), asked = useRef(ask);
-  const ids = ORDER[mode].filter((id) => id !== "rank" || !isOrgAdmin()), id = ids[i];
+  const ids = ORDER, id = ids[i];
 
   // Five seconds after Home opens. Touching or scrolling only holds it back for a moment: it must never start the wait again,
   // or people who look around, which is everyone, would not get to see it.
@@ -71,7 +67,7 @@ export default function Guide({ ready, ask }) {
   }, [on]);
 
   if (!on || !spot) return null;
-  const text = Array.isArray(STEPS[id]) ? STEPS[id] : STEPS[id][mode] || STEPS[id][isHandheld() ? "phone" : "laptop"];
+  const text = Array.isArray(STEPS[id]) ? STEPS[id] : STEPS[id][mode];
   const W = window.innerWidth, H = window.innerHeight, w = Math.min(320, W - 24), cx = spot.x + spot.w / 2, cy = spot.y + spot.h / 2;
   const side = spot.x + spot.w + w + 40 < W && spot.w < 300 && spot.x < 100 && W > 1024;      // the menu on the left: stand beside it
   const above = !side && cy > H / 2;

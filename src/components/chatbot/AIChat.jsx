@@ -57,7 +57,6 @@ export default function AIChatPage() {
     <div className="page chat-page">
       <div className="page-header">
         <h2 className="page-title">Ask</h2>
-        <p className="page-sub">About your own study data, and how this app works. For a chapter, use Study AI.</p>
       </div>
 
       <div className="talk" aria-live="polite">

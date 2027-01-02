@@ -79,7 +79,7 @@ export function StudentResult({ r, id, lang, onChange }) {
   const addAll = async () => {
     setCards((c) => ({ ...c, msg: "Adding…" }));
     const { added } = await addCards(made);
-    setCards({ done: made.length, msg: added ? `✓ ${added} cards in Revise` : "✓ Already in Revise" });
+    setCards({ done: made.length, msg: added ? `✓ ${added} cards in Flashcards` : "✓ Already in Flashcards" });
   };
   const askMore = useCallback(async () => {
     setMore({ busy: true, err: "", none: false });
@@ -109,7 +109,7 @@ export function StudentResult({ r, id, lang, onChange }) {
         </button>
         {made.length > 0 && (
           <button className="btn-p suite-mini" disabled={!!cards.msg} onClick={addAll}>
-            {cards.msg || `Add ${left} ${cards.done ? "new " : ""}flashcards to Revise`}
+            {cards.msg || `Add ${left} ${cards.done ? "new " : ""}flashcards to the deck`}
           </button>
         )}
         <button className="btn-ghost suite-mini" onClick={() => window.print()}>Print / Save PDF</button>

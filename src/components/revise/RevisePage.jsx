@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { GRADES, deckStats, forecast, newCard, nextLabel, parseImport, queue, review, mergeCards } from "../../utils/srs.js";
+import { useApp } from "../../context/AppContext.jsx";
+import PageTabs from "../common/PageTabs.jsx";
 import Weak from "../common/Weak.jsx";
 import { loadDeck, saveCards, saveLog } from "../../utils/deck.js";
 
@@ -42,7 +44,7 @@ function Session({ cards, onAnswer, onExit }) {
       <div className="suite-card rv-done">
         <h3>Session finished</h3>
         <p>{done} card{done === 1 ? "" : "s"} reviewed: {tally.good + tally.easy} remembered, {tally.hard} hard, {tally.again} forgotten.</p>
-        {tally.again > 0 && <p className="suite-muted">Forgotten cards come back in 10 minutes. Open Revise again then.</p>}
+        {tally.again > 0 && <p className="suite-muted">Forgotten cards come back in 10 minutes. Open Flashcards again then.</p>}
         <button className="btn-p" onClick={onExit}>Back to deck</button>
       </div>
     );
@@ -169,7 +171,7 @@ function CardList({ cards, onDelete, onReset }) {
 export default function RevisePage() {
   const [{ cards, log }, setDeck] = useState({ cards: null, log: [] });
   const [studying, setStudying] = useState(false);
-  const [view, setView] = useState("deck");
+  const [view, setView] = useState("deck"), { setPage } = useApp();
 
   const reload = useCallback(() => loadDeck().then(setDeck), []);
   useEffect(() => {
@@ -204,50 +206,29 @@ export default function RevisePage() {
 
   return (
     <div className="page suite-page revise-page">
-      <div className="page-header">
-        <h2 className="page-title">Revise</h2>
-        <p className="page-sub">
-          Flashcards that come back just before you would forget them. Make them from any Study AI result
-          (key terms and practice questions), paste a list, or write your own.
-        </p>
-      </div>
+      <PageTabs />
 
-      <div className="report-grid">
-        <div className="suite-card rv-today">
-          <div className="rv-big">
-            <span>{todo}</span>
-            <small>{todo === 1 ? "card to revise now" : "cards to revise now"}</small>
+      {!cards.length ? (
+        <div className="first"><h2>No cards yet</h2><p>They come back just before you would forget them.</p><button className="btn-p" onClick={() => setPage("engine")}>Make them from a chapter</button></div>
+      ) : (
+        <div className="report-grid">
+          <div className="rv-today">
+            <div className="rv-big"><span>{todo}</span><small>{todo === 1 ? "card to revise now" : "cards to revise now"}</small></div>
+            {todo > 0 ? <button className="btn-p rv-start" onClick={() => setStudying(true)}>Start revising</button> : <p className="suite-muted">All caught up.</p>}
           </div>
-          {todo > 0 ? (
-            <button className="btn-p rv-start" onClick={() => setStudying(true)}>Start revising</button>
-          ) : (
-            <p className="suite-muted">{cards.length ? "All caught up. The next cards are in the forecast." : "Your deck is empty. Add cards below, or open Study AI and press “Add to Revise” on a result."}</p>
-          )}
-          <div className="stat-row">
-            <div><span>{s.streak}</span><small>day streak</small></div>
-            <div><span>{s.reviewedToday}</span><small>done today</small></div>
-            <div><span>{s.retention == null ? "–" : s.retention + "%"}</span><small>remembered (30 d)</small></div>
-            <div><span>{s.mature}/{s.total}</span><small>learned well</small></div>
+          <div>
+            <h3>Next 7 days</h3>
+            <div className="bars cards-due" aria-label="Cards due per day">
+              {f.map((d) => <div key={d.date} className="bar-col" title={`${d.label}: ${d.n} cards`}><small>{d.n || ""}</small><div className="bar" style={{ height: `${(d.n / maxF) * 72}%` }} /><small>{d.label}</small></div>)}
+            </div>
+            <dl className="facts">{[[s.streak > 0 && "Days in a row", s.streak], [s.reviewedToday > 0 && "Done today", s.reviewedToday], [s.retention != null && "Remembered in 30 days", `${s.retention}%`], [s.mature > 0 && "Learned well", `${s.mature} of ${s.total}`]].filter(([l]) => l).map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{v}</dd></div>)}</dl>
           </div>
         </div>
-        <div className="suite-card wide-block">
-          <h3 className="rv-h">Next 7 days</h3>
-          <div className="bars" aria-label="Cards due per day">
-            {f.map((d) => (
-              <div key={d.date} className="bar-col" title={`${d.label}: ${d.n} cards`}>
-                <small>{d.n || ""}</small>
-                <div className="bar" style={{ height: `${(d.n / maxF) * 100}%` }} />
-                <small>{d.label}</small>
-              </div>
-            ))}
-          </div>
-          <p className="suite-muted">Keyboard: Space shows the answer, 1–4 grades it, Esc ends the session.</p>
-        </div>
-      </div>
+      )}
 
       <Weak button={false} />
       <div className="suite-tabs" role="tablist" style={{ marginTop: "1.2rem" }}>
-        {[["deck", "Add cards"], ["list", `All cards (${cards.length})`]].map(([id, l]) => (
+        {[["deck", "Add cards"], ...(cards.length ? [["list", `All cards (${cards.length})`]] : [])].map(([id, l]) => (
           <button key={id} role="tab" aria-selected={view === id} className={view === id ? "on" : ""} onClick={() => setView(id)}>{l}</button>
         ))}
       </div>

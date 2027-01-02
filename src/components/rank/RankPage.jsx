@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { authFetch, getAuthUser } from "../../utils/auth.js";
 import { useApp } from "../../context/AppContext.jsx";
 import Avatar from "../common/Avatar.jsx";
+import PageTabs from "../common/PageTabs.jsx";
 import Groups from "./Groups.jsx";
 import AuthModal from "../auth/AuthModal.jsx";
 
@@ -52,12 +53,9 @@ export default function RankPage() {
   const me = data?.me, ready = data?.by === by;
   return (
     <div className="page suite-page rank">
-      <div className="page-header">
-        <h2 className="page-title">Rank <span className="testing">Still in testing</span></h2>
-        <p className="page-sub">Points for the time you study and the answers you give. A new week starts every Monday.</p>
-      </div>
+      <PageTabs />
       {!signedIn ? (
-        <div className="suite-card"><h3>Log in to see your rank</h3><p className="suite-muted">Points are counted from the work saved in your account.</p><button className="btn-p" style={{ marginTop: ".9rem" }} onClick={() => setLogin(true)}>Log in</button>
+        <div className="first"><h2>Log in to see your rank</h2><p>You get points for the time you study and the answers you give. You decide if others can see you.</p><button className="btn-p" onClick={() => setLogin(true)}>Log in</button>
           {login && createPortal(<AuthModal onClose={() => setLogin(false)} />, document.body)}</div>
       ) : (
         <>

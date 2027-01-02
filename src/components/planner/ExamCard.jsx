@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useApp } from "../../context/AppContext.jsx";
 import { daysTo, examPlan, readTopics, tooMuch } from "../../utils/exam.js";
 import { toDateStr } from "../../utils/helpers.js";
+import Ruler from "../common/Ruler.jsx";
 import Reminders from "../common/Reminders.jsx";
 
 export const inDays = (n) => (n < 0 ? "is over" : n === 0 ? "is today" : n === 1 ? "is tomorrow" : `in ${n} days`);
@@ -36,7 +37,7 @@ function Exam({ exam }) {
   return (
     <div className="exam">
       <div className="exam-head"><div><b translate="no">{exam.name}</b><span>{inDays(n)}</span></div><button className="link" onClick={() => setEdit(true)}>Edit</button></div>
-      <div className="goal-bar" role="progressbar" aria-valuenow={done} aria-valuemin={0} aria-valuemax={exam.topics.length} aria-label="Topics done"><i style={{ width: `${exam.topics.length ? (done / exam.topics.length) * 100 : 0}%` }} /></div>
+      {exam.topics.length > 0 && <Ruler value={done} max={exam.topics.length} big={exam.topics.length > 30 ? 10 : exam.topics.length > 8 ? 5 : 1} label="Topics done" tone="ink" />}
       <p className="suite-muted">{done} of {exam.topics.length} topics done</p>
       {n <= 0 ? <button className="btn-o" onClick={() => removeExam(exam.id)}>Remove this exam</button> : (
         <>
@@ -60,8 +61,7 @@ export default function ExamCard() {
   const list = [...exams].sort((a, b) => a.date.localeCompare(b.date));
   return (
     <div className="pc exam-card">
-      <h3>Exams</h3>
-      {list.length === 0 && !adding && <p className="suite-muted">Give the date and the syllabus. You get a plan for every day, and it changes by itself when you miss one.</p>}
+      {list.length === 0 && !adding && <div className="first"><h2>When is the exam?</h2><p>Give the date and the syllabus. You get a plan for every day, and it changes by itself when you miss one.</p></div>}
       {list.map((e) => <Exam key={e.id} exam={e} />)}
       {adding || (list.length === 0 && adding) ? <ExamForm onSave={(e) => { saveExam(e); setAdding(false); }} onCancel={() => setAdding(false)} /> : <button className={list.length ? "btn-o" : "btn-p"} onClick={() => setAdding(true)}>Add an exam</button>}
       {list.length > 0 && <div className="exam-rem"><Reminders /></div>}

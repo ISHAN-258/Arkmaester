@@ -18,6 +18,7 @@ import "./styles/themes.css";
 import "./styles/responsive.css";
 import "./styles/desk.css";
 import "./styles/sheet.css";
+import "./styles/scale.css";
 
 import "./utils/install.js";
 import { startLang } from "./i18n/lang.js";

@@ -28,11 +28,9 @@ export function useKeyboardShortcuts({ timerState, setPage }) {
           break;
         case "1": setPage("home");     break;
         case "2": setPage("study");    break;
-        case "3": setPage("tracker");  break;
+        case "3": setPage("engine");   break;
         case "4": setPage("planner");  break;
-        case "5": setPage("insights"); break;
-        case "6": setPage("history");  break;
-        case "7": setPage("chat");     break;
+        case "5": setPage("report");   break;
         default: break;
       }
     };

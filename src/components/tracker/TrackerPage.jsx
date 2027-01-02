@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import PageTabs from "../common/PageTabs.jsx";
 import Icon from "../common/Icon.jsx";
 import { useApp } from "../../context/AppContext.jsx";
 import { usePhoneGuard } from "../../hooks/usePhoneGuard.js";
@@ -47,7 +48,7 @@ function PhoneDown({ timer }) {
   );
   return (
     <div className="page">
-      <div className="page-header"><h2 className="page-title">Keep the phone down</h2><p className="page-sub">The phone lies on the table and notices when you pick it up.</p></div>
+      <PageTabs />
       {joining ? <div className="ab warn" role="status" style={{ marginBottom: "1rem" }}>A round is running on your laptop. Press Start to join it.</div>
         : err && <div className="ab bad" role="alert" style={{ marginBottom: "1rem" }}>{err}</div>}
       <div className="suite-card laptop-only">
@@ -70,10 +71,7 @@ function Tracker({ phone, cam, timer }) {
 
   return (
     <div className="page">
-      <div className="page-header">
-        <h2 className="page-title">Focus Tracker</h2>
-        <p className="page-sub">Notices slouching, looking away, closed eyes, and the head going up or down. Video stays on this laptop.</p>
-      </div>
+      <PageTabs />
       {err && <div className="ab bad" role="alert" style={{ marginBottom: "1rem" }}>{err}</div>}
 
       <div className="tracker-layout">
@@ -83,7 +81,7 @@ function Tracker({ phone, cam, timer }) {
             {!active && (
               <div className="cam-ph">
                 <div className="icon"><Icon name="camera" size={44} /></div>
-                <span>Sit where the camera sees your head and shoulders. It takes a few seconds to learn how you sit.</span>
+                <span>Sit where the camera sees your head and shoulders. It tells you when you slouch, look away or close your eyes. The video stays on this laptop.</span>
                 <button className="btn-p cam-start" onClick={start}>Start camera</button>
               </div>
             )}
@@ -92,7 +90,7 @@ function Tracker({ phone, cam, timer }) {
           {active && <div className="tk-foot"><span>{focusing ? `Timer running, ${fmtTime(timer.tl)} left. You can open other pages; the camera goes on.` : "The timer is not running. Start it to count this as study time."}</span>{!focusing && <button className="btn-o" onClick={timer.toggleTimer}>Start timer</button>}</div>}
         </div>
 
-        <div className="met-card">
+        {(active || log.length > 0) && <div className="met-card">
           <div><div className="tk-time">{fmtTime(elapsed)}</div><div className="tk-state" role="status">{status}</div></div>
 
           {alert && <div className="tk-alert" role="alert"><b>{SAY[alert.kind]}</b><button className="btn-o" onClick={wrong}>That's wrong</button></div>}
@@ -112,7 +110,7 @@ function Tracker({ phone, cam, timer }) {
             {log.length > 0 && <button className="link" style={{ marginTop: ".6rem" }} onClick={() => setPage("report")}>See it in the report</button>}
           </div>
           <p className="suite-muted">The camera can be mistaken. Press “That's wrong” and it stops saying it for this session, and it won't count in your report.</p>
-        </div>
+        </div>}
       </div>
     </div>
   );

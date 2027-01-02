@@ -2,7 +2,7 @@ import { useState } from "react";
 const LIST = [
   ["Focus tracker with the camera", "Tells you when you slouch or look away. The video never leaves the laptop."],
   ["Laptop and phone together", "The timer runs on the laptop, the phone lies on the table and is noticed when you pick it up."],
-  ["Keyboard shortcuts", "Space starts and stops the timer, 1 to 7 open the pages."],
+  ["Keyboard shortcuts", "Space starts and stops the timer, 1 to 5 open the pages."],
 ];
 /** What only works on a laptop, said plainly, with a way to get the link over there. */
 export default function LaptopOnly({ share = false }) {

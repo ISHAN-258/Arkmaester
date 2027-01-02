@@ -16,6 +16,7 @@ import AuthModal from "../auth/AuthModal.jsx";
 import SecurityModal from "../auth/SecurityModal.jsx";
 import OrgModal from "../org/OrgModal.jsx";
 import ReviewAdmin from "../auth/ReviewAdmin.jsx";
+import { parentOf } from "../../utils/nav.js";
 
 function AccountButton({ block, org, onOrgChange }) {
   const [user, setUser] = useState(getAuthUser);
@@ -70,85 +71,56 @@ const NAV_ALL = [
   { id:"study",    label:"Timer",    icon:"timer" },
   { id:"engine",   label:"Study AI", icon:"engine" },
   { id:"planner",  label:"Planner",  icon:"planner" },
-  { id:"tracker",  label:"Tracker",  icon:"tracker" },
-  { id:"report",   label:"Report",   icon:"report", admin:false },
-  { id:"meeting",  label:"Meetings", icon:"mic", mode:"office" },
-  { id:"revise",   label:"Revise",   icon:"revise", mode:"student" },
-  { id:"rank",     label:"Rank",     icon:"rank", admin:false },
-  { id:"insights", label:"Insights", icon:"insights", admin:false },
-  { id:"history",  label:"History",  icon:"history", admin:false },
-  { id:"chat",     label:"Ask",  icon:"chat" },
+  { id:"report",   label:"Progress", icon:"insights", admin:false },
 ];
-const BOTTOM = { true: ["team", "reports", "notices", "engine", "planner", "chat"], false: ["home", "study", "engine", "planner", "revise", "meeting", "report"] };
+/** Five places, for an organisation's admin their own first. */
+const navFor = (mode, admin) => NAV_ALL.filter((n) => n.admin === undefined || n.admin === admin).map((n) => (n.id === "engine" ? { ...n, label: MODES[mode].engineName } : n));
 
-// What belongs together stands together: today's work, learning, looking back.
-const GROUPS = [["home", "team", "reports", "notices", "study", "planner"], ["engine", "meeting", "revise", "chat"], ["tracker", "report", "insights", "history", "rank"]];
-/** Everyone sees only their own version: student or office, member or admin. */
-const navFor = (mode, admin) => NAV_ALL
-  .filter((n) => (n.admin === undefined || n.admin === admin) && (!n.mode || n.mode === mode))
-  .map((n) => (n.id === "engine" ? { ...n, label: MODES[mode].engineName } : n));
+/** What is set once and then left alone. */
+function Settings({ onOpenHelp }) {
+  const { theme, setTheme } = useTheme();
+  return (
+    <details className="nav-set"><summary>Settings</summary>
+      <div><label>Colours <select className="theme-select" value={theme} onChange={(e) => setTheme(e.target.value)}>{THEMES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select></label><LangSwitch /><button className="link" onClick={onOpenHelp}>How it works</button></div>
+    </details>
+  );
+}
 
 export default function Navbar({ timerState, onOpenHelp, org, onOrgChange }) {
   const { page, setPage } = useApp();
-  const { theme, setTheme } = useTheme();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [mode] = useMode(), admin = isOrgAdmin();
-  const NAV = navFor(mode, admin);
-  const groups = GROUPS.map((ids) => ids.map((id) => NAV.find((n) => n.id === id)).filter(Boolean)).filter((g) => g.length);
-  const { tl, running } = timerState;
-
+  const [mode] = useMode(), admin = isOrgAdmin(), NAV = navFor(mode, admin), here = parentOf(page);
+  const { tl, running, total } = timerState, going = running || tl < total;
   const goTo = useCallback((id) => { setPage(id); setDrawerOpen(false); }, [setPage]);
+  const clock = going && !admin && <button className={`timer-pill${running ? " running" : ""}`} onClick={() => goTo("study")} title="Timer">{fmtTime(tl)}</button>;
 
   // The bottom bar sits outside <nav>: the blur on .nav would otherwise pin it to the top bar, over the menu button
   return (
     <>
     <nav className="nav">
-      {/* Logo */}
-      <div className="nav-logo" onClick={() => goTo(NAV[0].id)}>
-        <Mark size={30} />
-        <b>ARKMaester</b>
-      </div>
+      <div className="nav-logo" onClick={() => goTo(NAV[0].id)}><Mark size={30} /><b>ARKMaester</b></div>
 
-      {/* Desktop links */}
       <div className="nav-links">
-        {groups.map((g) => <div className="nav-group" key={g[0].id}>{g.map((item) => (
-          <button key={item.id} data-guide={item.id} className={`nav-btn${page===item.id?" active":""}`} aria-current={page === item.id ? "page" : undefined} onClick={() => goTo(item.id)}><span>{item.label}</span></button>
-        ))}</div>)}
-        <button className={`timer-pill${running?" running":""}`} onClick={() => goTo("study")} title="Timer">
-          {fmtTime(tl)}
-        </button>
-        <button className="nav-help-btn" onClick={onOpenHelp} title="How Arkmaester Works" aria-label="How Arkmaester Works">?</button>
-        <AccountButton org={org} onOrgChange={onOrgChange} />
-        <select aria-label="Theme" className="theme-select" value={theme} onChange={(e) => setTheme(e.target.value)} title="Theme">
-          {THEMES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-        </select>
-        <LangSwitch />
+        <div className="nav-main">{NAV.map((item) => <button key={item.id} data-guide={item.id} className={`nav-btn${here === item.id ? " active" : ""}`} aria-current={here === item.id ? "page" : undefined} onClick={() => goTo(item.id)}><span>{item.label}</span></button>)}</div>
+        {clock}
+        <div className="nav-more">
+          <button className={`nav-ask${page === "chat" ? " on" : ""}`} onClick={() => goTo("chat")}>Ask</button>
+          <AccountButton org={org} onOrgChange={onOrgChange} />
+          <Settings onOpenHelp={onOpenHelp} />
+        </div>
       </div>
 
-      {/* Hamburger */}
-      <button className={`nav-hamburger${drawerOpen?" open":""}`} onClick={() => setDrawerOpen((o) => !o)} aria-label="Menu">
-        <span /><span /><span />
-      </button>
+      <div className="nav-top">{clock}<button className={`nav-ask${page === "chat" ? " on" : ""}`} onClick={() => goTo("chat")}>Ask</button></div>
+      <button className={`nav-hamburger${drawerOpen?" open":""}`} onClick={() => setDrawerOpen((o) => !o)} aria-label="Menu" aria-expanded={drawerOpen}><span /><span /><span /></button>
 
-      {/* Mobile drawer */}
       <div className={`nav-drawer${drawerOpen?" open":""}`}>
-        {groups.map((g) => <div className="nav-group" key={g[0].id}>{g.map((item) => (
-          <button key={item.id} className={`nav-btn${page===item.id?" active":""}`} aria-current={page === item.id ? "page" : undefined} onClick={() => goTo(item.id)}><span>{item.label}</span></button>
-        ))}</div>)}
-        <button className={`timer-pill${running?" running":""}`} onClick={() => goTo("study")}>{fmtTime(tl)}</button>
-        <button className="nav-help-btn" onClick={() => { onOpenHelp?.(); setDrawerOpen(false); }} style={{ width:"100%", borderRadius:8, marginTop:".4rem" }}>
-          ? How It Works
-        </button>
         <AccountButton block org={org} onOrgChange={onOrgChange} />
-        <select aria-label="Theme" className="theme-select" value={theme} onChange={(e) => setTheme(e.target.value)} style={{ marginTop:".4rem", width:"100%", padding:".4rem" }}>
-          {THEMES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-        </select>
-        <LangSwitch />
+        <Settings onOpenHelp={() => { onOpenHelp?.(); setDrawerOpen(false); }} />
       </div>
     </nav>
-      <div className={`mobile-nav${drawerOpen ? " away" : ""}`} role="navigation" aria-label="Primary navigation">
-        {NAV.filter((item) => BOTTOM[admin].includes(item.id)).map((item) => (
-          <button key={item.id} data-guide={item.id} className={"mobile-nav-item" + (page===item.id ? " active" : "")} onClick={() => goTo(item.id)}>
+      <div className={`mobile-nav${drawerOpen ? " away" : ""}`} role="navigation" aria-label="Primary navigation" style={{ gridTemplateColumns: `repeat(${NAV.length}, 1fr)` }}>
+        {NAV.map((item) => (
+          <button key={item.id} data-guide={item.id} className={"mobile-nav-item" + (here === item.id ? " active" : "")} aria-current={here === item.id ? "page" : undefined} onClick={() => goTo(item.id)}>
             <span className="nav-icon" aria-hidden="true"><Icon name={item.icon} /></span><span>{item.label}</span>
           </button>
         ))}
@@ -156,6 +128,3 @@ export default function Navbar({ timerState, onOpenHelp, org, onOrgChange }) {
     </>
   );
 }
-
-
-
