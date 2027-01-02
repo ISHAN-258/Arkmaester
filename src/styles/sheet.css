@@ -1,14 +1,13 @@
 /* ───────────────────────────────────────────────────────────────
-   Every page is one sheet of a school register lying on the desk: the red margin line, the date box,
+   Every page is one sheet of a school register lying on the desk: the date box,
    lists written on ruled lines. Nothing sits in boxes. Progress is always a ruler (Ruler.jsx).
    ─────────────────────────────────────────────────────────────── */
-:root { --sheet: #1a2a49; --rule: #33486f; --margin: #b4574a; --hl: #f4b12e; --gap: 92px; }
-body.light { --bg: #dce3e9; --bg2: #dce3e9; --sheet: #fff; --rule: #c3d3e6; --margin: #e59a93; --hl: #ffd166; --card2: #eef3f8; }
-body.oled { --sheet: #05080f; --rule: #222d45; --margin: #8a4238; }
+:root { --sheet: #1a2a49; --rule: #33486f; --hl: #f4b12e; --gap: 3.2rem; }
+body.light { --bg: #dce3e9; --bg2: #dce3e9; --sheet: #fff; --rule: #c3d3e6; --hl: #ffd166; --card2: #eef3f8; }
+body.oled { --sheet: #05080f; --rule: #222d45; }
 
 /* ── the sheet ── */
 main:not(.welcome) { position: relative; min-height: 100dvh; max-width: 1220px; background: var(--sheet); }
-main:not(.welcome)::before { content: ""; position: absolute; inset: 0 auto 0 60px; width: 3px; border: solid var(--margin); border-width: 0 1px; pointer-events: none; }
 main:not(.welcome) > .page { width: auto; max-width: none; margin: 0; padding: 2.5rem 3.2rem 5rem var(--gap); }
 .sheet-date { position: absolute; z-index: 1; top: 1.15rem; right: 3.2rem; display: flex; gap: .6rem; align-items: baseline; margin: 0; font-size: .95rem; color: var(--muted); }
 .sheet-date b { min-width: 7.2rem; padding: 0 .5rem; border-bottom: 1px solid var(--rule); color: var(--text2); font: 600 1.05rem var(--head); text-align: center; }
@@ -86,7 +85,7 @@ main .timer-ctrls { display: flex; flex-wrap: wrap; align-items: stretch; justif
 .report-grid { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 2.4rem 3.4rem; } .report-grid > .track-report { grid-column: 1 / -1; }
 .bars.hours { height: 210px; border-bottom: 2px solid var(--text); margin: 0 0 1.8rem; align-items: flex-end; gap: clamp(.4rem, 2vw, 1.2rem); background: repeating-linear-gradient(to top, transparent 0 34px, var(--rule) 34px 35px); } .bars.hours .bar-col { justify-content: flex-end; } .bars.hours .bar { width: 100%; max-width: 56px; background: var(--cyan); border-radius: 0 !important; min-height: 0; } .bars.hours .bar-col span { font: 600 .84rem var(--head); color: var(--text2); white-space: nowrap; background: var(--sheet); } .bars.hours .bar-col small { margin-bottom: -1.7rem; font-size: .9rem; color: var(--text2); } .week-chart .week-goal { margin-top: 2.8rem; border: 0; padding: 0; } .week-goal > div:first-child { margin-bottom: .6rem; }
 main .stat-row { display: flex; flex-wrap: wrap; gap: .4rem 2.2rem; } main .stat-row div { background: none; padding: 0; text-align: left; } .stat-row small { font-size: .92rem; color: var(--text2); }
-.remarks { list-style: none; margin: 0 0 2rem; padding: 0; } .remarks li { padding: .75rem 0; border-bottom: 1px solid var(--rule); font-size: 1.12rem; line-height: 1.45; max-width: none; } .remarks .warning { position: relative; } .remarks .warning::before { content: "!"; position: absolute; left: calc(60px - var(--gap) - 26px); width: 20px; text-align: center; font: 700 1.3rem/1.4 var(--head); color: var(--red); }
+.remarks { list-style: none; margin: 0 0 2rem; padding: 0; } .remarks li { padding: .75rem 0; border-bottom: 1px solid var(--rule); font-size: 1.12rem; line-height: 1.45; max-width: none; } .remarks .warning { position: relative; } .remarks .warning::before { content: "!"; position: absolute; left: -32px; width: 20px; text-align: center; font: 700 1.3rem/1.4 var(--head); color: var(--red); }
 .facts { display: grid; gap: 0; margin: 0 0 2.4rem; } .facts div { display: flex; justify-content: space-between; gap: 1rem; min-height: 44px; align-items: center; border-bottom: 1px solid var(--rule); } .facts dt { color: var(--text2); } .facts dd { margin: 0; font: 650 1.12rem var(--head); text-align: right; }
 @media (min-width: 900px) { .views [data-in=habits] { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 3.4rem; align-items: start; } }
 .hm-cell { border-radius: 2px; }
@@ -107,7 +106,7 @@ main .engine-panel { border: 0; padding: 0; } .drop { text-align: left; padding:
 /* ── Ask: question and answer, as in an exercise book ── */
 main > .chat-page { display: flex; flex-direction: column; min-height: 100dvh; } .talk { flex: 1; } .talk-start { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 3.4rem; }
 .talk p { position: relative; max-width: 70ch; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; font-size: 1.06rem; } .talk .q { padding-top: 1.1rem; font: 650 1.25rem/1.35 var(--head); } .talk .a { padding: .4rem 0 1.2rem; border-bottom: 1px solid var(--rule); } .talk .a.bad { color: var(--red); } .talk .wait { color: var(--muted); }
-.talk .q::before, .talk .a::before { position: absolute; left: calc(60px - var(--gap) - 26px); width: 20px; text-align: center; font: 700 1.15rem/1.5 var(--head); color: var(--margin); } .talk .q::before { content: "Q"; } .talk .a::before { content: "A"; }
+.talk .q::before, .talk .a::before { position: absolute; left: -32px; width: 20px; text-align: center; font: 700 1.15rem/1.5 var(--head); color: var(--muted); } .talk .q::before { content: "Q"; } .talk .a::before { content: "A"; }
 .talk-in { position: sticky; bottom: 0; display: flex; gap: .7rem; align-items: stretch; padding: 1rem 0 .6rem; background: var(--sheet); } .talk-in .ti { flex: 1; min-width: 0; min-height: 50px; font-size: 1.05rem; } .talk-in .btn-p { min-height: 50px; padding-inline: 1.6rem; } .talk-note { display: flex; justify-content: space-between; gap: 1rem; margin: 0; font-size: .92rem; }
 
 /* ── fields: written on a line ── */
@@ -127,23 +126,23 @@ main .tracker-layout { gap: 3rem; } main .cam-card { border: 0; background: none
 .revise-top, .weak { margin-bottom: 2.2rem; } main .suite-card.weak { margin-top: 1.4rem; }
 .rank-list li { border-color: var(--rule); } main .rv-section { padding: 1rem 0 0; }
 
-/* ── tablet and phone: the margin line moves to the edge ── */
+/* ── tablet and phone ── */
 @media (max-width: 1024px) {
-  :root { --gap: 62px; } main:not(.welcome) { max-width: none; padding-top: 60px; } main:not(.welcome)::before { left: 36px; } main:not(.welcome) > .page { padding-right: 1.6rem; }
-  .sheet-date { right: 1.6rem; top: calc(60px + 1.1rem); } .talk .q::before, .talk .a::before, .remarks .warning::before { left: calc(36px - var(--gap) - 24px); }
+  :root { --gap: 1.6rem; } main:not(.welcome) { max-width: none; padding-top: 60px; }  main:not(.welcome) > .page { padding-right: 1.6rem; }
+  .sheet-date { right: 1.6rem; top: calc(60px + 1.1rem); } .talk .q::before, .talk .a::before, .remarks .warning::before { left: -23px; }
   .timer-layout { grid-template-columns: minmax(0, 1fr) !important; gap: 2.4rem; } .clock { font-size: clamp(6rem, 27vw, 13rem); }
   .nav-drawer .nav-group { display: grid; } .nav-drawer .nav-group + .nav-group { border-top: 1px solid var(--border2); margin-top: .5rem; padding-top: .5rem; } .nav-drawer .nav-btn { min-height: 42px; text-align: left; justify-content: flex-start; font-size: 1.08rem !important; }
 }
 @media (max-width: 680px) {
   .timer-ctrls .btn-o, .now-acts .btn-o { justify-content: center; text-align: center; } .planner .task-add .ba { width: 100%; } .drag-handle { display: none; }
-  :root { --gap: 30px; } main:not(.welcome)::before { left: 14px; } main:not(.welcome) > .page { padding: 1rem 1.05rem calc(6.4rem + env(safe-area-inset-bottom)) var(--gap); }
+  :root { --gap: 1.05rem; }  main:not(.welcome) > .page { padding: 1rem 1.05rem calc(6.4rem + env(safe-area-inset-bottom)) var(--gap); }
   .sheet-date { position: static; justify-content: flex-end; padding: .7rem 1.05rem 0 0; font-size: .88rem; } .sheet-date b { font-size: .98rem; min-width: 6.4rem; }
   main .notices { padding: .6rem 1.05rem 0 var(--gap); } main .notice { font-size: .9rem; display: flex; } main .notice span { flex: 1; } main:not(.welcome) > .notices + .page { padding-top: 1rem; }
   .page-header { margin-bottom: 1.3rem; } .home-cols, .talk-start, .report-grid, .desk-cols.has { grid-template-columns: minmax(0, 1fr); gap: 1.9rem; }
   .now { margin: .7rem 0 1.7rem; } .now-acts .btn-p { flex: 1; } .now-acts span { width: 100%; } .day-goal { margin-bottom: 1.9rem; }
   .clock { font-size: 31vw; } .timer-ctrls .btn-p { width: 100%; justify-content: center; } .timer-ctrls .btn-o { flex: 1; } .timer-ctrls .subj-picker { width: 100%; margin: 0; }
   .home-links { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; } .home-links button { text-align: left; }
-  .talk .q::before, .talk .a::before, .remarks .warning::before { content: none; } .talk .q { padding-top: .9rem; } .remarks .warning { box-shadow: -10px 0 0 var(--sheet), -13px 0 0 var(--red); }
+  .talk .q::before, .talk .a::before, .remarks .warning::before { content: none; } .talk .q { padding-top: .9rem; }
   .hist-day li button { flex-direction: column; align-items: flex-start !important; gap: 0 !important; justify-content: center; padding: .4rem 0 !important; } .hist-day li button span { max-width: 100%; } .hist-day time { width: 4.2rem; font-size: .88rem; } .hist-day .link { display: none; } .hist-find .ti { flex: 1 0 100%; }
   main > .chat-page { min-height: calc(100dvh - 110px); height: auto; padding-bottom: calc(5.2rem + env(safe-area-inset-bottom)) !important; } .chat-page .page-sub { display: block !important; } .talk-in { bottom: calc(68px + env(safe-area-inset-bottom)); } .talk-note { padding-bottom: .5rem; }
 }
