@@ -38,6 +38,7 @@ function AccountButton({ block, org, onOrgChange }) {
   }
   return (
     <span style={{ position:"relative", display: block ? "block" : "inline-block", marginTop: block ? ".4rem" : 0 }}>
+      {user.isAdmin && <button className="nav-account nav-admin" style={block ? { width:"100%", justifyContent:"center", borderRadius:8 } : undefined} onClick={() => { setAdmin(true); setMenu(false); }}>Admin panel</button>}
       <button className="nav-account" style={block ? { width:"100%", justifyContent:"center", borderRadius:8 } : undefined}
         onClick={() => setMenu((m) => !m)} aria-haspopup="menu" aria-expanded={menu}>
         <Avatar name={user.name || user.email} photo={user.photo} /><span translate="no">{(user.name || "Account").split(" ")[0]}</span>
@@ -46,7 +47,6 @@ function AccountButton({ block, org, onOrgChange }) {
         <div className={`account-menu${block ? " block" : ""}`} role="menu" ref={(el) => { if (block) el?.scrollIntoView({ block: "end" }); }}>
           <div className="who"><b>{user.name}</b>{user.email}</div>
           <button className="btn-o" style={{ marginBottom: ".45rem" }} onClick={() => { setPhotoOpen(true); setMenu(false); }}>{user.photo ? "Change photo" : "Add a photo"}</button>
-          {user.isAdmin && <button className="btn-p" onClick={() => { setAdmin(true); setMenu(false); }}>Reviews and feedback</button>}
           {!org?.admin && <button className="btn-o" style={{ marginBottom: ".45rem" }} onClick={() => { setOrgOpen(true); setMenu(false); }}>{org ? org.name : "Join an organisation"}</button>}
           <button className="btn-o" style={{ marginBottom: ".45rem" }} onClick={() => { setSecurity(true); setMenu(false); }}>Security and data</button>
           {!org?.admin && <div style={{ marginBottom: ".45rem" }}><Reminders /></div>}

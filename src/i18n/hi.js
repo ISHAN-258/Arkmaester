@@ -649,6 +649,7 @@ const exact = {
   "Focused so far": "अब तक ध्यान", "focused": "ध्यान", "Right now": "अभी", "Eyes": "आँखें", "Open": "खुली", "Closed": "बंद", "To the side": "बगल में", "Eyes closed": "आँखें बंद",
   "Measured on this laptop, every 10 seconds.": "हर 10 सेकंड में इसी लैपटॉप पर नापा जाता है।",
   "Your eyes have been closed for a while. Take a short break or stretch.": "काफ़ी देर से आँखें बंद हैं। छोटा ब्रेक लो या थोड़ा हिल-डुल लो।",
+  "Admin panel": "एडमिन पैनल", "Approve or delete reviews, read feedback": "रिव्यू मंज़ूर या डिलीट करो, सुझाव पढ़ो", "Open panel": "पैनल खोलो",
   "On the home page now": "अभी होम पेज पर", "Yes, delete it": "हाँ, हटाओ", "Keep it": "रहने दो", "It can't be brought back.": "यह वापस नहीं आएगा।",
   "What was noticed": "क्या दिखा", "Last session": "पिछला सेशन", "Head down": "सिर नीचे", "Head up": "सिर ऊपर", "Start timer": "टाइमर शुरू करो", "Stop camera": "कैमरा बंद करो", "Track my posture too": "बैठने का तरीका भी देखो",
   "Nothing so far. Anything that lasts more than 4 seconds is written here.": "अभी कुछ नहीं। जो 4 सेकंड से ज़्यादा रहेगा वह यहाँ लिखा जाएगा।", "Start the camera and it is written here with the time.": "कैमरा चालू करो, जो दिखेगा वह समय के साथ यहाँ लिखा जाएगा।",

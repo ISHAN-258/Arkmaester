@@ -6,7 +6,7 @@ import ReviewAdmin from "../auth/ReviewAdmin.jsx";
 import { authFetch, refreshMe } from "../../utils/auth.js";
 
 // Real reviews only, stored in MongoDB through /api/reviews.
-// New reviews stay hidden until the admin approves them (button in this section, or account menu → Review requests).
+// New reviews stay hidden until the admin approves them (Admin panel: top of the home page, or next to the account button).
 const REVIEWS_URL = `${env.API_BASE_URL.replace(/\/$/, "")}/reviews`;
 
 const initials = (n) => n.split(/\s+/).slice(0, 2).map((s) => s[0] || "").join("").toUpperCase();
@@ -25,6 +25,7 @@ export default function Reviews() {
 
   const [waiting, setWaiting] = useState(null);         // number of pending reviews; null = not the admin
   const [admin, setAdmin] = useState(false);
+  const [sure, setSure] = useState("");                 // the review the admin is about to delete
   const [round, setRound] = useState(0);                // reload after the admin is done
   useEffect(() => {
     let alive = true;
@@ -46,6 +47,13 @@ export default function Reviews() {
       .catch(() => alive && setState("error"));
     return () => { alive = false; };
   }, [round]);
+
+  async function remove(id) {
+    const r = await authFetch(`/reviews/${id}`, { method: "DELETE" }).catch(() => null);
+    setSure("");
+    if (r?.ok) setReviews((l) => l.filter((x) => x.id !== id));
+    else window.alert("Could not delete it. Check your internet and try again.");
+  }
 
   const avg = reviews.length ? reviews.reduce((a, r) => a + r.rating, 0) / reviews.length : 0;
 
@@ -78,7 +86,7 @@ export default function Reviews() {
           <div className="rv-summary"><Stars n={Math.round(avg)} size="1rem" /> <b>{avg.toFixed(1)}</b> · {reviews.length} review{reviews.length > 1 ? "s" : ""}</div>
         )}
         {waiting !== null && (
-          <button className="btn-p rv-admin" onClick={() => setAdmin(true)}>Review requests{waiting ? ` (${waiting})` : ""}</button>
+          <button className="btn-p rv-admin" onClick={() => setAdmin(true)}>Admin panel{waiting ? ` (${waiting})` : ""}</button>
         )}
         {admin && createPortal(<ReviewAdmin onClose={() => { setAdmin(false); setRound((n) => n + 1); }} />, document.body)}
       </div>
@@ -94,7 +102,7 @@ export default function Reviews() {
             </div>
           )}
           {reviews.map((r, i) => (
-            <article key={i} className="rv-card">
+            <article key={r.id || i} className="rv-card">
               <Stars n={r.rating} />
               <p>“{r.text}”</p>
               <div className="rv-who">
@@ -104,6 +112,9 @@ export default function Reviews() {
                   <div className="rv-role">{[r.role, r.date && new Date(r.date).toLocaleDateString("en-IN", { month: "short", year: "numeric" })].filter(Boolean).join(" · ")}</div>
                 </div>
               </div>
+              {waiting !== null && r.id && <div className="ra-actions">{sure === r.id
+                ? <><button className="btn-p" onClick={() => remove(r.id)}>Yes, delete it</button><button className="btn-o" onClick={() => setSure("")}>Keep it</button><small>It can't be brought back.</small></>
+                : <button className="btn-o" onClick={() => setSure(r.id)}>Delete</button>}</div>}
             </article>
           ))}
         </div>

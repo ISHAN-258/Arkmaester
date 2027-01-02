@@ -13,6 +13,7 @@ import { examPlan, daysTo, nextExam } from "../../utils/exam.js";
 import { inDays } from "../planner/ExamCard.jsx";
 import LaptopOnly from "../common/LaptopOnly.jsx";
 import Reviews from "../landing/Reviews.jsx";
+import AdminBar from "./AdminBar.jsx";
 
 const ago = (d) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
@@ -33,6 +34,7 @@ export default function HomePage({ org, onOpenHelp }) {
   return (
     <div className="page home">
       <h1 className="home-hi">{hello}{name ? `, ${name}` : ""}</h1>
+      <AdminBar />
       {org?.notices?.length > 0 && <section className="home-notes"><h3>{`From ${org.name}`}</h3>{org.notices.slice(0, 3).map((n) => <p key={n.id}>{n.text}<small>{ago(n.at)}</small></p>)}</section>}
 
       <section className="now">

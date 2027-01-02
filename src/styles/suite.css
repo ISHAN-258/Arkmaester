@@ -252,6 +252,9 @@ body.light .wa-preview{background:#dcf8c6;color:#111}
 
 /* admin button above the reviews; account menu inside the phone drawer */
 .rv-admin { margin-top: 1rem; }
+.admin-bar { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin: .7rem 0 1.1rem; padding: .75rem .9rem; border: 1px solid var(--border); border-radius: 12px; }
+.admin-bar small { display: block; margin-top: .15rem; color: var(--text2); font-size: .8rem; } .admin-bar .btn-p { flex: none; }
+.nav-admin { margin-right: .4rem; } .nav-drawer .nav-admin { margin: 0 0 .4rem; }
 .account-menu.block { position: static; min-width: 0; margin-top: .4rem; box-shadow: none; }
 @media (max-width: 680px) {
   .nav-drawer { max-height: calc(100dvh - 60px); overflow-y: auto; padding-bottom: 1.5rem; overscroll-behavior: contain;

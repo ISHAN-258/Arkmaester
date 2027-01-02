@@ -37,7 +37,7 @@ export default function ReviewAdmin({ onClose }) {
     <div className="modal-bg" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="ra-title" style={{ maxWidth: 560 }}>
         <button className="modal-close" onClick={onClose} aria-label="Close">✕</button>
-        <h4 id="ra-title">Reviews and feedback</h4>
+        <h4 id="ra-title">Admin panel</h4>
         <p className="auth-sub">Approve a review to show it on the home page. Problems and ideas are seen only by you.</p>
         {use && <details className="ra-item" style={{ marginBottom: ".8rem" }}><summary>{use.active} people active this week, {use.fresh} new, {use.accounts} accounts</summary><p className="auth-sub">Times each part was opened in the last 30 days with visits, without names:</p>{use.parts.map(([k, v]) => <div key={k} className="tk-row"><span>{k.replace("_", " ")}</span><b>{v}</b></div>)}</details>}
         {error && <div className="auth-error" role="alert">{error}</div>}
